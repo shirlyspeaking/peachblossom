@@ -2,14 +2,14 @@ import { useEffect, useRef } from 'react';
 import type { ThemeViewProps } from '../../lib/types';
 
 const WHEEL_COLORS = [
-  '#f2a3a0',
-  '#e8897a',
-  '#d4a574',
-  '#c9b896',
-  '#a8c5a0',
-  '#8bb8b0',
-  '#9ab0c9',
-  '#c4a8c0',
+  '#ff9b8a',
+  '#f0c27a',
+  '#7ec8b8',
+  '#8ab4e8',
+  '#e8a0c0',
+  '#d4c078',
+  '#95c98a',
+  '#c9a0e0',
 ];
 
 export function WheelTheme({
@@ -68,6 +68,7 @@ export function WheelTheme({
   return (
     <div className="theme theme-wheel" data-phase={phase}>
       <div className="wheel-stage">
+        <div className="wheel-glow" aria-hidden="true" />
         <div className="wheel-pointer" aria-hidden="true" />
         <div
           ref={wheelRef}
@@ -82,12 +83,15 @@ export function WheelTheme({
               <span
                 key={person.id}
                 className="wheel-label"
-                style={{ transform: `rotate(${angle}deg) translateY(-38%)` }}
+                style={{ transform: `rotate(${angle}deg)` }}
               >
                 <span style={{ transform: `rotate(${-angle}deg)` }}>{person.name}</span>
               </span>
             );
           })}
+          <div className="wheel-hub" aria-hidden="true">
+            桃
+          </div>
         </div>
       </div>
       <p className="theme-hint">

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { ResultModal } from './components/ResultModal';
 import { RosterPanel } from './components/RosterPanel';
@@ -6,6 +6,16 @@ import { ThemeStage } from './components/ThemeStage';
 import { ThemeSwitcher } from './components/ThemeSwitcher';
 import { useDrawEngine } from './hooks/useDrawEngine';
 import { THEME_OPTIONS } from './lib/types';
+
+const AMBIENT_PETALS = [
+  { x: '8%', size: 12, dur: '16s', delay: '0s' },
+  { x: '22%', size: 18, dur: '13s', delay: '2s' },
+  { x: '38%', size: 10, dur: '18s', delay: '5s' },
+  { x: '55%', size: 16, dur: '14s', delay: '1s' },
+  { x: '68%', size: 11, dur: '17s', delay: '3.5s' },
+  { x: '82%', size: 15, dur: '12s', delay: '6s' },
+  { x: '94%', size: 9, dur: '15s', delay: '4s' },
+];
 
 function App() {
   const engine = useDrawEngine();
@@ -20,6 +30,8 @@ function App() {
     setRosterOpen,
     startDraw,
   } = engine;
+
+  const petals = useMemo(() => AMBIENT_PETALS, []);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -57,6 +69,22 @@ function App() {
 
   return (
     <div className="app-shell">
+      <div className="app-atmosphere" aria-hidden="true" />
+      <div className="ambient-petals" aria-hidden="true">
+        {petals.map((petal, i) => (
+          <span
+            key={i}
+            className="ambient-petal"
+            style={{
+              ['--x' as string]: petal.x,
+              ['--size' as string]: `${petal.size}px`,
+              ['--dur' as string]: petal.dur,
+              ['--delay' as string]: petal.delay,
+            }}
+          />
+        ))}
+      </div>
+
       <header className="top-bar">
         <a className="back-link" href="../index.html">
           <i className="fa-solid fa-arrow-left" aria-hidden="true" />
@@ -65,6 +93,7 @@ function App() {
         <div className="brand-block">
           <p className="brand-eyebrow">Peachblossom</p>
           <h1 className="brand-title">桃籤・點名台</h1>
+          <span className="brand-seal" aria-hidden="true">簽</span>
         </div>
         <div className="top-actions">
           <button
