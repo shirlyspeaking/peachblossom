@@ -215,6 +215,7 @@
     var strokeHint = document.getElementById('strokeHint');
     var fontPreset = document.getElementById('fontPreset');
     var gridType = document.getElementById('gridType');
+    var layoutDirection = document.getElementById('layoutDirection');
     var copyStyle = document.getElementById('copyStyle');
     var fontSize = document.getElementById('fontSize');
     var fontSizeValue = document.getElementById('fontSizeValue');
@@ -232,6 +233,8 @@
     var DEFAULT_LINE_HEIGHT = 1.15;
     var DEFAULT_CHARS_PER_LINE = 12;
     var DEFAULT_LINES_PER_PAGE = 12;
+    var DEFAULT_CHARS_PER_COLUMN = 12;
+    var DEFAULT_COLS_PER_PAGE = 10;
     var DEFAULT_STROKE_LINES_PER_PAGE = 10;
     var STROKE_CELLS_PER_LINE = 12;
     var BRUSH_FONT_STACK = "'YShiPenShutiTC', 'Kaiti TC', 'STKaiti', 'KaiTi', serif";
@@ -703,6 +706,29 @@
         return rows;
     }
 
+    /** 古式豎排：每一輸入行由上而下成一欄；過長則向左續欄；空行保留空白欄 */
+    function buildColumns(text, cpc) {
+        var lines = text.split('\n');
+        var columns = [];
+        var c = Math.max(1, Math.min(24, parseInt(cpc, 10) || 12));
+
+        for (var li = 0; li < lines.length; li++) {
+            var line = lines[li];
+            if (line.length === 0) {
+                columns.push('');
+                continue;
+            }
+            var pts = stringToChars(line);
+            for (var i = 0; i < pts.length; i += c) {
+                columns.push(pts.slice(i, i + c).join(''));
+            }
+        }
+        if (columns.length === 0) {
+            columns.push('');
+        }
+        return columns;
+    }
+
     function stringToChars(s) {
         var arr = [];
         var i = 0;
@@ -760,11 +786,14 @@
         var styleVal = copyStyle && copyStyle.value ? copyStyle.value : 'lightPinkHong';
         var hongMode = styleVal === 'hong' || styleVal === 'trace';
         var lightPinkHongMode = styleVal === 'lightPinkHong';
-
         var useStrokePaths = isStrokeMode();
+        var verticalMode =
+            !useStrokePaths && layoutDirection && layoutDirection.value === 'vertical';
 
         var rows;
         var pages;
+        var cpc = DEFAULT_CHARS_PER_COLUMN;
+        var cpp = DEFAULT_COLS_PER_PAGE;
         if (useStrokePaths) {
             var wrappedStrokeRows = [];
             var srcRows = strokePathLayout.rows || [];
@@ -777,6 +806,9 @@
             }
             strokePathLayout.cpl = STROKE_CELLS_PER_LINE;
             pages = chunkLayoutRows(wrappedStrokeRows, lpp, false);
+        } else if (verticalMode) {
+            rows = buildColumns(text, cpc);
+            pages = chunkPages(rows, cpp);
         } else {
             rows = buildRows(text, cpl);
             pages = chunkPages(rows, lpp);
@@ -792,6 +824,7 @@
             'preview preview--' +
             psize +
             (useStrokePaths ? ' preview--stroke' : '') +
+            (verticalMode ? ' preview--vertical' : '') +
             (hongMode || lightPinkHongMode ? ' preview--hong' : '') +
             (lightPinkHongMode ? ' preview--light-pink-hong' : '') +
             (useSheetBg ? ' preview--bg-sheet' : '') +
@@ -801,10 +834,29 @@
             cellBgVal;
         preview.style.removeProperty('--upload-bg');
 
+        function fillCharInner(innerEl, ch) {
+            innerEl.className = 'cell-inner';
+            innerEl.style.fontSize = fs + 'px';
+            innerEl.style.lineHeight = String(lh);
+            innerEl.style.fontFamily = font;
+            if (ch === ' ' || ch === '') {
+                innerEl.innerHTML = '&nbsp;';
+            } else if (hongMode) {
+                innerEl.className = 'cell-inner cell-inner--hong';
+                innerEl.innerHTML = buildHongSvgChar(ch, font, fs);
+            } else if (lightPinkHongMode) {
+                innerEl.className = 'cell-inner cell-inner--hong';
+                innerEl.innerHTML = buildLightPinkSolidSvgChar(ch, font, fs);
+            } else {
+                innerEl.className = 'cell-inner cell-inner--hong';
+                innerEl.innerHTML = buildReferenceFontSvgChar(ch, font, fs);
+            }
+        }
+
         for (var p = 0; p < pages.length; p++) {
             var pageRows = pages[p];
             var pageEl = document.createElement('div');
-            pageEl.className = 'page';
+            pageEl.className = 'page' + (verticalMode ? ' page--vertical' : '');
             pageEl.setAttribute('data-page-index', String(p + 1));
 
             if (useSheetBg) {
@@ -823,6 +875,34 @@
             title.textContent = '第 ' + (p + 1) + ' 頁 / 共 ' + pages.length + ' 頁';
             pageEl.appendChild(title);
 
+            if (verticalMode) {
+                var cellSizeV = Math.max(Math.round(fs * lh), fs + 8);
+                var gridV = document.createElement('div');
+                gridV.className = 'grid grid--vertical';
+                gridV.style.setProperty('--vpc', String(cpc));
+                gridV.style.setProperty('--vcell', cellSizeV + 'px');
+                gridV.style.gridTemplateRows = 'repeat(' + cpc + ', ' + cellSizeV + 'px)';
+                gridV.style.gridAutoColumns = cellSizeV + 'px';
+
+                for (var col = 0; col < pageRows.length; col++) {
+                    var colChars = padRowToLength(pageRows[col], cpc);
+                    for (var vr = 0; vr < colChars.length; vr++) {
+                        var cellV = document.createElement('div');
+                        cellV.className = cellClassForGrid(gtype);
+                        cellV.style.width = cellSizeV + 'px';
+                        cellV.style.minWidth = cellSizeV + 'px';
+                        cellV.style.height = cellSizeV + 'px';
+                        cellV.style.minHeight = cellSizeV + 'px';
+                        if (col === pageRows.length - 1) cellV.classList.add('col-last');
+                        if (vr === cpc - 1) cellV.classList.add('row-last');
+                        var innerV = document.createElement('span');
+                        fillCharInner(innerV, colChars[vr]);
+                        cellV.appendChild(innerV);
+                        gridV.appendChild(cellV);
+                    }
+                }
+                pageEl.appendChild(gridV);
+            } else {
             for (var r = 0; r < pageRows.length; r++) {
                 if (useStrokePaths && !(pageRows[r] && pageRows[r].length)) continue;
                 var grid = document.createElement('div');
@@ -888,29 +968,13 @@
                         if (isLastRow) cell2.classList.add('row-last');
 
                         var inner = document.createElement('span');
-                        inner.className = 'cell-inner';
-                        inner.style.fontSize = fs + 'px';
-                        inner.style.lineHeight = String(lh);
-                        inner.style.fontFamily = font;
-                        if (ch === ' ') {
-                            inner.innerHTML = '&nbsp;';
-                        } else if (ch === '') {
-                            inner.innerHTML = '&nbsp;';
-                        } else if (hongMode) {
-                            inner.className = 'cell-inner cell-inner--hong';
-                            inner.innerHTML = buildHongSvgChar(ch, font, fs);
-                        } else if (lightPinkHongMode) {
-                            inner.className = 'cell-inner cell-inner--hong';
-                            inner.innerHTML = buildLightPinkSolidSvgChar(ch, font, fs);
-                        } else {
-                            inner.className = 'cell-inner cell-inner--hong';
-                            inner.innerHTML = buildReferenceFontSvgChar(ch, font, fs);
-                        }
+                        fillCharInner(inner, ch);
                         cell2.appendChild(inner);
                         grid.appendChild(cell2);
                     }
                 }
                 pageEl.appendChild(grid);
+            }
             }
             preview.appendChild(pageEl);
         }
@@ -1470,6 +1534,7 @@
         settings.style = copyStyle ? copyStyle.value : '';
         settings.size = fontSize ? fontSize.value : '';
         settings.grid = gridType ? gridType.value : '';
+        settings.layout = layoutDirection ? layoutDirection.value : '';
         settings.paper = pageSize ? pageSize.value : '';
         settings.bg = currentBg === 'upload' ? 'none' : currentBg;
         settings.mode = currentMode;
@@ -1495,6 +1560,7 @@
         setSelectIfValid(fontPreset, settings.font);
         setSelectIfValid(copyStyle, settings.style);
         setSelectIfValid(gridType, settings.grid);
+        setSelectIfValid(layoutDirection, settings.layout);
         setSelectIfValid(pageSize, settings.paper);
         var size = parseInt(settings.size, 10);
         if (fontSize && Number.isFinite(size)) fontSize.value = String(Math.max(18, Math.min(72, size)));
@@ -1512,7 +1578,7 @@
         saveSettings();
     }
 
-    [fontPreset, gridType, copyStyle, fontSize, pageSize].forEach(function (el) {
+    [fontPreset, gridType, layoutDirection, copyStyle, fontSize, pageSize].forEach(function (el) {
         if (!el) return;
         el.addEventListener('input', onSettingChange);
         el.addEventListener('change', onSettingChange);

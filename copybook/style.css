@@ -22,6 +22,17 @@
 }
 
 @font-face {
+    font-family: "ZhiMangXing";
+    src:
+        local("Zhi Mang Xing"),
+        local("志莽行"),
+        url("fonts/ZhiMangXing/ZhiMangXing-Regular.ttf") format("truetype");
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
     font-family: "全字庫說文解字";
     src:
         local("全字庫說文解字"),
@@ -834,6 +845,31 @@ input[type="range"] {
     margin-left: auto;
     margin-right: auto;
     transition: border-color 0.3s;
+}
+
+/* 豎排（古式書信）：欄由右至左，字由上而下；格內字形維持正向 */
+.grid.grid--vertical {
+    direction: rtl;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(var(--vpc, 12), var(--vcell, 42px));
+    grid-auto-columns: var(--vcell, 42px);
+    border-right: 1px solid var(--line-soft);
+    border-left: none;
+}
+
+.grid.grid--vertical .cell {
+    direction: ltr;
+    border-right: none;
+    border-left: 1px solid var(--line-soft);
+}
+
+.grid.grid--vertical .cell.col-last {
+    border-left: 1px solid var(--line-soft);
+}
+
+.page--vertical .page-title {
+    text-align: center;
+    letter-spacing: 0.12em;
 }
 
 .preview--stroke .grid {
