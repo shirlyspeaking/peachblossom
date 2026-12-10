@@ -360,11 +360,34 @@
         return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
     }
 
+    /** 豎排時需順時針旋轉 90° 的括號／書名號（呈 ︽︾ 等直排方向） */
+    var VERTICAL_ROTATE_PUNCT = {
+        '《': 1, '》': 1,
+        '〈': 1, '〉': 1,
+        '「': 1, '」': 1,
+        '『': 1, '』': 1,
+        '【': 1, '】': 1,
+        '〔': 1, '〕': 1,
+        '〖': 1, '〗': 1,
+        '（': 1, '）': 1,
+        '［': 1, '］': 1,
+        '｛': 1, '｝': 1
+    };
+
+    function needsVerticalPunctRotate(ch) {
+        return !!VERTICAL_ROTATE_PUNCT[ch];
+    }
+
+    function verticalSvgTextTransform(ch, verticalLayout) {
+        if (!verticalLayout || !needsVerticalPunctRotate(ch)) return '';
+        return ' transform="rotate(90 50 50)"';
+    }
+
     /**
      * 描紅：SVG 空心字（fill=none + 實線 stroke），字心鏤空、格線可透出；
      * 比 -webkit-text-stroke 跨瀏覽器與 html2canvas 匯出更穩定。
      */
-    function buildHongSvgChar(ch, fontFamily, fs) {
+    function buildHongSvgChar(ch, fontFamily, fs, verticalLayout) {
         var fontSizeU = Math.min(78, Math.max(44, Math.round(50 + (fs - 24) * 0.72)));
         var strokeWU = Math.max(0.7, Math.min(2.4, fontSizeU / 38));
         var ff = escapeSvgAttr(fontFamily);
@@ -373,7 +396,8 @@
             'x="50" y="54" font-size="' + fontSizeU + '" font-family="' + ff + '" ' +
             'text-anchor="middle" dominant-baseline="middle" ' +
             'fill="none" stroke="rgb(210, 70, 88)" stroke-opacity="0.95" ' +
-            'stroke-width="' + strokeWU.toFixed(2) + '" stroke-linejoin="round" stroke-linecap="round"';
+            'stroke-width="' + strokeWU.toFixed(2) + '" stroke-linejoin="round" stroke-linecap="round"' +
+            verticalSvgTextTransform(ch, verticalLayout);
         return (
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" ' +
             'width="100%" height="100%" aria-hidden="true" focusable="false">' +
@@ -385,14 +409,15 @@
      * 淺粉色描紅：SVG 實心字（fill + stroke=none），與紅色鏤空描紅區隔；
      * 列印／html2canvas 與紅色描紅同樣穩定。
      */
-    function buildLightPinkSolidSvgChar(ch, fontFamily, fs) {
+    function buildLightPinkSolidSvgChar(ch, fontFamily, fs, verticalLayout) {
         var fontSizeU = Math.min(78, Math.max(44, Math.round(50 + (fs - 24) * 0.72)));
         var ff = escapeSvgAttr(fontFamily);
         var body = escapeSvgText(ch);
         var attrs =
             'x="50" y="54" font-size="' + fontSizeU + '" font-family="' + ff + '" ' +
             'text-anchor="middle" dominant-baseline="middle" ' +
-            'fill="rgb(224, 122, 158)" fill-opacity="0.98" stroke="none"';
+            'fill="rgb(224, 122, 158)" fill-opacity="0.98" stroke="none"' +
+            verticalSvgTextTransform(ch, verticalLayout);
         return (
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" ' +
             'width="100%" height="100%" aria-hidden="true" focusable="false">' +
@@ -400,7 +425,7 @@
         );
     }
 
-    function buildReferenceFontSvgChar(ch, fontFamily, fs) {
+    function buildReferenceFontSvgChar(ch, fontFamily, fs, verticalLayout) {
         var fontSizeU = Math.min(80, Math.max(46, Math.round(54 + (fs - 24) * 0.72)));
         var ff = escapeSvgAttr(fontFamily);
         var body = escapeSvgText(ch);
@@ -411,7 +436,9 @@
             fontSizeU +
             '" font-family="' +
             ff +
-            '" text-anchor="middle" dominant-baseline="middle" fill="currentColor">' +
+            '" text-anchor="middle" dominant-baseline="middle" fill="currentColor"' +
+            verticalSvgTextTransform(ch, verticalLayout) +
+            '>' +
             body +
             '</text></svg>'
         );
@@ -839,17 +866,23 @@
             innerEl.style.fontSize = fs + 'px';
             innerEl.style.lineHeight = String(lh);
             innerEl.style.fontFamily = font;
+            if (verticalMode && needsVerticalPunctRotate(ch)) {
+                innerEl.classList.add('cell-inner--v-punct');
+            }
             if (ch === ' ' || ch === '') {
                 innerEl.innerHTML = '&nbsp;';
             } else if (hongMode) {
-                innerEl.className = 'cell-inner cell-inner--hong';
-                innerEl.innerHTML = buildHongSvgChar(ch, font, fs);
+                innerEl.className = 'cell-inner cell-inner--hong' +
+                    (verticalMode && needsVerticalPunctRotate(ch) ? ' cell-inner--v-punct' : '');
+                innerEl.innerHTML = buildHongSvgChar(ch, font, fs, verticalMode);
             } else if (lightPinkHongMode) {
-                innerEl.className = 'cell-inner cell-inner--hong';
-                innerEl.innerHTML = buildLightPinkSolidSvgChar(ch, font, fs);
+                innerEl.className = 'cell-inner cell-inner--hong' +
+                    (verticalMode && needsVerticalPunctRotate(ch) ? ' cell-inner--v-punct' : '');
+                innerEl.innerHTML = buildLightPinkSolidSvgChar(ch, font, fs, verticalMode);
             } else {
-                innerEl.className = 'cell-inner cell-inner--hong';
-                innerEl.innerHTML = buildReferenceFontSvgChar(ch, font, fs);
+                innerEl.className = 'cell-inner cell-inner--hong' +
+                    (verticalMode && needsVerticalPunctRotate(ch) ? ' cell-inner--v-punct' : '');
+                innerEl.innerHTML = buildReferenceFontSvgChar(ch, font, fs, verticalMode);
             }
         }
 
