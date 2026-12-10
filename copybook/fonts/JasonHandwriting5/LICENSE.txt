@@ -1,4 +1,0 @@
-清松手寫體5：行楷（JasonHandwriting5）
-Author: 游清松（Jason / Yu Ching Sung）
-License: SIL Open Font License 1.1
-Source: https://github.com/jasonhandwriting/JasonHandwriting

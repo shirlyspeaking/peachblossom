@@ -32,12 +32,13 @@
     font-display: swap;
 }
 
-/* 清松手寫體5：行楷（OFL；5p 字集較完整，缺字再退回系統華文行楷／楷體） */
+/* 王漢宗鋼筆行楷繁：正式行楷、繁體字庫較大（GPL-2.0） */
 @font-face {
-    font-family: "JasonHandwriting5";
+    font-family: "HanWangXingKai";
     src:
-        url("fonts/JasonHandwriting5/JasonHandwriting5p.woff2") format("woff2"),
-        url("fonts/JasonHandwriting5/JasonHandwriting5.ttf") format("truetype");
+        local("王漢宗鋼筆行楷繁"),
+        local("HanWangGB06"),
+        url("fonts/HanWangXingKai/HanWangXingKai.ttf") format("truetype");
     font-weight: normal;
     font-style: normal;
     font-display: swap;
