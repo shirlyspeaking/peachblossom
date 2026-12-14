@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- 若你自建 Worker，可改此網址；或在瀏覽器主控台執行：localStorage.setItem('enjoyread_quiz_api_base','https://你的網域') 後重新整理 -->
-    <meta name="enjoyread-quiz-api" content="https://peachblossom-enjoyread-quiz.shirlyspeaking.workers.dev" />
+    <!-- 預設走同站 Pages Function /api/enjoyread-quiz；也可 localStorage.setItem('enjoyread_quiz_api_base','https://…') 覆寫 -->
+    <meta name="enjoyread-quiz-api" content="/api/enjoyread-quiz" />
     <title>「摸魚」俱樂部 Loafing Club - 世界各地的有趣文章</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -804,7 +804,7 @@
         const FEED_SHOWN_7D_KEY = 'enjoyread-feed-shown-7d-v1';
         const FEED_CACHE_KEY = 'enjoyread-feed-cache-v5';
         const FEED_API_PATH = '/api/enjoyread-feed';
-        const QUIZ_CACHE_KEY = 'enjoyread-quiz-cache-v2';
+        const QUIZ_CACHE_KEY = 'enjoyread-quiz-cache-v3';
         const MAX_HISTORY = 50;
         const MAX_SAVED = 100;
         const PER_CATEGORY = 3;
@@ -834,11 +834,28 @@
         function getQuizApiBase() {
             try {
                 const ls = localStorage.getItem('enjoyread_quiz_api_base');
-                if (ls && /^https:\/\//i.test(ls.trim())) return ls.trim().replace(/\/$/, '');
+                if (ls && (/^(https?:)?\/\//i.test(ls.trim()) || ls.trim().startsWith('/'))) {
+                    return ls.trim().replace(/\/$/, '');
+                }
             } catch (e) { /* ignore */ }
             const meta = document.querySelector('meta[name="enjoyread-quiz-api"]');
             const c = meta && meta.getAttribute('content');
-            if (c && /^https:\/\//i.test(c.trim())) return c.trim().replace(/\/$/, '');
+            if (c && c.trim()) {
+                const v = c.trim().replace(/\/$/, '');
+                if (v.startsWith('/')) {
+                    try {
+                        if (location.protocol === 'http:' || location.protocol === 'https:') {
+                            return location.origin + v;
+                        }
+                    } catch (e) { /* file:// */ }
+                }
+                if (/^https?:\/\//i.test(v)) return v;
+            }
+            try {
+                if (location.protocol === 'http:' || location.protocol === 'https:') {
+                    return location.origin + '/api/enjoyread-quiz';
+                }
+            } catch (e) { /* ignore */ }
             return 'https://peachblossom-enjoyread-quiz.shirlyspeaking.workers.dev';
         }
         const ENJOYREAD_QUIZ_API = getQuizApiBase();
