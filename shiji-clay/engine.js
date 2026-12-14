@@ -118,8 +118,11 @@
       }
       return false;
     }
+    function placeStarted(place) {
+      return place.stations.some((id) => state.done.includes(id));
+    }
     function lockReason(place) {
-      if (placeComplete(place)) return "";
+      if (placeComplete(place) || placeStarted(place)) return "";
       if (cfg.home === "tavern") {
         if (place.id === "linzi" || place.id === "puyang") return "";
         if (place.id === "yewang" && !placeComplete(placeById("puyang"))) return "先走過濮陽。";
@@ -129,13 +132,43 @@
         return "";
       }
       const idx = cfg.chain.indexOf(place.id);
-      if (idx < 0) return "";
+      if (idx <= 0) return "";
+      let blocker = null;
       for (let i = 0; i < idx; i++) {
         const prev = placeById(cfg.chain[i]);
         if (passedPlace(prev)) continue;
-        return "先走到" + prev.name + "。";
+        blocker = prev;
+        if (placeStarted(prev)) break;
       }
-      return "";
+      if (!blocker) return "";
+      if (placeStarted(blocker)) return blocker.name + "還有一幕沒走完。";
+      return "先走到" + blocker.name + "。";
+    }
+    function followingPlace(place) {
+      const idx = cfg.chain.indexOf(place.id);
+      if (idx < 0) return null;
+      for (let k = idx + 1; k < cfg.chain.length; k++) {
+        const nxt = placeById(cfg.chain[k]);
+        if (!placeComplete(nxt)) return nxt;
+      }
+      return null;
+    }
+    function nextTravel() {
+      for (const id of cfg.chain) {
+        if (id === "linzi") continue;
+        const place = placeById(id);
+        if (placeComplete(place)) continue;
+        if (lockReason(place)) return null;
+        return place;
+      }
+      return null;
+    }
+    function beginJourney() {
+      if (cfg.chain[0] === "linzi" && state.done.length === 0) {
+        enterPlace(placeById("linzi"));
+        return;
+      }
+      goFront(true);
     }
     function jing() { return state.pov === "jing"; }
     function goFront(doRender) {
@@ -292,6 +325,12 @@
       const next = place.stations.find((sid) => !state.done.includes(sid));
       if (next) {
         openStation(next, ui.back);
+        return;
+      }
+      const nxtPlace = followingPlace(place);
+      if (nxtPlace && !lockReason(nxtPlace)) {
+        ui.review = false;
+        enterPlace(nxtPlace);
         return;
       }
       if (allRequired() && !state.bonusPlayed) {
@@ -512,7 +551,7 @@
         esc(S.passage) + '</p><div class="row"><button class="btn primary" type="button" data-act="close-passage">闔上</button></div></article></div>';
     }
     function routeCord() {
-      const pts = ["puyang", "yuci", "handan", "ji"].map(placeById);
+      const pts = ["puyang", "yewang", "yuci", "handan", "ji"].map(placeById);
       let html = "";
       for (let i = 0; i < pts.length - 1; i++) {
         for (let s = 1; s <= 5; s++) {
@@ -546,36 +585,52 @@
         const reason = lockReason(p);
         const done = placeComplete(p);
         const open = !reason && !done;
-        const cls = "pin" + (done ? " done" : "") + (open ? " open" : "");
+        const cls = "pin" + (done ? " done" : "") + (open ? " open" : "") + (reason ? " locked" : "");
+        const sub = done ? "再看" : (placeStarted(p) && !reason ? "還沒走完" : p.stateName);
         return '<button class="' + cls + '" type="button" style="left:' + p.x + "%;top:" + p.y + '%" data-place="' + p.id + '"' +
-          (reason ? " disabled" : "") + '><span class="dot"></span><span class="tag"><span class="pname">' + esc(p.name) +
-          "</span><small>" + esc(p.stateName) + "</small></span></button>";
+          (reason ? ' aria-disabled="true"' : "") + '><span class="dot"></span><span class="tag"><span class="pname">' + esc(p.name) +
+          "</span><small>" + esc(sub) + "</small></span></button>";
       }).join("");
     }
     function legend(places) {
       const lis = places.map((p) => {
         const reason = lockReason(p);
         const done = placeComplete(p);
-        const label = done ? "再看" : (reason || "可進入");
-        return '<li><button type="button" data-place="' + p.id + '"' + (reason ? " disabled" : "") + ">" +
+        const label = done ? "再看" : (reason || (placeStarted(p) ? "還沒走完" : "可進入"));
+        return '<li><button type="button" class="' + (reason ? "locked" : "") + '" data-place="' + p.id + '"' + (reason ? ' aria-disabled="true"' : "") + ">" +
           esc(p.name) + "・" + esc(p.stateName) + "<small>" + esc(p.today) + "　" + esc(p.note) + '</small><span class="status">' + esc(label) + "</span></button></li>";
       }).join("");
       let extra = "";
       if (allRequired() && !state.bonusPlayed) extra = '<button class="btn primary" type="button" data-act="bonus">限時字詞</button>';
       else if (state.bonusPlayed) extra = '<button class="btn" type="button" data-act="end">看譯卷</button>';
       const geo = cfg.map
-        ? "西邊暗色是秦，中間的山是太行，底下是河。榆次在山的西邊，所以金珠先往西，再折回邯鄲，再北上薊。"
-        : "西邊紅土是秦，中間的山是太行，底下是河。榆次在山的西邊，所以金珠先往西，再折回邯鄲，再北上薊。";
+        ? "西邊暗色是秦，中間的山是太行，底下是河。金珠從濮陽到野王，再往西到榆次，折回邯鄲，再北上薊。臨淄在東邊，是祖籍。"
+        : "西邊紅土是秦，中間的山是太行，底下是河。金珠從濮陽到野王，再往西到榆次，折回邯鄲，再北上薊。臨淄在東邊，是祖籍。";
       return '<aside class="panel"><h2>六處</h2><p class="hint">' + geo + "</p>" +
         (ui.note ? '<p class="feedback">' + esc(ui.note) + "</p>" : "") +
         '<ol class="place-list">' + lis + "</ol>" + extra +
         '<div class="row"><button class="btn ghost" type="button" data-act="reset">重走</button></div></aside>';
     }
+    function roadHint() {
+      let html = "";
+      const showLinzi = (cfg.chain.includes("linzi") || cfg.home === "tavern") && !placeComplete(placeById("linzi"));
+      if (showLinzi) {
+        html += '<p class="feedback">臨淄還沒看過。它在東邊，不在金珠上。</p><div class="row"><button class="btn primary" type="button" data-place="linzi">去看臨淄</button></div>';
+      }
+      let nxt = nextTravel();
+      if (!nxt && cfg.home === "tavern" && placeComplete(placeById("puyang")) && !placeComplete(placeById("yewang"))) {
+        nxt = placeById("yewang");
+      }
+      if (nxt) {
+        html += '<p class="feedback">下一處是' + esc(nxt.name) + '。</p><div class="row"><button class="btn primary" type="button" data-place="' + nxt.id + '">進入' + esc(nxt.name) + "</button></div>";
+      }
+      return html;
+    }
     function mapScreen() {
       const places = mapPlaces();
       const shelf = cfg.home === "hall" ? '<div class="row"><button class="btn ghost" type="button" data-act="shelf">回到書架</button></div>' : "";
       const backTown = cfg.home === "tavern" ? '<div class="row"><button class="btn ghost" type="button" data-act="tavern">回到酒肆</button></div>' : "";
-      return header() + '<div class="home-grid"><div>' + mapBoard(places, false) + shelf + backTown +
+      return header() + '<div class="home-grid"><div>' + roadHint() + mapBoard(places, false) + shelf + backTown +
         '</div>' + legend(places) + "</div>" + siblings();
     }
     function tavernLine() {
@@ -584,6 +639,7 @@
       if (state.done.includes("tian")) return jing() ? "田光說你不是普通人。譯卷可以交出來了。" : "田光說他不是普通人。譯卷可以交出來了。";
       if (state.done.includes("market")) return "你聽見了嗎。樂完，不久就哭了。";
       if (yuci && handan) return jing() ? "兩次你都走了。這一夜可以唱了。" : "兩次他都走了。這一夜可以唱了。";
+      if (placeComplete(placeById("puyang")) && !placeComplete(placeById("yewang"))) return "衛國那兩句譯通了。下一處是野王，不是直接到榆次。";
       if (placeComplete(placeById("puyang"))) return "衛國那兩句譯通了。榆次和邯鄲，是兩次離開的地方。";
       return jing()
         ? "築先別響。你從衛走到這張桌子。那些話譯通了，歌才唱得下去。"
@@ -604,7 +660,7 @@
       return header() + '<figure class="stage banner' + (sung ? "" : " silent") + '"><img src="' + IMG + img +
         '" alt="燕市夜裡，屠狗者、高漸離和荊軻"><figcaption>' + esc(tavernLine()) + "</figcaption></figure>" +
         (listen ? '<div class="row">' + listen + "</div>" : "") +
-        '<div class="home-grid"><div>' + mapBoard(places, false) + "</div>" + legend(places) + "</div>" + siblings();
+        '<div class="home-grid"><div>' + roadHint() + mapBoard(places, false) + "</div>" + legend(places) + "</div>" + siblings();
     }
     function hallScreen() {
       const cards = S.volumes.map((v) => {
@@ -674,9 +730,11 @@
         visual = '<figure class="' + cls + '"><img src="' + IMG + frame.img + '" alt=""><figcaption>' + esc(cap) + "</figcaption></figure>";
       }
       const label = last ? (st.tasks ? "聽他說" : "繼續") : "下一幕";
-      const skip = st.canSkip ? '<button class="btn ghost" type="button" data-act="skip">先往前走</button>' : "";
-      return visual + '<section class="panel">' + (frame.map ? "<p>" + esc(cap) + "</p>" : "") +
-        '<div class="row"><button class="btn primary" type="button" data-act="frame">' + label + "</button>" + skip +
+      const place = S.places.find((p) => p.stations.includes(st.id));
+      const replay = ui.review ? '<p class="stamp real">再看，不再記金餅</p>' : "";
+      return visual + '<section class="panel">' + replay + '<p class="tiny">' + esc(place ? place.name : "") + "</p>" +
+        (frame.map ? "<p>" + esc(cap) + "</p>" : "") +
+        '<div class="row"><button class="btn primary" type="button" data-act="frame">' + label + "</button>" +
         '<button class="btn ghost" type="button" data-act="leave">離開這一站</button></div></section>';
     }
     function choiceScreen(st) {
@@ -824,7 +882,7 @@
       root.querySelectorAll("[data-pov]").forEach((el) => el.addEventListener("click", () => {
         state.pov = el.getAttribute("data-pov");
         save();
-        goFront(true);
+        beginJourney();
       }));
       root.querySelectorAll("[data-place]").forEach((el) => el.addEventListener("click", () => {
         const place = placeById(el.getAttribute("data-place"));
@@ -853,7 +911,7 @@
       if (act === "passage") { ui.passage = true; snapshot(); render(); return; }
       if (act === "close-passage") { ui.passage = false; render(); return; }
       if (act === "front") { ui.inVolume = false; goFront(true); return; }
-      if (act === "start") { ui.screen = state.pov ? null : "pov"; if (state.pov) goFront(true); else render(); return; }
+      if (act === "start") { ui.screen = state.pov ? null : "pov"; if (state.pov) beginJourney(); else render(); return; }
       if (act === "map") { ui.screen = "map"; ui.note = ""; render(); return; }
       if (act === "tavern") { ui.screen = "tavern"; render(); return; }
       if (act === "shelf") { ui.inVolume = false; ui.screen = "hall"; render(); return; }

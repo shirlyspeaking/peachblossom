@@ -39,7 +39,7 @@
     linzi: {
       id: "linzi",
       canSkip: true,
-      frames: [{ img: "wei-lane.jpg", grade: "dusk", cap: "齊的巷子是空的。祖先遷走了，人沒有回來。", capJing: "你的祖先從這裡遷走。你沒有回到這條巷。" }],
+      frames: [{ img: "wei-lane.jpg", grade: "dusk", cap: "臨淄。齊的巷子是空的。祖先遷走了，人沒有回來。", capJing: "臨淄。你的祖先從這裡遷走。你沒有回到這條巷。" }],
       tasks: [{
         id: "linzi",
         speaker: "史筆",
@@ -297,9 +297,9 @@
   };
 
   const places = [
-    { id: "linzi", name: "臨淄", stateName: "齊・祖籍", today: "山東淄博臨淄", x: 84, y: 30, stations: ["linzi"], note: "祖先從這裡遷走。他沒有回來。" },
-    { id: "puyang", name: "濮陽", stateName: "衛", today: "河南濮陽", x: 82, y: 58, stations: ["wei", "court"], note: "衛人叫他慶卿。遊說衛元君的地方。" },
-    { id: "yewang", name: "野王", stateName: "支屬所遷", today: "河南沁陽", x: 36, y: 60, stations: ["yewang"], note: "秦置東郡後，衛元君的支屬遷到這裡。" },
+    { id: "linzi", name: "臨淄", stateName: "齊・祖籍", today: "山東淄博臨淄", x: 90, y: 38, stations: ["linzi"], note: "祖先從這裡遷走。他沒有回來。不在金珠那條路上。" },
+    { id: "puyang", name: "濮陽", stateName: "衛", today: "河南濮陽", x: 82, y: 64, stations: ["wei", "court"], note: "衛人叫他慶卿。遊說衛元君的地方。" },
+    { id: "yewang", name: "野王", stateName: "支屬所遷", today: "河南沁陽", x: 36, y: 66, stations: ["yewang"], note: "秦置東郡後，衛元君的支屬遷到這裡。濮陽的下一處。" },
     { id: "yuci", name: "榆次", stateName: "趙", today: "山西晉中榆次", x: 30, y: 46, stations: ["yuci"], note: "在山的西邊，也在邯鄲西邊。與蓋聶論劍。" },
     { id: "handan", name: "邯鄲", stateName: "趙都", today: "河北邯鄲", x: 74, y: 48, stations: ["handan"], note: "在山的東邊。這時趙都還在。" },
     { id: "ji", name: "薊", stateName: "燕・燕市", today: "北京西南", x: 76, y: 14, stations: ["market", "deep", "tian"], note: "燕市和高漸離、田光的門，都在這座城。" }
