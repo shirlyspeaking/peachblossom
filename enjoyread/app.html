@@ -110,11 +110,58 @@
             margin-top: 8px;
             text-transform: uppercase;
         }
-        .masthead-tagline {
-            margin-top: 14px;
-            color: var(--ink-soft);
-            line-height: 1.8;
-            max-width: 34em;
+        .daily-luck {
+            margin-top: 18px;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            max-width: 34rem;
+        }
+        .luck-card {
+            position: relative;
+            overflow: hidden;
+            border-radius: 16px;
+            padding: 12px 12px 14px;
+            background:
+                linear-gradient(160deg, #fff9f4 0%, #fdeee6 100%);
+            border: 1px solid #f0d7cc;
+            box-shadow: 0 8px 20px rgb(168 70 60 / 0.06);
+            min-height: 4.8rem;
+        }
+        .luck-card::after {
+            content: "";
+            position: absolute;
+            right: -12px;
+            bottom: -18px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: rgb(224 122 107 / 0.12);
+        }
+        .luck-label {
+            display: block;
+            font-size: 0.72rem;
+            letter-spacing: 0.12em;
+            color: var(--peach-deep);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+        .luck-value {
+            position: relative;
+            z-index: 1;
+            font-family: var(--serif);
+            font-size: 1.02rem;
+            font-weight: 700;
+            line-height: 1.45;
+            color: var(--ink);
+        }
+        .luck-hint {
+            position: relative;
+            z-index: 1;
+            margin-top: 4px;
+            font-size: 0.78rem;
+            color: var(--ink-faint);
+            line-height: 1.4;
         }
         .masthead-art { width: 100%; height: auto; }
 
@@ -222,7 +269,7 @@
         .chip:hover { border-color: var(--line-strong); color: var(--ink); }
         .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
         .chip-sep { width: 1px; height: 20px; background: var(--line-strong); margin: 0 4px; }
-        .feed-status { font-size: 0.82rem; color: var(--ink-faint); padding: 6px 0 18px; min-height: 2.2em; }
+        .feed-status { display: none; }
 
         /* ---------- 文章卡 ---------- */
         .card-list { display: flex; flex-direction: column; gap: 28px; }
@@ -627,7 +674,8 @@
         @media (max-width: 720px) {
             .app-main { padding: 0 16px 96px; }
             .masthead { grid-template-columns: minmax(0, 1fr) 120px; gap: 12px; padding-top: 8px; }
-            .masthead-tagline { font-size: 0.92rem; }
+            .daily-luck { grid-template-columns: 1fr; max-width: none; }
+            .luck-card { min-height: 0; }
             .toolbar { gap: 8px; }
             .voice-select span { display: none; }
             .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 14px 16px 6px; }
@@ -685,7 +733,7 @@
                     <div>
                         <p class="masthead-date" id="mastheadDate"></p>
                         <h1>「摸魚」俱樂部<small>Loafing Club</small></h1>
-                        <p class="masthead-tagline">選一個分類看三篇中文短文，每篇附約兩百字摘要，可聆聽、收藏或出題。</p>
+                        <div class="daily-luck" id="dailyLuck" aria-label="今日幸運"></div>
                     </div>
                     <svg class="masthead-art" viewBox="0 0 240 170" role="img" aria-label="金魚在桃花與水波間游動">
                         <defs>
@@ -734,7 +782,7 @@
                 </div>
 
                 <div class="filters" id="filters" role="group" aria-label="分類"></div>
-                <p class="feed-status" id="feedStatus" aria-live="polite"></p>
+                <p class="feed-status sr-only" id="feedStatus" aria-live="polite"></p>
 
                 <section id="contentArea" class="card-list" aria-live="polite"></section>
             </div>
@@ -1717,10 +1765,93 @@
             return list.find((v) => matchers.some((m) => (v.name + ' ' + v.lang).toLowerCase().includes(m))) || mandarin[0] || null;
         }
 
+        /* ---------- 今日幸運（依日期固定，每天換一批） ---------- */
+        const LUCK_ITEMS = [
+            { value: '一顆糖', hint: '嘴裡甜一點，文章也好吞' },
+            { value: '口袋小魚吊飾', hint: '摸一下再開始讀' },
+            { value: '溫熱一杯水', hint: '先潤嗓，再聽摘要' },
+            { value: '便利貼', hint: '生字抄下來就屬於你' },
+            { value: '軟軟的橡皮擦', hint: '寫錯也沒關係' },
+            { value: '窗邊的光', hint: '坐亮一點的位子' },
+            { value: '短鉛筆', hint: '邊讀邊畫重點' },
+            { value: '紙鶴', hint: '折一折，腦袋也會安靜' },
+            { value: '草莓香氛', hint: '今天偏甜一點的節奏' },
+            { value: '小鏡子', hint: '對自己說：可以慢慢讀' },
+            { value: '書籤', hint: '讀到哪，就停在哪' },
+            { value: '毛茸茸襪子', hint: '腳暖了，心也穩' },
+        ];
+        const LUCK_WORDS = [
+            { value: '悠然', hint: '不趕，也能讀完' },
+            { value: '澄澈', hint: '看懂一句就算賺到' },
+            { value: '輕盈', hint: '難句先跳過，再回頭' },
+            { value: '好奇', hint: '問小助手也算學習' },
+            { value: '柔軟', hint: '不懂沒關係，慢慢來' },
+            { value: '專注', hint: '只挑一篇就好' },
+            { value: '呼吸', hint: '長句讀一半，先換氣' },
+            { value: '亮晶晶', hint: '發現新詞就收藏' },
+            { value: '慢行', hint: '今天允許讀得比較慢' },
+            { value: '拾趣', hint: '有趣的句子抄下來' },
+            { value: '安穩', hint: '先聽摘要再決定要不要原文' },
+            { value: '萌芽', hint: '每篇都種下一點理解' },
+        ];
+        const LUCK_COLORS = [
+            { value: '桃花粉', hint: '溫柔地打開今天' },
+            { value: '奶油黃', hint: '讀起來像曬到太陽' },
+            { value: '薄荷青', hint: '腦袋清爽一點' },
+            { value: '天空藍', hint: '想遠一點也沒關係' },
+            { value: '橘紅', hint: '鼓起勇氣按「出題」' },
+            { value: '淡紫', hint: '安靜地坐下來就好' },
+            { value: '淺綠', hint: '慢慢長出理解' },
+            { value: '珊瑚橘', hint: '今天適合勇敢提問' },
+        ];
+
+        function shanghaiDateKey(d = new Date()) {
+            return new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Shanghai',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+            }).format(d);
+        }
+
+        function hashDay(str) {
+            let h = 2166136261;
+            for (let i = 0; i < str.length; i++) {
+                h ^= str.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return h >>> 0;
+        }
+
+        function pickDaily(list, seed, salt) {
+            const h = hashDay(seed + ':' + salt);
+            return list[h % list.length];
+        }
+
+        function renderDailyLuck() {
+            const key = shanghaiDateKey();
+            const item = pickDaily(LUCK_ITEMS, key, 'item');
+            const word = pickDaily(LUCK_WORDS, key, 'word');
+            const color = pickDaily(LUCK_COLORS, key, 'color');
+            const cards = [
+                { label: '今日幸運物品', ...item },
+                { label: '今日幸運詞語', ...word },
+                { label: '今日幸運顏色', ...color },
+            ];
+            document.getElementById('dailyLuck').innerHTML = cards.map((c) => `
+                <div class="luck-card">
+                    <span class="luck-label">${esc(c.label)}</span>
+                    <div class="luck-value">${esc(c.value)}</div>
+                    <p class="luck-hint">${esc(c.hint)}</p>
+                </div>
+            `).join('');
+        }
+
         /* ---------- 啟動 ---------- */
         async function init() {
             document.getElementById('mastheadDate').textContent =
-                new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+                new Date().toLocaleDateString('zh-TW', { timeZone: 'Asia/Shanghai', year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+            renderDailyLuck();
             document.getElementById('chatForm').addEventListener('submit', submitChat);
             document.getElementById('chatInput').addEventListener('keydown', (e) => {
                 if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
