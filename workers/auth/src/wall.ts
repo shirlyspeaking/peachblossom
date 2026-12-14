@@ -1,0 +1,363 @@
+import { corsAllowOrigin, parseCommaList } from "./config";
+import { accountForUser, currentUser, isGlobalAdmin } from "./password";
+import type { Env, UserRow } from "./types";
+import JingqingData from "../../../jingqing/js/data.js";
+import JingqingGrade from "../../../jingqing/js/grade.js";
+
+const APPS: Record<string, { passages: Record<string, unknown>; order: string[] }> = {
+  jingqing: { passages: JingqingData.byId, order: JingqingData.order },
+};
+const PHASES = ["submit", "vote", "final"] as const;
+type Phase = (typeof PHASES)[number];
+const REASONS = ["準確", "通順", "關鍵詞到位", "有文采"];
+const VOTES_PER_PASSAGE = 3;
+const MAX_LEN = 80;
+const BLOCKED = /幹你|操你|靠北|去死|白痴|智障|三小|fuck|shit/i;
+
+type Viewer = {
+  user: UserRow;
+  name: string;
+  group: string;
+  isTeacher: boolean;
+};
+
+function json(data: unknown, status: number, corsOrigin: string | null): Response {
+  const headers = new Headers();
+  headers.set("Content-Type", "application/json; charset=utf-8");
+  headers.set("Cache-Control", "no-store");
+  if (corsOrigin) {
+    headers.set("Access-Control-Allow-Origin", corsOrigin);
+    headers.set("Access-Control-Allow-Credentials", "true");
+    headers.set("Vary", "Origin");
+  }
+  return new Response(JSON.stringify(data), { status, headers });
+}
+
+async function viewer(request: Request, env: Env): Promise<Viewer | null> {
+  const row = await currentUser(request, env);
+  if (!row) return null;
+  const acc = await accountForUser(env, row.user.id);
+  const admin = isGlobalAdmin(env, row.user, row.roles);
+  return {
+    user: row.user,
+    name: acc?.displayName || row.user.name || "站長",
+    group: acc?.groupName ?? "",
+    isTeacher: admin || acc?.role === "teacher",
+  };
+}
+
+async function phaseOf(env: Env, appId: string, group: string): Promise<Phase> {
+  const row = await env.DB.prepare(`SELECT phase FROM wall_phases WHERE app_id = ? AND group_name = ?`)
+    .bind(appId, group)
+    .first<{ phase: Phase }>();
+  return row?.phase ?? "submit";
+}
+
+/** 老師可指定任一班；學生只能看自己的班 */
+function targetGroup(v: Viewer, url: URL): string {
+  if (v.isTeacher && url.searchParams.has("group")) return url.searchParams.get("group") || "";
+  return v.group;
+}
+
+async function listGroups(env: Env): Promise<string[]> {
+  const res = await env.DB.prepare(
+    `SELECT DISTINCT group_name FROM password_accounts WHERE role = 'student' ORDER BY group_name`
+  ).all<{ group_name: string }>();
+  return (res.results || []).map((r) => r.group_name);
+}
+
+export async function tryWall(
+  request: Request,
+  env: Env,
+  path: string,
+  method: string
+): Promise<Response | null> {
+  const m = path.match(/^\/wall\/([a-z0-9-]+)(\/.*)?$/);
+  if (!m) return null;
+  const corsOrigin = corsAllowOrigin(request, parseCommaList(env.ALLOWED_ORIGINS));
+  const appId = m[1]!;
+  const sub = m[2] || "/";
+  const app = APPS[appId];
+  if (!app) return json({ ok: false, error: "unknown_app" }, 404, corsOrigin);
+
+  const v = await viewer(request, env);
+  if (!v) return json({ ok: false, error: "unauthorized" }, 401, corsOrigin);
+  if (method === "POST" && !(request.headers.get("Content-Type") || "").includes("application/json")) {
+    return json({ ok: false, error: "json_required" }, 415, corsOrigin);
+  }
+  const url = new URL(request.url);
+  const now = Math.floor(Date.now() / 1000);
+  const body = method === "POST" ? ((await request.json().catch(() => ({}))) as Record<string, unknown>) : {};
+
+  if (sub === "/state" && method === "GET") {
+    const group = targetGroup(v, url);
+    const phase = await phaseOf(env, appId, group);
+    const mine = await env.DB.prepare(
+      `SELECT id, passage_id, body, score, updated_at FROM wall_translations WHERE app_id = ? AND user_id = ?`
+    )
+      .bind(appId, v.user.id)
+      .all<{ id: string; passage_id: string; body: string; score: number; updated_at: number }>();
+    const counts = await env.DB.prepare(
+      `SELECT passage_id, COUNT(*) AS n FROM wall_translations WHERE app_id = ? AND group_name = ? GROUP BY passage_id`
+    )
+      .bind(appId, group)
+      .all<{ passage_id: string; n: number }>();
+    const passages: Record<string, { mine: unknown; count: number }> = {};
+    for (const pid of app.order) passages[pid] = { mine: null, count: 0 };
+    for (const r of mine.results || []) {
+      if (passages[r.passage_id]) passages[r.passage_id]!.mine = { id: r.id, text: r.body, score: r.score, updatedAt: r.updated_at };
+    }
+    for (const r of counts.results || []) if (passages[r.passage_id]) passages[r.passage_id]!.count = r.n;
+    return json(
+      {
+        ok: true,
+        me: { id: v.user.id, name: v.name, group: v.group, isTeacher: v.isTeacher },
+        group,
+        phase,
+        passages,
+        groups: v.isTeacher ? await listGroups(env) : undefined,
+      },
+      200,
+      corsOrigin
+    );
+  }
+
+  if (sub === "/passage" && method === "GET") {
+    const pid = url.searchParams.get("pid") || "";
+    if (!app.passages[pid]) return json({ ok: false, error: "unknown_passage" }, 400, corsOrigin);
+    const group = targetGroup(v, url);
+    const phase = await phaseOf(env, appId, group);
+    const rows = await env.DB.prepare(
+      `SELECT t.id, t.user_id, t.body, t.hidden, t.updated_at, COALESCE(pa.display_name, u.name, '') AS author
+       FROM wall_translations t
+       JOIN users u ON u.id = t.user_id
+       LEFT JOIN password_accounts pa ON pa.user_id = t.user_id
+       WHERE t.app_id = ? AND t.group_name = ? AND t.passage_id = ?
+       ORDER BY t.created_at`
+    )
+      .bind(appId, group, pid)
+      .all<{ id: string; user_id: string; body: string; hidden: number; updated_at: number; author: string }>();
+    const votes = await env.DB.prepare(
+      `SELECT translation_id, voter_id, reason FROM wall_votes WHERE app_id = ? AND group_name = ? AND passage_id = ?`
+    )
+      .bind(appId, group, pid)
+      .all<{ translation_id: string; voter_id: string; reason: string }>();
+    const fin = await env.DB.prepare(
+      `SELECT translation_id, chosen_by FROM wall_finals WHERE app_id = ? AND group_name = ? AND passage_id = ?`
+    )
+      .bind(appId, group, pid)
+      .first<{ translation_id: string; chosen_by: string }>();
+
+    const showAll = v.isTeacher || phase !== "submit";
+    const showCounts = v.isTeacher || phase === "final";
+    const myVotes: Record<string, string> = {};
+    const tally: Record<string, { n: number; reasons: Record<string, number> }> = {};
+    for (const vt of votes.results || []) {
+      if (vt.voter_id === v.user.id) myVotes[vt.translation_id] = vt.reason;
+      const t = (tally[vt.translation_id] ||= { n: 0, reasons: {} });
+      t.n += 1;
+      t.reasons[vt.reason] = (t.reasons[vt.reason] || 0) + 1;
+    }
+    const cards = (rows.results || [])
+      .filter((r) => showAll || r.user_id === v.user.id)
+      .filter((r) => v.isTeacher || !r.hidden || r.user_id === v.user.id)
+      .map((r) => ({
+        id: r.id,
+        author: r.author,
+        text: r.body,
+        mine: r.user_id === v.user.id,
+        hidden: !!r.hidden,
+        myVote: myVotes[r.id] || null,
+        votes: showCounts ? tally[r.id]?.n || 0 : undefined,
+        reasons: showCounts ? tally[r.id]?.reasons || {} : undefined,
+        final: fin?.translation_id === r.id,
+      }));
+    return json(
+      {
+        ok: true,
+        pid,
+        group,
+        phase,
+        total: (rows.results || []).length,
+        cards,
+        votesLeft: VOTES_PER_PASSAGE - Object.keys(myVotes).length,
+        final: fin ? { id: fin.translation_id, chosenBy: fin.chosen_by } : null,
+      },
+      200,
+      corsOrigin
+    );
+  }
+
+  if (sub === "/translations" && method === "POST") {
+    const pid = String(body.pid || "");
+    const passage = app.passages[pid];
+    if (!passage) return json({ ok: false, error: "unknown_passage" }, 400, corsOrigin);
+    const text = String(body.text || "").trim();
+    if (!text) return json({ ok: false, error: "empty" }, 400, corsOrigin);
+    if (text.length > MAX_LEN) return json({ ok: false, error: "too_long" }, 400, corsOrigin);
+    if (BLOCKED.test(text)) return json({ ok: false, error: "blocked_words" }, 400, corsOrigin);
+    const phase = await phaseOf(env, appId, v.group);
+    if (phase !== "submit") return json({ ok: false, error: "wall_closed", phase }, 409, corsOrigin);
+    const result = JingqingGrade.grade(passage, text) as { ok: boolean; score?: number; reason: string };
+    if (!result.ok) return json({ ok: false, error: "not_passed", reason: result.reason }, 422, corsOrigin);
+    const id = crypto.randomUUID();
+    await env.DB.prepare(
+      `INSERT INTO wall_translations (id, app_id, group_name, passage_id, user_id, body, score, hidden, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+       ON CONFLICT(app_id, passage_id, user_id) DO UPDATE SET body = excluded.body, score = excluded.score,
+         group_name = excluded.group_name, updated_at = excluded.updated_at`
+    )
+      .bind(id, appId, v.group, pid, v.user.id, text, result.score ?? 0, now, now)
+      .run();
+    return json({ ok: true }, 200, corsOrigin);
+  }
+
+  if (sub === "/votes" && method === "POST") {
+    const tid = String(body.translationId || "");
+    const t = await env.DB.prepare(
+      `SELECT id, user_id, group_name, passage_id, hidden FROM wall_translations WHERE id = ? AND app_id = ?`
+    )
+      .bind(tid, appId)
+      .first<{ id: string; user_id: string; group_name: string; passage_id: string; hidden: number }>();
+    if (!t || t.hidden) return json({ ok: false, error: "not_found" }, 404, corsOrigin);
+    if (t.group_name !== v.group) return json({ ok: false, error: "other_group" }, 403, corsOrigin);
+    if (t.user_id === v.user.id) return json({ ok: false, error: "self_vote" }, 400, corsOrigin);
+    const phase = await phaseOf(env, appId, v.group);
+    if (phase !== "vote") return json({ ok: false, error: "not_voting", phase }, 409, corsOrigin);
+
+    if (body.reason === null) {
+      await env.DB.prepare(`DELETE FROM wall_votes WHERE translation_id = ? AND voter_id = ?`).bind(tid, v.user.id).run();
+      return json({ ok: true }, 200, corsOrigin);
+    }
+    const reason = String(body.reason || "");
+    if (!REASONS.includes(reason)) return json({ ok: false, error: "reason_required" }, 400, corsOrigin);
+    const used = await env.DB.prepare(
+      `SELECT COUNT(*) AS n FROM wall_votes WHERE app_id = ? AND passage_id = ? AND voter_id = ? AND translation_id != ?`
+    )
+      .bind(appId, t.passage_id, v.user.id, tid)
+      .first<{ n: number }>();
+    if ((used?.n || 0) >= VOTES_PER_PASSAGE) return json({ ok: false, error: "no_votes_left" }, 409, corsOrigin);
+    await env.DB.prepare(
+      `INSERT INTO wall_votes (translation_id, voter_id, app_id, group_name, passage_id, reason, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(translation_id, voter_id) DO UPDATE SET reason = excluded.reason`
+    )
+      .bind(tid, v.user.id, appId, v.group, t.passage_id, reason, now)
+      .run();
+    return json({ ok: true }, 200, corsOrigin);
+  }
+
+  if (sub.startsWith("/teacher/")) {
+    if (!v.isTeacher) return json({ ok: false, error: "forbidden" }, 403, corsOrigin);
+    const group = String(body.group ?? url.searchParams.get("group") ?? "");
+
+    if (sub === "/teacher/phase" && method === "POST") {
+      const phase = String(body.phase) as Phase;
+      if (!PHASES.includes(phase)) return json({ ok: false, error: "bad_phase" }, 400, corsOrigin);
+      await env.DB.prepare(
+        `INSERT INTO wall_phases (app_id, group_name, phase, updated_at) VALUES (?, ?, ?, ?)
+         ON CONFLICT(app_id, group_name) DO UPDATE SET phase = excluded.phase, updated_at = excluded.updated_at`
+      )
+        .bind(appId, group, phase, now)
+        .run();
+      if (phase === "final") await autoPickFinals(env, appId, group, app.order, now);
+      return json({ ok: true, phase }, 200, corsOrigin);
+    }
+
+    if (sub === "/teacher/final" && method === "POST") {
+      const pid = String(body.pid || "");
+      const tid = String(body.translationId || "");
+      if (!app.passages[pid]) return json({ ok: false, error: "unknown_passage" }, 400, corsOrigin);
+      const t = await env.DB.prepare(
+        `SELECT id FROM wall_translations WHERE id = ? AND app_id = ? AND group_name = ? AND passage_id = ?`
+      )
+        .bind(tid, appId, group, pid)
+        .first();
+      if (!t) return json({ ok: false, error: "not_found" }, 404, corsOrigin);
+      await env.DB.prepare(
+        `INSERT INTO wall_finals (app_id, group_name, passage_id, translation_id, chosen_by, created_at)
+         VALUES (?, ?, ?, ?, 'teacher', ?)
+         ON CONFLICT(app_id, group_name, passage_id) DO UPDATE SET translation_id = excluded.translation_id,
+           chosen_by = 'teacher', created_at = excluded.created_at`
+      )
+        .bind(appId, group, pid, tid, now)
+        .run();
+      return json({ ok: true }, 200, corsOrigin);
+    }
+
+    if (sub === "/teacher/hide" && method === "POST") {
+      const tid = String(body.translationId || "");
+      await env.DB.prepare(`UPDATE wall_translations SET hidden = ? WHERE id = ? AND app_id = ?`)
+        .bind(body.hidden ? 1 : 0, tid, appId)
+        .run();
+      return json({ ok: true }, 200, corsOrigin);
+    }
+
+    if (sub === "/teacher/export" && method === "GET") {
+      const res = await env.DB.prepare(
+        `SELECT t.passage_id, COALESCE(pa.display_name, u.name, '') AS author, t.body, t.hidden,
+                (SELECT COUNT(*) FROM wall_votes v WHERE v.translation_id = t.id) AS votes,
+                CASE WHEN f.translation_id = t.id THEN 1 ELSE 0 END AS is_final
+         FROM wall_translations t
+         JOIN users u ON u.id = t.user_id
+         LEFT JOIN password_accounts pa ON pa.user_id = t.user_id
+         LEFT JOIN wall_finals f ON f.app_id = t.app_id AND f.group_name = t.group_name AND f.passage_id = t.passage_id
+         WHERE t.app_id = ? AND t.group_name = ?
+         ORDER BY t.passage_id, votes DESC`
+      )
+        .bind(appId, group)
+        .all<{ passage_id: string; author: string; body: string; hidden: number; votes: number; is_final: number }>();
+      const order = app.order;
+      const rows = (res.results || []).sort((a, b) => order.indexOf(a.passage_id) - order.indexOf(b.passage_id));
+      const cell = (s: unknown) => `"${String(s).replace(/"/g, '""')}"`;
+      const lines = [["句子", "作者", "譯文", "票數", "班級定本", "已隱藏"].map(cell).join(",")];
+      for (const r of rows) {
+        const p = app.passages[r.passage_id] as { original?: string } | undefined;
+        lines.push(
+          [p?.original || r.passage_id, r.author, r.body, r.votes, r.is_final ? "是" : "", r.hidden ? "是" : ""]
+            .map(cell)
+            .join(",")
+        );
+      }
+      const headers = new Headers({
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="wall-${appId}.csv"`,
+      });
+      if (corsOrigin) {
+        headers.set("Access-Control-Allow-Origin", corsOrigin);
+        headers.set("Access-Control-Allow-Credentials", "true");
+        headers.set("Vary", "Origin");
+      }
+      return new Response("\ufeff" + lines.join("\n"), { status: 200, headers });
+    }
+  }
+
+  return json({ ok: false, error: "not_found" }, 404, corsOrigin);
+}
+
+/** 進入定本階段時，沒有老師指定的句子由最高票（同票取先交者）當班級定本 */
+async function autoPickFinals(env: Env, appId: string, group: string, order: string[], now: number): Promise<void> {
+  for (const pid of order) {
+    const has = await env.DB.prepare(
+      `SELECT 1 FROM wall_finals WHERE app_id = ? AND group_name = ? AND passage_id = ?`
+    )
+      .bind(appId, group, pid)
+      .first();
+    if (has) continue;
+    const top = await env.DB.prepare(
+      `SELECT t.id, (SELECT COUNT(*) FROM wall_votes v WHERE v.translation_id = t.id) AS n
+       FROM wall_translations t
+       WHERE t.app_id = ? AND t.group_name = ? AND t.passage_id = ? AND t.hidden = 0
+       ORDER BY n DESC, t.created_at ASC LIMIT 1`
+    )
+      .bind(appId, group, pid)
+      .first<{ id: string; n: number }>();
+    if (!top) continue;
+    await env.DB.prepare(
+      `INSERT INTO wall_finals (app_id, group_name, passage_id, translation_id, chosen_by, created_at)
+       VALUES (?, ?, ?, ?, 'vote', ?)`
+    )
+      .bind(appId, group, pid, top.id, now)
+      .run();
+  }
+}

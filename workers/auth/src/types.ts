@@ -1,15 +1,15 @@
 export interface Env {
   DB: D1Database;
+  /** 密碼登入失敗次數（依 IP 限流） */
   OAUTH_KV: KVNamespace;
-  GOOGLE_CLIENT_ID: string;
-  GOOGLE_CLIENT_SECRET: string;
-  GOOGLE_REDIRECT_URI: string;
+  /** 站長登入密碼（wrangler secret put ADMIN_PASSWORD） */
+  ADMIN_PASSWORD?: string;
   /** 例：`.peachspring.cc`；本機可填 `localhost`（不寫 Domain 屬性） */
   COOKIE_DOMAIN: string;
   SESSION_DAYS?: string;
   ALLOWED_ORIGINS: string;
   ALLOWED_RETURN_PREFIXES: string;
-  /** 逗號分隔；可存取 font-admin 的 Google 信箱 */
+  /** 逗號分隔；第一個信箱是站長帳號，可存取 font-admin */
   AUTH_ADMIN_EMAILS?: string;
 }
 
@@ -24,14 +24,6 @@ export type UserRow = {
 export type RoleRow = {
   role: string;
   app_id: string;
-};
-
-export type OAuthStatePayload = {
-  v: 1;
-  code_verifier: string;
-  appId: string;
-  returnTo: string;
-  created_at: number;
 };
 
 export type AppRoomMember = {

@@ -1,0 +1,14 @@
+declare module "*/jingqing/js/data.js" {
+  const data: {
+    byId: Record<string, unknown>;
+    order: string[];
+  };
+  export default data;
+}
+
+declare module "*/jingqing/js/grade.js" {
+  const grade: {
+    grade(passage: unknown, text: string): { ok: boolean; reason: string; score?: number };
+  };
+  export default grade;
+}

@@ -43,69 +43,6 @@ export async function deleteSession(db: D1Database, sessionId: string): Promise<
   await db.prepare(`DELETE FROM sessions WHERE id = ?`).bind(sessionId).run();
 }
 
-export async function upsertUserAndLinkGoogle(
-  db: D1Database,
-  googleSub: string,
-  email: string,
-  name: string | null,
-  picture: string | null,
-  nowSec: number
-): Promise<UserRow> {
-  const linked = await db
-    .prepare(
-      `SELECT u.id, u.email, u.name, u.picture, u.created_at
-       FROM google_identities g
-       JOIN users u ON u.id = g.user_id
-       WHERE g.google_sub = ?`
-    )
-    .bind(googleSub)
-    .first<UserRow>();
-
-  if (linked) {
-    await db
-      .prepare(`UPDATE users SET name = ?, picture = ? WHERE id = ?`)
-      .bind(name, picture, linked.id)
-      .run();
-    return { ...linked, name, picture };
-  }
-
-  const byEmail = await db
-    .prepare(`SELECT id, email, name, picture, created_at FROM users WHERE email = ?`)
-    .bind(email)
-    .first<UserRow>();
-
-  let userId: string;
-  if (byEmail) {
-    userId = byEmail.id;
-    await db
-      .prepare(`UPDATE users SET name = ?, picture = ? WHERE id = ?`)
-      .bind(name, picture, userId)
-      .run();
-  } else {
-    userId = crypto.randomUUID();
-    await db
-      .prepare(`INSERT INTO users (id, email, name, picture, created_at) VALUES (?, ?, ?, ?, ?)`)
-      .bind(userId, email, name, picture, nowSec)
-      .run();
-  }
-
-  await db
-    .prepare(
-      `INSERT INTO google_identities (google_sub, user_id) VALUES (?, ?)
-       ON CONFLICT(google_sub) DO UPDATE SET user_id = excluded.user_id`
-    )
-    .bind(googleSub, userId)
-    .run();
-
-  const u = await db
-    .prepare(`SELECT id, email, name, picture, created_at FROM users WHERE id = ?`)
-    .bind(userId)
-    .first<UserRow>();
-
-  if (!u) throw new Error("user_missing_after_upsert");
-  return u;
-}
-
 export async function createSession(
   db: D1Database,
   userId: string,
