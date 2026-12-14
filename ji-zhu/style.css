@@ -1,0 +1,1461 @@
+:root {
+  /* 仿古底色與戰國大漆色票 */
+  --paper-bg: #f4ecdc;
+  --paper-deep: #e8dcc5;
+  --paper-card: #fbf6eb;
+  --ink: #271e1a;
+  --ink-soft: #66574c;
+  --line: #d8c6a8;
+  --line-strong: #bca37f;
+
+  --lacquer-dark: #1d1512;
+  --lacquer-mid: #2b201b;
+  --lacquer-wood: #3a2a21;
+  --vermilion: #b83b2e;
+  --vermilion-bright: #e05245;
+  --gold: #d4a857;
+  --gold-bright: #f2cf7e;
+
+  --radius-lg: 24px;
+  --radius-md: 16px;
+  --radius-sm: 12px;
+  --ease-spring: cubic-bezier(0.22, 1.28, 0.36, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  min-height: 100%;
+  background:
+    radial-gradient(circle at 14% 8%, rgba(212, 168, 87, 0.16) 0%, transparent 36%),
+    radial-gradient(circle at 88% 12%, rgba(184, 59, 46, 0.11) 0%, transparent 32%),
+    radial-gradient(circle at 80% 86%, rgba(56, 150, 120, 0.09) 0%, transparent 34%),
+    linear-gradient(180deg, var(--paper-bg) 0%, var(--paper-deep) 100%);
+  color: var(--ink);
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.paper-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.28;
+  background-image:
+    radial-gradient(rgba(82, 56, 36, 0.12) 0.75px, transparent 0.75px),
+    radial-gradient(rgba(82, 56, 36, 0.07) 0.75px, transparent 0.75px);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* =========================
+   共用膠囊與按鈕
+   ========================= */
+.back-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(251, 246, 235, 0.85);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 3px 0 rgba(110, 84, 56, 0.18);
+  transition: transform 150ms var(--ease-out), box-shadow 150ms var(--ease-out), background 150ms;
+}
+
+.back-pill:hover,
+.back-pill:focus-visible {
+  transform: translateY(-1px);
+  background: #fffaf0;
+  box-shadow: 0 5px 12px rgba(72, 48, 30, 0.14);
+  outline: none;
+}
+
+.back-pill:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(110, 84, 56, 0.22);
+}
+
+.icon-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--vermilion);
+  background: linear-gradient(180deg, #fff8ee 0%, #f5e6cf 100%);
+  color: var(--vermilion);
+  font-size: 0.88rem;
+  font-weight: 700;
+  box-shadow: 0 3px 0 rgba(138, 43, 33, 0.22);
+  transition: transform 140ms var(--ease-spring), box-shadow 140ms;
+}
+
+.icon-chip:hover {
+  transform: translateY(-1px);
+}
+
+.icon-chip:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(138, 43, 33, 0.22);
+}
+
+.icon-chip--subtle {
+  border-color: var(--line-strong);
+  color: var(--ink-soft);
+  box-shadow: 0 3px 0 rgba(90, 70, 50, 0.15);
+}
+
+/* =========================
+   密碼啟門畫面
+   ========================= */
+.auth-gate {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+
+.gate-shell {
+  width: min(460px, 100%);
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+
+.gate-card {
+  width: 100%;
+  padding: 32px 28px 28px;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(212, 168, 87, 0.18), transparent 56%),
+    linear-gradient(180deg, #271d18 0%, #1b1411 100%);
+  border: 2px solid rgba(212, 168, 87, 0.55);
+  box-shadow:
+    inset 0 0 0 4px rgba(184, 59, 46, 0.26),
+    0 24px 56px rgba(30, 18, 12, 0.34);
+  color: #f6ebd6;
+  text-align: center;
+}
+
+.gate-emblem {
+  width: 82px;
+  height: 82px;
+  margin: 0 auto 14px;
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.45));
+}
+
+.gate-kicker {
+  font-size: 0.8rem;
+  letter-spacing: 0.24em;
+  color: var(--gold-bright);
+  margin-bottom: 6px;
+}
+
+.gate-title {
+  font-family: "ZCOOL XiaoWei", "Noto Serif TC", serif;
+  font-size: 2.3rem;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  color: #fff6e5;
+  margin-bottom: 10px;
+}
+
+.gate-desc {
+  font-size: 0.94rem;
+  line-height: 1.7;
+  color: rgba(246, 235, 214, 0.8);
+  margin-bottom: 22px;
+}
+
+.gate-checking {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(212, 168, 87, 0.35);
+  color: var(--gold-bright);
+  font-size: 0.92rem;
+}
+
+.pulse-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gold-bright);
+  animation: pulseGlow 1.3s ease-in-out infinite;
+}
+
+.gate-form {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+}
+
+.gate-label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  letter-spacing: 0.08em;
+}
+
+.gate-input {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 2px solid rgba(212, 168, 87, 0.5);
+  background: rgba(255, 248, 234, 0.96);
+  color: #211814;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+  transition: border-color 160ms, box-shadow 160ms;
+}
+
+.gate-input:focus {
+  outline: none;
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 4px rgba(242, 207, 126, 0.24);
+}
+
+.gate-hint {
+  font-size: 0.83rem;
+  line-height: 1.6;
+  color: rgba(246, 235, 214, 0.68);
+  text-align: center;
+}
+
+.cta-btn {
+  width: 100%;
+  padding: 14px 20px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #e75c4b 0%, #bd382c 100%);
+  color: #fffaf2;
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 205, 0.45),
+    0 5px 0 #7b2119,
+    0 12px 24px rgba(0, 0, 0, 0.35);
+  transition: transform 120ms var(--ease-spring), box-shadow 120ms;
+}
+
+.cta-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.cta-btn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 205, 0.35),
+    0 1px 0 #7b2119;
+}
+
+.cta-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.cta-btn--ghost {
+  background: linear-gradient(180deg, #d8ab57 0%, #b5832e 100%);
+  color: #211711;
+  box-shadow: 0 5px 0 #755117;
+}
+
+.gate-error {
+  min-height: 1.3em;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #ff9f8f;
+  text-align: center;
+}
+
+.gate-offline {
+  display: grid;
+  gap: 14px;
+}
+
+/* =========================
+   主工作室版面
+   ========================= */
+.studio {
+  position: relative;
+  z-index: 1;
+  width: min(1040px, calc(100vw - 24px));
+  margin: 0 auto;
+  padding: 16px 0 48px;
+  display: grid;
+  gap: 18px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.topbar-left,
+.topbar-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand h1 {
+  font-family: "ZCOOL XiaoWei", "Noto Serif TC", serif;
+  font-size: clamp(1.55rem, 3.5vw, 2.05rem);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+
+.brand-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--vermilion);
+  color: #fff6ea;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.user-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(251, 246, 235, 0.85);
+  border: 1px solid var(--line-strong);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.main-wrap {
+  display: grid;
+  gap: 20px;
+}
+
+/* =========================
+   古築琴台
+   ========================= */
+.instrument-stage {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  background: rgba(251, 246, 235, 0.82);
+  border: 1.5px solid var(--line-strong);
+  box-shadow: 0 18px 42px rgba(64, 44, 24, 0.1);
+}
+
+.stage-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #241b17 0%, #342620 100%);
+  border: 1.5px solid rgba(212, 168, 87, 0.5);
+  color: #f8eedc;
+}
+
+.now-playing {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.note-seal {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #df5444 0%, #b33126 100%);
+  border: 1.5px solid rgba(255, 224, 178, 0.55);
+  color: #fff8ec;
+  font-family: "Noto Serif TC", serif;
+  font-size: 1.38rem;
+  font-weight: 900;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: transform 140ms var(--ease-spring), background 180ms;
+}
+
+.note-seal.is-pop {
+  transform: scale(1.12) rotate(-3deg);
+}
+
+.now-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.now-meta strong {
+  font-family: "Noto Serif TC", serif;
+  font-size: clamp(1rem, 2.4vw, 1.24rem);
+  color: #fff4df;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.now-meta span {
+  font-size: 0.82rem;
+  color: rgba(248, 238, 220, 0.72);
+}
+
+.wave-canvas {
+  width: min(290px, 40%);
+  height: 50px;
+  border-radius: 10px;
+  background: rgba(14, 9, 7, 0.45);
+  border: 1px solid rgba(212, 168, 87, 0.25);
+}
+
+/* 快捷控制列 */
+.controls-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.seg-group {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: #e7d9bf;
+  border: 1px solid var(--line-strong);
+  gap: 4px;
+}
+
+.seg-btn {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  font-weight: 700;
+  transition: background 150ms, color 150ms, transform 120ms;
+}
+
+.seg-btn:hover {
+  color: var(--ink);
+}
+
+.seg-btn.is-active {
+  background: linear-gradient(180deg, #32241d 0%, #201713 100%);
+  color: var(--gold-bright);
+  box-shadow: 0 2px 6px rgba(32, 22, 14, 0.28);
+}
+
+.demo-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.demo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  font-size: 0.86rem;
+  font-weight: 800;
+  transition: transform 130ms var(--ease-spring), box-shadow 130ms, filter 130ms;
+}
+
+.demo-btn--bianzhi {
+  background: linear-gradient(180deg, #f6dcd4 0%, #edc6ba 100%);
+  border-color: #d36355;
+  color: #8f2419;
+  box-shadow: 0 3px 0 rgba(160, 48, 36, 0.28);
+}
+
+.demo-btn--yu {
+  background: linear-gradient(180deg, #d7e8f5 0%, #bdd8ec 100%);
+  border-color: #3d7fb0;
+  color: #194c73;
+  box-shadow: 0 3px 0 rgba(36, 92, 138, 0.28);
+}
+
+.demo-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+}
+
+.demo-btn:active,
+.demo-btn.is-playing {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+}
+
+.demo-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.demo-btn.is-playing .demo-dot {
+  animation: pulseGlow 0.8s ease-in-out infinite;
+}
+
+/* =========================
+   戰國漆木築身與七根琴弦
+   ========================= */
+.zhu-body {
+  position: relative;
+  padding: 16px 14px 18px;
+  border-radius: 22px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 224, 178, 0.025) 0px,
+      rgba(255, 224, 178, 0.025) 2px,
+      transparent 2px,
+      transparent 16px
+    ),
+    radial-gradient(circle at 50% 0%, rgba(212, 168, 87, 0.16) 0%, transparent 55%),
+    linear-gradient(180deg, #281e19 0%, #1c1411 65%, #261b16 100%);
+  border: 2.5px solid #c99a48;
+  box-shadow:
+    inset 0 0 0 4px rgba(184, 59, 46, 0.34),
+    inset 0 16px 32px rgba(0, 0, 0, 0.45),
+    0 14px 32px rgba(28, 17, 10, 0.26);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.zhu-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 0.78rem;
+  letter-spacing: 0.22em;
+  color: rgba(242, 207, 126, 0.82);
+}
+
+.zhu-ornament--top {
+  margin-bottom: 14px;
+}
+
+.zhu-ornament--bottom {
+  margin-top: 14px;
+  color: rgba(242, 207, 126, 0.56);
+  letter-spacing: 0.16em;
+}
+
+.orn-motif {
+  flex: 1;
+  height: 2px;
+  max-width: 180px;
+  background: linear-gradient(90deg, transparent, rgba(212, 168, 87, 0.65), transparent);
+}
+
+.strings-board {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(6px, 1.3vw, 12px);
+  align-items: stretch;
+}
+
+/* 每一聲道（弦 + 立體敲擊鍵） */
+.note-col {
+  position: relative;
+  display: grid;
+  grid-template-rows: 138px auto;
+  gap: 10px;
+  align-items: end;
+}
+
+/* 上方琴弦區 */
+.string-lane {
+  position: relative;
+  height: 100%;
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgba(255, 240, 210, 0.05) 0%, rgba(0, 0, 0, 0.28) 100%);
+  border: 1px solid rgba(212, 168, 87, 0.22);
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 140ms, background 140ms;
+}
+
+.string-lane:hover {
+  border-color: color-mix(in srgb, var(--key-glow) 60%, transparent);
+}
+
+/* 琴碼（上下銅柱） */
+.string-lane::before,
+.string-lane::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 26px;
+  height: 7px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #ecd08b 0%, #9b7028 100%);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  z-index: 2;
+}
+
+.string-lane::before {
+  top: 8px;
+}
+
+.string-lane::after {
+  bottom: 8px;
+}
+
+/* 弦本體 */
+.string-wire {
+  position: relative;
+  width: var(--wire-width, 3px);
+  height: calc(100% - 22px);
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--key-main) 65%, #fff 35%),
+    var(--key-glow),
+    color-mix(in srgb, var(--key-main) 75%, #2a180d 25%)
+  );
+  box-shadow: 0 0 8px color-mix(in srgb, var(--key-glow) 32%, transparent);
+  transform-origin: center;
+}
+
+/* 古徽圓點 */
+.string-hui {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 35% 35%, #fff9e6, var(--gold));
+  opacity: 0.72;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 敲擊光暈波紋 */
+.strike-ripple {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.2);
+  border: 2.5px solid var(--key-glow);
+  background: radial-gradient(circle, color-mix(in srgb, var(--key-glow) 55%, transparent), transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 竹尺敲擊閃影 */
+.bamboo-flash {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 48%;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #fff4d1, var(--key-glow), transparent);
+  transform: rotate(-10deg) scaleX(0.3);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.note-col.is-struck .string-lane {
+  border-color: var(--key-glow);
+  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--key-glow) 28%, transparent), rgba(0, 0, 0, 0.25) 75%);
+}
+
+.note-col.is-struck .string-wire {
+  animation: stringVibrate 380ms ease-out;
+  box-shadow: 0 0 18px var(--key-glow), 0 0 32px color-mix(in srgb, var(--key-glow) 65%, transparent);
+}
+
+.note-col.is-struck .strike-ripple {
+  animation: rippleBurst 420ms var(--ease-out);
+}
+
+.note-col.is-struck .bamboo-flash {
+  animation: bambooStrike 220ms var(--ease-out);
+}
+
+/* 下方立體礦物彩敲擊鍵（吸引中學生的核心觸感！） */
+.pad-btn {
+  position: relative;
+  width: 100%;
+  min-height: 112px;
+  padding: 12px 6px 10px;
+  border-radius: 16px;
+  border: 2px solid color-mix(in srgb, var(--key-glow) 75%, #fff 25%);
+  background: linear-gradient(180deg, var(--key-top) 0%, var(--key-main) 100%);
+  color: var(--key-ink, #fffaf0);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.2),
+    0 6px 0 var(--key-shadow),
+    0 12px 20px rgba(0, 0, 0, 0.38);
+  transition: transform 75ms var(--ease-out), box-shadow 75ms var(--ease-out), filter 90ms;
+}
+
+.pad-btn:hover {
+  filter: brightness(1.06);
+}
+
+.note-col.is-pressed .pad-btn,
+.pad-btn:active {
+  transform: translateY(5px) scale(0.985);
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.24),
+    0 1px 0 var(--key-shadow),
+    0 0 22px color-mix(in srgb, var(--key-glow) 75%, transparent);
+  filter: brightness(1.15);
+}
+
+/* 變調特別徽章 */
+.pad-bian-tag {
+  position: absolute;
+  top: -9px;
+  right: 6px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #231612;
+  border: 1.5px solid var(--gold-bright);
+  color: var(--gold-bright);
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+}
+
+.pad-solfege {
+  font-size: 0.78rem;
+  font-weight: 800;
+  opacity: 0.88;
+  letter-spacing: 0.04em;
+}
+
+.pad-hanzi {
+  font-family: "Noto Serif TC", serif;
+  font-size: clamp(1.32rem, 2.8vw, 1.85rem);
+  font-weight: 900;
+  line-height: 1.1;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.22);
+}
+
+.pad-hanzi--two {
+  font-size: clamp(1.08rem, 2.1vw, 1.38rem);
+  letter-spacing: -0.02em;
+}
+
+.pad-kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: rgba(20, 13, 10, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+/* 七聲專屬礦物國風色票 */
+.note-col[data-note="0"] {
+  --key-top: #f2be54;
+  --key-main: #cf8c22;
+  --key-glow: #ffe08a;
+  --key-shadow: #7a4e0b;
+  --key-ink: #2b1806;
+  --wire-width: 4.2px;
+}
+
+.note-col[data-note="1"] {
+  --key-top: #ece7db;
+  --key-main: #c7beab;
+  --key-glow: #fff9eb;
+  --key-shadow: #787061;
+  --key-ink: #251f18;
+  --wire-width: 3.8px;
+}
+
+.note-col[data-note="2"] {
+  --key-top: #4ebb96;
+  --key-main: #2d8768;
+  --key-glow: #7ef0c7;
+  --key-shadow: #174f3c;
+  --key-ink: #f7fffb;
+  --wire-width: 3.4px;
+}
+
+.note-col[data-note="3"] {
+  /* 變徵：硃砂焰紅 */
+  --key-top: #f06556;
+  --key-main: #c43629;
+  --key-glow: #ff9c8f;
+  --key-shadow: #731a12;
+  --key-ink: #fff8f5;
+  --wire-width: 3.1px;
+}
+
+.note-col[data-note="4"] {
+  --key-top: #f28c4b;
+  --key-main: #cc5e24;
+  --key-glow: #ffc194;
+  --key-shadow: #7a340f;
+  --key-ink: #fffaf5;
+  --wire-width: 2.8px;
+}
+
+.note-col[data-note="5"] {
+  --key-top: #4d9bd1;
+  --key-main: #2a6c9e;
+  --key-glow: #8ad0ff;
+  --key-shadow: #154061;
+  --key-ink: #f5fbff;
+  --wire-width: 2.5px;
+}
+
+.note-col[data-note="6"] {
+  /* 變宮：絳紫霓輝 */
+  --key-top: #ab74dc;
+  --key-main: #7b45ac;
+  --key-glow: #ddb6ff;
+  --key-shadow: #47216b;
+  --key-ink: #fcf7ff;
+  --wire-width: 2.2px;
+}
+
+/* =========================
+   我的錄音匣
+   ========================= */
+.recorder-panel {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--paper-card);
+  border: 1.5px solid var(--line-strong);
+  box-shadow: 0 14px 36px rgba(64, 44, 24, 0.08);
+}
+
+.rec-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.rec-header h2 {
+  font-family: "Noto Serif TC", serif;
+  font-size: 1.32rem;
+  color: var(--ink);
+}
+
+.rec-sub {
+  margin-top: 3px;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+.count-badge {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #ede0c8;
+  border: 1px solid var(--line-strong);
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.rec-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, #f3e8d4 0%, #eadbc0 100%);
+  border: 1px solid var(--line-strong);
+}
+
+.rec-main-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #df5142 0%, #b53226 100%);
+  color: #fff9f2;
+  font-size: 0.98rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 200, 0.4),
+    0 5px 0 #781d15,
+    0 10px 18px rgba(130, 32, 22, 0.25);
+  transition: transform 120ms var(--ease-spring), box-shadow 120ms, background 160ms;
+}
+
+.rec-main-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+.rec-main-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #781d15;
+}
+
+.rec-main-btn.is-recording {
+  background: linear-gradient(180deg, #32241d 0%, #1d1511 100%);
+  box-shadow:
+    0 5px 0 #0b0806,
+    0 0 0 4px rgba(224, 82, 69, 0.28);
+}
+
+.rec-indicator {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff3e6;
+}
+
+.rec-main-btn.is-recording .rec-indicator {
+  border-radius: 3px;
+  background: #ff5b4d;
+  animation: pulseGlow 0.9s ease-in-out infinite;
+}
+
+.rec-status-box {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(255, 250, 240, 0.8);
+  border: 1px solid var(--line);
+}
+
+.rec-timer {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.rec-state-text {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.rec-state-text.is-live {
+  color: var(--vermilion);
+}
+
+/* 麥克風人聲開關 */
+.mic-toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.mic-toggle input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mic-track {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: #c8b698;
+  border: 1px solid #a69170;
+  transition: background 180ms;
+}
+
+.mic-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fffdf8;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  transition: transform 180ms var(--ease-spring);
+}
+
+.mic-toggle input:checked + .mic-track {
+  background: #2e8969;
+  border-color: #1f664d;
+}
+
+.mic-toggle input:checked + .mic-track::after {
+  transform: translateX(18px);
+}
+
+.mic-toggle input:disabled + .mic-track {
+  opacity: 0.55;
+}
+
+.rec-notice {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff3dd;
+  border: 1px solid #dfb978;
+  color: #6b4310;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+/* 錄音列表 */
+.recordings-list {
+  display: grid;
+  gap: 10px;
+}
+
+.rec-empty {
+  padding: 26px 16px;
+  border-radius: var(--radius-md);
+  border: 1.5px dashed var(--line-strong);
+  background: rgba(244, 236, 220, 0.55);
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.7;
+}
+
+.rec-item {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: #fffdf8;
+  border: 1.5px solid var(--line);
+  box-shadow: 0 4px 12px rgba(72, 50, 28, 0.05);
+}
+
+.rec-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.rec-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.rec-title-input {
+  width: 100%;
+  max-width: 280px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-family: "Noto Serif TC", serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--ink);
+  transition: border-color 140ms, background 140ms;
+}
+
+.rec-title-input:hover {
+  border-color: var(--line);
+  background: #fbf6eb;
+}
+
+.rec-title-input:focus {
+  outline: none;
+  border-color: var(--vermilion);
+  background: #fff;
+}
+
+.rec-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.mic-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #d8efe6;
+  color: #1c664c;
+  font-weight: 700;
+}
+
+.rec-item-player {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.play-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 78px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #352720 0%, #201713 100%);
+  color: var(--gold-bright);
+  font-size: 0.86rem;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #0d0907;
+  transition: transform 110ms;
+}
+
+.play-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #0d0907;
+}
+
+.rec-range {
+  flex: 1 1 150px;
+  accent-color: var(--vermilion);
+  cursor: pointer;
+}
+
+.rec-dur {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  min-width: 84px;
+  text-align: right;
+}
+
+.rec-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mini-btn {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: #f7efe0;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: background 140ms, transform 100ms;
+}
+
+.mini-btn:hover {
+  background: #efe1c6;
+}
+
+.mini-btn:active {
+  transform: translateY(1px);
+}
+
+.mini-btn--danger {
+  border-color: #dfa39c;
+  color: #9f2d21;
+  background: #fdf2f0;
+}
+
+.mini-btn--danger.is-armed {
+  background: #c8392b;
+  border-color: #a6281c;
+  color: #fff;
+}
+
+/* =========================
+   「築是什麼？」彈窗
+   ========================= */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(20, 14, 10, 0.56);
+  backdrop-filter: blur(5px);
+}
+
+.modal-card {
+  width: min(500px, 100%);
+  padding: 22px 24px 24px;
+  border-radius: var(--radius-lg);
+  background: var(--paper-card);
+  border: 2px solid var(--gold);
+  box-shadow: 0 24px 56px rgba(16, 10, 6, 0.38);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.modal-head h2 {
+  font-family: "Noto Serif TC", serif;
+  font-size: 1.35rem;
+}
+
+.modal-body {
+  display: grid;
+  gap: 12px;
+  font-size: 0.95rem;
+  line-height: 1.75;
+  color: var(--ink);
+}
+
+.scale-legend {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f1e5ce;
+  border: 1px solid var(--line-strong);
+  font-size: 0.88rem;
+}
+
+.legend-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  margin-right: 6px;
+  border-radius: 999px;
+  background: #2b201b;
+  color: var(--gold-bright);
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+
+.legend-tag--bian {
+  background: var(--vermilion);
+  color: #fff6ea;
+}
+
+/* =========================
+   動畫與響應式
+   ========================= */
+@keyframes pulseGlow {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.84);
+  }
+}
+
+@keyframes stringVibrate {
+  0% { transform: translateX(0); }
+  12% { transform: translateX(-4.5px); }
+  26% { transform: translateX(4px); }
+  42% { transform: translateX(-3px); }
+  60% { transform: translateX(2px); }
+  80% { transform: translateX(-1px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes rippleBurst {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.25);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(4.2);
+  }
+}
+
+@keyframes bambooStrike {
+  0% {
+    opacity: 0.95;
+    transform: rotate(-10deg) scaleX(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-10deg) scaleX(1.2);
+  }
+}
+
+@media (max-width: 760px) {
+  .desktop-only {
+    display: none;
+  }
+
+  .instrument-stage,
+  .recorder-panel {
+    padding: 12px;
+  }
+
+  .stage-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .wave-canvas {
+    width: 100%;
+    height: 44px;
+  }
+
+  .note-col {
+    grid-template-rows: 96px auto;
+    gap: 8px;
+  }
+
+  .pad-btn {
+    min-height: 98px;
+    padding: 13px 2px 9px;
+    border-radius: 13px;
+  }
+
+  .pad-kbd {
+    display: none;
+  }
+
+  .mic-toggle {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .studio {
+    width: calc(100vw - 12px);
+    padding-top: 10px;
+  }
+
+  .instrument-stage {
+    padding: 10px 8px;
+  }
+
+  .zhu-body {
+    padding: 12px 6px 14px;
+  }
+
+  .strings-board {
+    gap: 4px;
+  }
+
+  .note-col {
+    grid-template-rows: 80px auto;
+  }
+
+  .pad-btn {
+    min-height: 96px;
+    padding: 14px 2px 8px;
+  }
+
+  .pad-bian-tag {
+    top: -10px;
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    padding: 1px 5px;
+    font-size: 0.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
