@@ -4,67 +4,85 @@
   var D = window.JingqingData;
   var G = window.JingqingGrade;
   var W = window.JingqingWall;
-  var KEY = "jingqing.v1";
-  var START_POS = { x: 14, y: 84 };
+  var KEY = "jingqing.v2";
+  var OLD_KEY = "jingqing.v1";
+  var START_POS = { x: 38, y: 74 };
   var FREE_ASKS = 3;
   var WINE_LOCK = 3;
+  var NERVE_NEED = 6;
   var ZHU_NOTES = 8;
   var ZHU_NEED = 5;
+  var BONUS_QUESTIONS = 8;
+  var BONUS_SECONDS = 10;
+  var NOTE_MAX = 60;
+  var HELPER = "小司馬";
+  var HELPER_IMG = "images/helper-sima.webp";
+  var NARR = "史記";
 
   var app = document.getElementById("app");
   var modalRoot = document.getElementById("modal-root");
 
   var INTRO = {
     wei: [
-      ["宋意", "燈點上了。荊卿，從衛說起吧。那年你快三十，巷口的人都叫你慶卿。"],
-      ["太史公", "@context"],
-      ["宋意", "你帶著一卷竹簡、一把劍，去見衛元君。"]
+      [HELPER, "我是司馬遷，就是後來寫《史記》的人。二十歲那年，我背著錦囊走遍天下，到處打聽荊軻的故事。第一站：他的故鄉，衛國濮陽。"],
+      [NARR, "@context"],
+      [HELPER, "那年荊軻快三十，帶著一卷竹簡、一把劍，去見衛國的國君衛元君。"]
     ],
     yuci: [
-      ["宋意", "兩年後，你換上短褐，背著斗笠，一路游到榆次。"],
-      ["太史公", "@context"],
-      ["宋意", "論劍論到一半，蓋聶不說話了。他只是看著你。"]
+      [HELPER, "兩年後，荊軻換上短褐、背著斗笠，往西翻過太行山，游到榆次。"],
+      [NARR, "@context"],
+      [HELPER, "論劍論到一半，蓋聶不說話了。他只是瞪著荊軻。"]
     ],
     handan: [
-      ["宋意", "又過兩年，邯鄲。你留起了短鬚，袍子也舊了。"],
-      ["太史公", "@context"],
-      ["宋意", "博局上兩枚棋子擠在同一條路上。魯句踐拍桌站起來。"]
+      [HELPER, "又過兩年，荊軻往東出了太行山，到趙國都城邯鄲。他留起短鬚，袍子也舊了。"],
+      [NARR, "@context"],
+      [HELPER, "博局上兩枚棋子擠在同一條路上。魯句踐拍桌站起來。"]
     ],
     gate: [
-      ["宋意", "邯鄲之後往北走。到薊城的時候，你已經三十好幾，披著北地的厚斗篷。"],
-      ["太史公", "@context"],
-      ["宋意", "城門口的人在喊你。聽聽他們喊什麼。"]
+      [HELPER, "邯鄲之後一路往北，渡過易水，就是燕國都城薊。荊軻已經三十好幾，披著北地的厚斗篷。"],
+      [NARR, "@context"],
+      [HELPER, "城門口的人在喊他。聽聽他們喊什麼。"]
     ],
     tavern: [
-      ["宋意", "在燕住久了，你有了兩個朋友：一個殺狗的，一個擊築的。"],
-      ["太史公", "@context"],
-      ["高漸離", "來，喝了這碗，我擊築，你來和。"]
+      [HELPER, "在燕住久了，荊軻有了兩個朋友：一個殺狗的，一個擊筑的。"],
+      [NARR, "@context"],
+      ["高漸離", "來，喝了這碗，我擊筑，你來和。"]
     ],
     books: [
-      ["宋意", "市上的人只看見你喝酒。可是酒散了，你常常一個人走到書攤前。"],
+      [HELPER, "市上的人只看見他喝酒。可是酒散了，他常常一個人走到書攤前。"],
       ["書販", "客人又來了？還是那一卷？"],
-      ["太史公", "@context"]
+      [NARR, "@context"]
     ],
     tian: [
-      ["宋意", "子時了。你快四十，鬢角見白。田光先生的門開著。"],
-      ["太史公", "@context"],
-      ["田光", "這幾夜你譯的句子，我都看過了。"]
+      [HELPER, "夜深了。荊軻快四十，鬢角見白。燕國的處士田光先生，門開著。"],
+      [NARR, "@context"],
+      ["田光", "這些年你走過的路，我都聽說了。"]
     ]
+  };
+
+  var NOTE_MATERIAL = {
+    wei: ["青銅", "bronze"],
+    yuci: ["石壁", "stone"],
+    handan: ["木牆", "wood"],
+    gate: ["城磚", "brick"],
+    tavern: ["陶甕", "clay"],
+    books: ["竹簡", "bamboo"],
+    tian: ["石碑", "stele"]
   };
 
   /* ---------- 存檔 ---------- */
 
   function fresh() {
     return {
-      v: 1,
+      v: 2,
       started: false,
-      night: 1,
-      tick: 0,
       wine: 0,
-      rewindUsed: false,
-      visited: [],
-      held: [],
+      cards: [],
       progress: {},
+      earned: {},
+      spent: 0,
+      bonusBest: null,
+      notes: {},
       pos: { x: START_POS.x, y: START_POS.y },
       seenAge: D.stations[0].age,
       msg: null
@@ -74,7 +92,16 @@
   function load() {
     try {
       var raw = JSON.parse(localStorage.getItem(KEY));
-      if (raw && raw.v === 1) return Object.assign(fresh(), raw);
+      if (raw && raw.v === 2) return Object.assign(fresh(), raw);
+      var old = JSON.parse(localStorage.getItem(OLD_KEY));
+      if (old && old.v === 1) {
+        var s = fresh();
+        s.started = !!old.started;
+        s.progress = old.progress || {};
+        s.cards = old.held || [];
+        s.seenAge = old.seenAge || s.seenAge;
+        return s;
+      }
     } catch (e) { /* 存檔壞了就重來 */ }
     return fresh();
   }
@@ -94,21 +121,18 @@
   function prog(id) { return S.progress[id] || (S.progress[id] = { passed: false, text: "", peeked: false, misses: 0 }); }
   function passed(id) { return !!(S.progress[id] && S.progress[id].passed); }
   function passedCount() { return D.order.filter(passed).length; }
+  function allPassed() { return passedCount() === D.stations.length; }
   function nextStation() {
     for (var i = 0; i < D.stations.length; i++) if (!passed(D.stations[i].id)) return D.stations[i];
     return null;
   }
   function heroStation() { return nextStation() || D.stations[D.stations.length - 1]; }
-  function hourIndex() { return Math.min(D.HOURS.length - 1, Math.floor(S.tick / D.TICKS_PER_HOUR)); }
-  function nightOver() { return S.tick >= D.NIGHT_TICKS; }
-  function isOpen(st) { return !nightOver() && st.hours.indexOf(hourIndex()) !== -1; }
-  function hoursText(st) { return st.hours.map(function (h) { return D.HOURS[h]; }).join("、"); }
-  function hasCard(cid) { return S.held.indexOf(cid) !== -1 || stationOfCardPassed(cid); }
+  function hasCard(cid) { return S.cards.indexOf(cid) !== -1 || stationOfCardPassed(cid); }
   function stationOfCardPassed(cid) {
     return D.stations.some(function (s) { return passed(s.id) && (s.cards.indexOf(cid) !== -1 || s.bonusCard === cid); });
   }
   function giveCards(ids) {
-    ids.forEach(function (c) { if (S.held.indexOf(c) === -1) S.held.push(c); });
+    ids.forEach(function (c) { if (S.cards.indexOf(c) === -1) S.cards.push(c); });
   }
   function cnNum(n) {
     var d = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
@@ -116,25 +140,48 @@
   }
   function say(who, text) { S.msg = [who, text]; save(); }
 
+  /* ---------- 金餅 ---------- */
+
+  function coins() {
+    var total = 0;
+    Object.keys(S.earned).forEach(function (k) { total += S.earned[k]; });
+    return total - S.spent;
+  }
+
+  /** 每個來源只給一次；回傳實際給了幾枚 */
+  function award(key, n) {
+    if (!n || S.earned[key] != null) return 0;
+    S.earned[key] = n;
+    save();
+    flashCoins(n);
+    return n;
+  }
+
+  function flashCoins(n) {
+    var el = document.createElement("div");
+    el.className = "coin-pop";
+    el.textContent = "＋" + n + " 金餅";
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 1600);
+  }
+
+  function coinHtml() {
+    return '<span class="stat coin-stat" title="答對得金餅；親手一字一字打的譯文才算">' +
+      '<span class="coin-icon" aria-hidden="true"></span>金餅 <b>' + coins() + "</b></span>";
+  }
+
   /* ---------- 頂欄 ---------- */
 
   function topbarHtml(extra) {
-    var h = hourIndex();
-    var hours = D.HOURS.map(function (name, i) {
-      var cls = "hour";
-      if (nightOver() || i < h) cls += " past";
-      else if (i === h) cls += " now" + (S.tick % D.TICKS_PER_HOUR ? " half" : "");
-      return '<span class="' + cls + '" title="' + name + '時">' + name + "</span>";
-    }).join("");
     var wine = "";
     for (var i = 0; i < WINE_LOCK; i++) wine += '<i class="' + (i < S.wine ? "on" : "") + '"></i>';
+    var nerve = Math.min(passedCount(), NERVE_NEED);
     return (
       '<header class="topbar">' +
       '<button class="btn btn-text brand" data-act="cover" aria-label="回封面">荊卿十年</button>' +
-      '<span class="night">第' + cnNum(S.night) + "夜</span>" +
-      '<span class="hours" aria-label="時辰">' + hours + "</span>" +
-      '<span class="stat" title="酒意滿三格就譯不了句子">酒意 <span class="dots">' + wine + "</span></span>" +
-      '<span class="stat" title="每譯通一句加一">膽識 <b>' + passedCount() + "</b></span>" +
+      coinHtml() +
+      '<span class="stat" title="酒意滿三格就譯不了句子；去易水茶棚喝茶醒酒">酒意 <span class="dots">' + wine + "</span></span>" +
+      '<span class="stat" title="每譯通一句加一；田光先生要看到 ' + NERVE_NEED + ' 點膽識才開門">膽識 <b>' + nerve + "</b>/" + NERVE_NEED + "</span>" +
       (extra || "") +
       '<span class="spacer"></span>' +
       '<button class="btn btn-sm" data-act="book">譯簿 ' + passedCount() + "/" + D.stations.length + "</button>" +
@@ -163,19 +210,17 @@
     view = "cover";
     stopWalking();
     var ages = D.stations.map(function (s) { return '<img src="' + s.portrait + '" alt="' + esc(s.ageLabel) + '的荊軻">'; }).join("");
-    var cont = S.started && passedCount() < D.stations.length;
+    var cont = S.started && !allPassed();
     app.innerHTML =
       '<section class="cover" style="background-image:url(images/keyart.webp)"><div class="cover-inner">' +
       '<div class="cover-kicker">史記・刺客列傳　譯文行路</div>' +
       "<h1>荊卿十年</h1>" +
-      "<p>從衛走到燕。七個地方，七句原文，荊軻從快三十歲走到快四十歲。燕市的燈每夜只點五個時辰：每個地方只在某些時辰有人，走進去就耗去一個時辰。自己把句子譯通，荊軻才往下一站走；登入之後，譯文可以推上全班的譯牆，互相投票，選出班級定本。</p>" +
+      "<p>跟著年輕的司馬遷，從衛國濮陽走到燕國都城薊。七個地方，七句原文，荊軻從快三十歲走到快四十歲。每個人物會說一句《史記》原文，你親手把它譯成白話，荊軻才往下一站走；答對得「金餅」，七站走完還有限時字詞搶答。登入之後，譯文可以推上全班的譯牆，每站也能在牆上刻一句「到此一言」。</p>" +
       '<div class="cover-actions">' +
-      (cont
-        ? '<button class="btn btn-seal" data-act="start">繼續・第' + cnNum(S.night) + "夜</button>"
-        : '<button class="btn btn-seal" data-act="start">' + (passedCount() === D.stations.length ? "再看一次地圖" : "點燈，開始") + "</button>") +
+      '<button class="btn btn-seal" data-act="start">' + (cont ? "繼續上路" : allPassed() ? "再看一次地圖" : "跟司馬遷上路") + "</button>" +
       (S.started ? '<button class="btn" data-act="reset">從頭再來</button>' : "") +
       '<button class="btn btn-teal" data-act="wall">譯牆</button>' +
-      (passedCount() === D.stations.length ? '<button class="btn" data-act="scroll">譯卷</button>' : "") +
+      (allPassed() ? '<button class="btn" data-act="bonus">限時搶答</button><button class="btn" data-act="scroll">譯卷</button>' : "") +
       authChipHtml() +
       "</div>" +
       '<div class="cover-ages">' + ages + "<small>約二十八歲 → 近四十歲（年齡是遊戲設定，史書沒有寫）</small></div>" +
@@ -188,20 +233,17 @@
 
   function renderMap() {
     view = "map";
-    if (nightOver()) return endNight();
     var hero = heroStation();
     var nxt = nextStation();
     var markers = D.stations.map(function (st) {
       var cls = "marker";
-      var done = passed(st.id);
-      if (done) cls += " done";
-      else if (nxt && st.id === nxt.id) cls += isOpen(st) ? " next" : " closed";
+      if (passed(st.id)) cls += " done";
+      else if (nxt && st.id === nxt.id) cls += " next";
       else cls += " locked";
-      if (!done && !isOpen(st)) cls += " closed";
       return '<button class="' + cls + '" data-go="' + st.id + '" style="left:' + st.map.x + "%;top:" + st.map.y + '%">' +
-        '<span class="ring"></span><span class="label">' + st.order + "・" + esc(st.name) + "<small>" + hoursText(st) + "</small></span></button>";
+        '<span class="ring"></span><span class="label">' + st.order + "・" + esc(st.name) + "<small>" + esc(st.today) + "</small></span></button>";
     }).join("");
-    markers += '<button class="marker tea" data-go="tea" style="left:' + D.TEA.map.x + "%;top:" + D.TEA.map.y + '%"><span class="ring"></span><span class="label">茶棚<small>醒酒</small></span></button>';
+    markers += '<button class="marker tea" data-go="tea" style="left:' + D.TEA.map.x + "%;top:" + D.TEA.map.y + '%"><span class="ring"></span><span class="label">' + esc(D.TEA.name) + "<small>醒酒</small></span></button>";
 
     var timeline = D.stations.map(function (s) {
       return '<span class="' + (passed(s.id) ? "on" : s.id === hero.id && nxt ? "now" : "") + '"></span>';
@@ -210,35 +252,32 @@
       var done = passed(st.id);
       var isNext = nxt && st.id === nxt.id;
       return '<li><button data-go="' + st.id + '"><span class="' + (done ? "is-done" : isNext ? "is-next" : "") + '">' +
-        st.order + "・" + esc(st.name) + "</span><span class=\"meta\">" + (done ? "已譯通" : "開：" + hoursText(st)) + "</span></button></li>";
+        st.order + "・" + esc(st.name) + '</span><span class="meta">' + (done ? "已譯通" : esc(st.region)) + "</span></button></li>";
     }).join("");
-    var held = S.held.length
-      ? '<div class="card-row">' + S.held.map(function (c) { return '<span class="wcard">' + esc(D.CARDS[c].w) + "<small>" + esc(D.CARDS[c].mean) + "</small></span>"; }).join("") + "</div>"
-      : '<p class="empty">還沒有字卡。在各站的小遊戲裡拿，或問宋意。</p>';
+    var held = S.cards.length
+      ? '<div class="card-row">' + S.cards.map(function (c) { return '<span class="wcard">' + esc(D.CARDS[c].w) + "<small>" + esc(D.CARDS[c].mean) + "</small></span>"; }).join("") + "</div>"
+      : '<p class="empty">還沒有字卡。在各站的小遊戲裡拿，或打開錦囊問小司馬。</p>';
     var guide = S.msg || defaultGuide();
 
     app.innerHTML =
-      topbarHtml(
-        '<button class="btn btn-sm" data-act="wait" title="讓時間過去一個時辰">等候一時辰</button>' +
-        '<button class="btn btn-sm" data-act="rewind"' + (S.rewindUsed || S.tick === 0 ? " disabled" : "") + ' title="每夜一次，倒退一個時辰">更漏</button>' +
-        '<button class="btn btn-sm btn-text" data-act="endnight">結束這一夜</button>'
-      ) +
+      topbarHtml(allPassed() ? '<button class="btn btn-sm btn-seal" data-act="bonus">限時搶答</button>' : "") +
       '<main class="map-layout"><div>' +
-      '<div class="map-frame dusk" id="map" data-hour="' + hourIndex() + '" style="background-image:url(images/journey-map.webp)">' +
+      '<div class="map-frame" id="map" style="background-image:url(images/journey-map.webp)">' +
       markers +
       '<div class="avatar" id="avatar"><img src="' + hero.portrait + '" alt="' + esc(hero.ageLabel) + '的荊軻"></div>' +
       '<div class="prompt hidden" id="prompt"></div>' +
       "</div>" +
-      '<p class="map-help">點地面讓荊軻走過去，或用方向鍵、WASD。走近發光的圓圈按「進入」或 Enter。也可以直接點右邊的地點清單。</p>' +
+      '<p class="map-help">地圖照戰國時的方位畫：上北下南。榆次在太行山西邊，邯鄲在山東邊，濮陽靠黃河，燕都薊在易水以北（約今北京）。點地面讓荊軻走過去，或用方向鍵、WASD；走近發光的圓圈按「進入」或 Enter。</p>' +
       "</div>" +
       '<aside class="side">' +
       '<section class="panel"><h3>荊軻</h3><div class="hero-card"><img src="' + hero.portrait + '" alt="">' +
       '<div><div class="hero-age">' + esc(hero.ageLabel) + "</div>" +
       '<div class="hero-meta">' + esc(hero.outfit) + "<br>" + (nxt ? "往 " + esc(nxt.region) + "・" + esc(nxt.name) : "七站都走完了") + "</div></div></div>" +
       '<div class="timeline">' + timeline + "</div></section>" +
-      '<section class="panel"><h3>' + esc(guide[0]) + "說</h3><p style=\"margin:0;line-height:1.75;font-family:var(--serif)\">" + esc(guide[1]) + "</p></section>" +
+      '<section class="panel helper-panel"><img class="helper-face" src="' + HELPER_IMG + '" alt="小司馬">' +
+      "<div><h3>" + esc(guide[0]) + '說</h3><p class="helper-say">' + esc(guide[1]) + "</p></div></section>" +
       '<section class="panel"><h3>地點</h3><ul class="place-list">' + list + "</ul></section>" +
-      '<section class="panel"><h3>今夜的字卡</h3>' + held + "</section>" +
+      '<section class="panel"><h3>字卡冊</h3>' + held + "</section>" +
       "</aside></main>";
 
     var map = document.getElementById("map");
@@ -254,16 +293,13 @@
 
   function defaultGuide() {
     var nxt = nextStation();
-    if (!nxt) return ["宋意", "七句都譯通了。打開譯卷看看你寫的荊軻小傳，或把譯文推上譯牆。"];
-    var h = hourIndex();
-    if (S.night >= 3) return ["宋意", "我直接說吧：下一站是" + nxt.name + "，只在" + hoursText(nxt) + "時有人。現在是" + D.HOURS[h] + "時。"];
-    if (!isOpen(nxt)) {
-      var later = nxt.hours.filter(function (x) { return x > h; });
-      if (later.length) return ["宋意", nxt.name + "這時候沒人。等到" + D.HOURS[later[0]] + "時再去，或先去茶棚坐坐。"];
-      return ["宋意", nxt.name + "今夜已經關了。這一夜就到這裡，明夜申時再從那裡說起。"];
+    if (!nxt) {
+      return [HELPER, S.bonusBest == null
+        ? "七句都譯通了！按上面的「限時搶答」挑戰重要字詞，再打開譯卷看看你寫的荊軻小傳。"
+        : "七句都譯通了。可以再挑戰一次限時搶答，或把譯文推上譯牆。"];
     }
-    if (S.night === 1 && S.tick === 0) return ["宋意", "一夜只點五個時辰。走進一個地方，就耗一個時辰。先到左下角的衛宮。"];
-    return ["宋意", "下一站：" + nxt.name + "。它開著，走過去吧。"];
+    if (!S.started || passedCount() === 0) return [HELPER, "跟我走：先到黃河邊的衛國濮陽，就是地圖下方那座宮城。"];
+    return [HELPER, "下一站：" + nxt.region + "・" + nxt.name + "（" + nxt.today + "）。走過去吧。"];
   }
 
   function stationPos(id) { return id === "tea" ? D.TEA.map : D.byId[id].map; }
@@ -294,7 +330,7 @@
     el.style.left = S.pos.x + "%";
     el.style.top = Math.max(6, S.pos.y - 9) + "%";
     if (id === "tea") {
-      el.innerHTML = '<button class="btn btn-sm btn-teal" data-act="tea">喝碗茶（半個時辰）</button>';
+      el.innerHTML = '<button class="btn btn-sm btn-teal" data-act="tea">喝碗熱茶醒酒</button>';
       return;
     }
     var st = D.byId[id];
@@ -399,29 +435,19 @@
     if (dir) walk.keys[dir] = false;
   });
 
-  /* ---------- 時間 ---------- */
-
   function tryEnter(id) {
     var st = D.byId[id];
     if (passed(id)) return openScene(id, true);
     var nxt = nextStation();
     if (nxt && nxt.id !== id) {
-      say("宋意", "還沒說到" + st.name + "。故事要照順序：先去「" + nxt.name + "」。");
+      say(HELPER, "還沒說到" + st.name + "。故事要照順序：先去「" + nxt.name + "」。");
       return renderMap();
     }
-    if (!isOpen(st)) {
-      say("宋意", st.name + "只在" + hoursText(st) + "時有人。現在是" + D.HOURS[hourIndex()] + "時。可以按「等候一時辰」，或用更漏倒回去。");
+    if (id === "tian" && passedCount() < NERVE_NEED) {
+      say(HELPER, "田光先生要看見你的膽識：膽識到 " + NERVE_NEED + "，他才開門。");
       return renderMap();
     }
-    if (id === "tian" && passedCount() < 6) {
-      say("宋意", "田光先生要看見你的膽識：前面六句都譯通，他才開門。");
-      return renderMap();
-    }
-    if (S.visited.indexOf(id) === -1) {
-      S.visited.push(id);
-      S.tick = Math.min(D.NIGHT_TICKS, S.tick + D.TICKS_PER_HOUR);
-      if (id === "tavern") S.wine = Math.min(WINE_LOCK + 1, S.wine + 1);
-    }
+    if (id === "tavern") S.wine = Math.min(WINE_LOCK + 1, S.wine + 1);
     S.msg = null;
     save();
     openScene(id, false);
@@ -432,46 +458,9 @@
       say("茶棚老闆", "客人沒醉，茶錢省下吧。");
       return renderMap();
     }
-    S.tick = Math.min(D.NIGHT_TICKS, S.tick + 1);
     S.wine = 0;
-    say("茶棚老闆", "一碗熱茶下肚，眼前的字不晃了。（過了半個時辰）");
+    say("茶棚老闆", "易水邊一碗熱茶下肚，眼前的字不晃了。");
     renderMap();
-  }
-
-  function endNight() {
-    stopWalking();
-    var candidates = S.held.filter(function (c) { return !stationOfCardPassed(c); });
-    var body =
-      "<p>燈芯燒完了。第" + cnNum(S.night) + "夜結束。人物會忘了你今夜來過，可是你記得他們；已經譯通的句子永遠留在譯簿裡。</p>";
-    if (candidates.length) {
-      body += "<p>竹簡匣只放得下三張字卡，帶到下一夜。其餘的字卡今夜就散了。</p>" +
-        '<div class="box-pick">' + candidates.map(function (c, i) {
-          return '<label><input type="checkbox" value="' + c + '"' + (i < 3 ? " checked" : "") + "><span class=\"wcard\">" +
-            esc(D.CARDS[c].w) + "<small>" + esc(D.CARDS[c].mean) + "</small></span></label>";
-        }).join("") + "</div>";
-    }
-    modalRoot.innerHTML =
-      '<div class="modal" role="dialog" aria-modal="true"><article><header><h2>竹簡匣</h2></header>' + body +
-      '<p class="err" id="box-err"></p><div class="row"><button class="btn btn-seal" id="next-night">點燈・第' + cnNum(S.night + 1) + "夜</button></div></article></div>";
-    var m = modalRoot.firstChild;
-    m.addEventListener("change", function () {
-      var n = m.querySelectorAll("input:checked").length;
-      m.querySelector("#box-err").textContent = n > 3 ? "最多三張。" : "";
-    });
-    m.querySelector("#next-night").addEventListener("click", function () {
-      var keep = Array.prototype.map.call(m.querySelectorAll("input:checked"), function (x) { return x.value; });
-      if (keep.length > 3) return;
-      S.held = keep;
-      S.night += 1;
-      S.tick = 0;
-      S.wine = 0;
-      S.rewindUsed = false;
-      S.visited = [];
-      S.msg = null;
-      save();
-      modalRoot.innerHTML = "";
-      renderMap();
-    });
   }
 
   /* ---------- 年齡變化 ---------- */
@@ -486,9 +475,9 @@
       '<div class="years">' + (years > 0 ? cnNum(years) + "年後" : "") + "</div>" +
       '<div class="pair"><img class="old" src="' + old.portrait + '" alt="' + esc(old.ageLabel) + '的荊軻"><span class="arrow">→</span>' +
       '<img src="' + hero.portrait + '" alt="' + esc(hero.ageLabel) + '的荊軻"></div>' +
-      '<h2>荊軻・' + esc(hero.ageLabel) + "</h2>" +
+      "<h2>荊軻・" + esc(hero.ageLabel) + "</h2>" +
       '<p class="empty">' + esc(hero.outfit) + "</p>" +
-      "<p>下一站：" + esc(hero.region) + "・" + esc(hero.name) + "。" + esc(hero.mood) + "。</p>" +
+      "<p>下一站：" + esc(hero.region) + "・" + esc(hero.name) + "（" + esc(hero.today) + "）。" + esc(hero.mood) + "。</p>" +
       '<button class="btn btn-seal" data-close>上路</button></article></div>';
     modalRoot.querySelector("[data-close]").addEventListener("click", function () { modalRoot.innerHTML = ""; });
   }
@@ -504,6 +493,7 @@
     if (st.choice && st.choiceFirst) steps.push("choice");
     steps.push("translate");
     if (st.choice && !st.choiceFirst) steps.push("choice");
+    if (st.fill) steps.push("fill");
     steps.push("done");
     return steps;
   }
@@ -511,20 +501,21 @@
   function openScene(id, review) {
     stopWalking();
     view = "scene";
-    var st = D.byId[id];
     sc = {
       id: id,
-      steps: stepsFor(st, review),
+      steps: stepsFor(D.byId[id], review),
       i: 0,
       lineIdx: 0,
-      lines: [],
       asks: 0,
-      needGuess: false,
+      guessCredit: false,
       gloss: null,
       feedback: null,
       g: {},
+      typed: true,
       bg2: false,
-      review: review
+      fx: "enter",
+      review: review,
+      notes: null
     };
     renderScene();
   }
@@ -535,12 +526,16 @@
     sc.g = {};
     sc.feedback = null;
     sc.gloss = null;
+    sc.typed = true;
     renderScene();
   }
 
   function lineHtml(who, text, kind) {
-    var narr = who === "太史公";
-    return '<div class="line' + (narr ? " narr" : "") + (kind ? " " + kind : "") + '"><span class="who">' + esc(who) + "</span>" +
+    var narr = who === NARR;
+    var helper = who === HELPER;
+    return '<div class="line' + (narr ? " narr" : "") + (helper ? " helper" : "") + (kind ? " " + kind : "") + '">' +
+      (helper ? '<img class="line-face" src="' + HELPER_IMG + '" alt="">' : "") +
+      '<span class="who">' + esc(narr ? "《史記》" : who) + "</span>" +
       (narr ? '<span class="quote">' + esc(text) + "</span>" : esc(text)) + "</div>";
   }
 
@@ -553,14 +548,18 @@
       if (S.wine >= WINE_LOCK) stageCls += " sway-hard";
       else if (S.wine >= 2) stageCls += " sway";
     }
+    if (sc.fx) stageCls += " fx-" + sc.fx;
+    sc.fx = null;
     var stage =
       '<div class="' + stageCls + '" id="stage">' +
-      '<div class="bg" style="background-image:url(' + st.scene + ')"></div>' +
-      (st.scene2 ? '<div class="bg next' + (bg2 ? " show" : "") + '" id="bg2" style="background-image:url(' + st.scene2 + ')"></div>' : "") +
+      '<div class="bg kb" style="background-image:url(' + st.scene + ')"></div>' +
+      (st.scene2 ? '<div class="bg kb next' + (bg2 ? " show" : "") + '" id="bg2" style="background-image:url(' + st.scene2 + ')"></div>' : "") +
       '<div class="speed" id="speed"></div>' +
       '<img class="portrait" src="' + st.portrait + '" alt="' + esc(st.ageLabel) + '的荊軻">' +
       '<div class="nameplate"><b>荊軻</b><span>' + esc(st.ageLabel) + "</span></div>" +
       '<div class="placeplate">' + esc(st.name) + "</div>" +
+      (s === "done" && !sc.review ? '<div class="stamp">譯通</div>' : "") +
+      '<button class="jinnang" data-act="jinnang" title="打開錦囊問小司馬"><img src="' + HELPER_IMG + '" alt=""><span>錦囊</span></button>' +
       '<div class="dim" id="dim"></div></div>';
 
     var panel = "";
@@ -568,15 +567,17 @@
     else if (s === "game") panel = gamePanel(st);
     else if (s === "choice") panel = choicePanel(st);
     else if (s === "translate") panel = translatePanel(st);
+    else if (s === "fill") panel = fillPanel(st);
     else panel = donePanel(st);
 
     app.innerHTML =
       topbarHtml() +
       '<main class="scene-wrap"><div>' + stage +
-      '<p class="map-help">' + esc(st.region) + "・荊軻" + esc(st.ageLabel) + "：" + esc(st.outfit) + "</p></div>" +
+      '<p class="map-help">' + esc(st.region) + "（" + esc(st.today) + "）・荊軻" + esc(st.ageLabel) + "：" + esc(st.outfit) + "</p></div>" +
       '<div class="dialog">' + panel +
       '<div class="row"><button class="btn btn-text" data-act="map">← 回地圖</button></div></div></main>';
     if (s === "game") mountGame(st);
+    if (s === "done") loadNotes(st);
   }
 
   function introPanel(st) {
@@ -596,14 +597,14 @@
     var picked = sc.g.picked || {};
     var real = c.options.filter(function (o) { return o.real; })[0];
     var gotReal = picked[real.t];
-    var html = lineHtml("太史公", c.pin) + '<div class="task"><h4>' + esc(c.prompt) + "</h4><div class=\"choices\">" +
+    var html = lineHtml(NARR, c.pin) + '<div class="task"><h4>' + esc(c.prompt) + '</h4><div class="choices">' +
       c.options.map(function (o, i) {
         var cls = "choice" + (picked[o.t] ? (o.real ? " real" : " fake") : "");
         return '<button class="' + cls + '" data-choice="' + i + '"' + (gotReal ? " disabled" : "") + ">" + esc(o.t) + "</button>";
       }).join("") + "</div>";
     if (sc.g.last != null) {
       var o = c.options[sc.g.last];
-      html += lineHtml(o.real ? "太史公" : "宋意", o.real ? o.r : o.r + "　這不是史書寫的。再選一次。", o.real ? "ok" : "warn");
+      html += lineHtml(o.real ? NARR : HELPER, o.real ? o.r : o.r + "　這不是史書寫的。再選一次。", o.real ? "ok" : "warn");
     }
     if (gotReal) html += '<div class="row"><button class="btn btn-seal" data-act="next">繼續</button></div>';
     return html + "</div>";
@@ -619,7 +620,7 @@
         if (text.substr(i, glow[j][0].length) === glow[j][0]) { hit = glow[j]; break; }
       }
       if (hit) {
-        out += '<button class="glow' + (hasCard(hit[1]) ? " have" : "") + '" data-word="' + hit[1] + '" title="' + (hasCard(hit[1]) ? "看字卡" : "問宋意") + '">' + esc(hit[0]) + "</button>";
+        out += '<button class="glow' + (hasCard(hit[1]) ? " have" : "") + '" data-word="' + hit[1] + '" title="' + (hasCard(hit[1]) ? "看字卡" : "打開錦囊問小司馬") + '">' + esc(hit[0]) + "</button>";
         i += hit[0].length;
       } else {
         out += esc(text[i]);
@@ -629,26 +630,57 @@
     return out;
   }
 
+  function answerBoxHtml(value, placeholder) {
+    return '<textarea class="answer" id="answer" maxlength="80" placeholder="' + esc(placeholder) + '" autocomplete="off" spellcheck="false">' + esc(value) + "</textarea>" +
+      '<p class="typed-flag' + (sc.typed ? "" : " bad") + '" id="typed-flag">' +
+      (sc.typed ? "✍ 親手一字一字打，答對才拿得到金餅。" : "✋ 偵測到貼上：這次譯對也不計金餅。把框清空、自己重打就能恢復。") + "</p>";
+  }
+
   function translatePanel(st) {
     var p = prog(st.id);
     if (st.id === "tavern" && S.wine >= WINE_LOCK) {
-      return lineHtml("宋意", "酒意太濃了，字都在晃。去右邊的茶棚喝碗熱茶，醒了再回來譯。今夜回來不再耗時辰。", "warn") +
+      return lineHtml(HELPER, "酒意太濃了，字都在晃。回地圖去易水茶棚喝碗熱茶，醒了再回來譯。", "warn") +
         '<div class="row"><button class="btn btn-seal" data-act="map">去茶棚</button></div>';
     }
-    var html = lineHtml(st.speaker === "燕人" || st.speaker === "書販" || st.speaker === "衛元君" ? "太史公" : st.speaker, st.original);
-    html += '<div class="task"><h4>用你自己的話譯出這一句</h4><div class="original">' + originalHtml(st) + "</div>" +
-      '<p class="empty" style="margin:0">發光的字可以點。有字卡就直接看；沒有就問宋意（這一站前 ' + FREE_ASKS + " 次直接答，已問 " + sc.asks + " 次）。</p>";
+    var html = lineHtml(st.speaker === "燕人" || st.speaker === "書販" || st.speaker === "衛元君" ? NARR : st.speaker, st.original);
+    html += '<div class="task"><h4>用你自己的話譯出這一句（可得 ' + st.coins + ' 枚金餅，一次就對再加 1）</h4><div class="original">' + originalHtml(st) + "</div>" +
+      '<p class="empty" style="margin:0">發光的字可以點：有字卡就直接看；沒有就打開錦囊問小司馬（這一站前 ' + FREE_ASKS + " 次免費，之後一次 1 枚金餅；已問 " + sc.asks + " 次）。</p>";
     if (sc.gloss) html += '<div class="gloss">' + sc.gloss + "</div>";
-    html += '<textarea class="answer" id="answer" maxlength="80" placeholder="例如：他……">' + esc(sc.g.draft != null ? sc.g.draft : p.passed ? p.text : "") + "</textarea>" +
+    html += answerBoxHtml(sc.g.draft != null ? sc.g.draft : p.passed ? p.text : "", "例如：他……") +
       '<div class="row"><button class="btn btn-seal" data-act="submit">送出譯文</button><span class="grow"></span>' +
-      (p.misses >= 3 && !sc.review ? '<button class="btn btn-sm btn-text" data-act="peek">看官方對照（這句記為「對照過」，不能推上譯牆）</button>' : "") +
+      (p.misses >= 3 && !sc.review ? '<button class="btn btn-sm btn-text" data-act="peek">看官方對照（這句記為「對照過」，不得金餅、不能推上譯牆）</button>' : "") +
       "</div></div>";
     if (sc.feedback) html += lineHtml(sc.feedback[0], sc.feedback[1], "warn");
-    if (p.misses > 0 && !sc.feedback_ok) {
+    if (p.misses > 0 && !sc.review) {
       var hint = st.hints[Math.min(p.misses - 1, st.hints.length - 1)];
-      html += lineHtml("宋意", "提示：" + hint);
+      html += lineHtml(HELPER, "提示：" + hint);
     }
     return html;
+  }
+
+  function fillPanel(st) {
+    var f = st.fill;
+    var html = lineHtml(f.asker, f.ask);
+    html += '<div class="task"><h4>荊軻要回答。先從原文裡點出回答的那一句</h4><div class="clauses">' +
+      f.passage.map(function (c, i) {
+        var cls = "clause" + (sc.g.picked === i ? " real" : sc.g.wrong && sc.g.wrong.indexOf(i) !== -1 ? " fake" : "");
+        return '<button class="' + cls + '" data-clause="' + i + '"' + (sc.g.picked != null ? " disabled" : "") + ">" + esc(c) + "</button>";
+      }).join('<span class="punc">，</span>') + '<span class="punc">。</span></div>';
+    if (sc.g.wrong && sc.g.picked == null) html += lineHtml(HELPER, f.wrong, "warn");
+    if (sc.g.picked != null) {
+      html += lineHtml("荊軻", f.original + "。", "ok");
+      if (sc.g.fillDone) {
+        html += '<dl class="ref"><dt>你的譯文</dt><dd>' + esc(sc.g.fillText) + "</dd><dt>參考譯文</dt><dd>" + esc(f.reference) + "</dd></dl>" +
+          '<div class="row"><button class="btn btn-seal" data-act="next">繼續</button></div>';
+      } else {
+        html += "<h4>再把這一句譯成白話（答對得 1 枚金餅）</h4>" +
+          answerBoxHtml(sc.g.draft || "", "荊軻的回答是……") +
+          '<div class="row"><button class="btn btn-seal" data-act="fillsubmit">送出</button>' +
+          ((sc.g.fillMiss || 0) >= 2 ? '<button class="btn btn-sm btn-text" data-act="fillpeek">看參考譯文</button>' : "") + "</div>";
+        if (sc.feedback) html += lineHtml(sc.feedback[0], sc.feedback[1], "warn");
+      }
+    }
+    return html + "</div>";
   }
 
   function keywordTable(st) {
@@ -664,8 +696,8 @@
     var p = prog(st.id);
     var u = W.session.user;
     var html = "";
-    if (st.after) html += lineHtml("太史公", st.after);
-    if (st.afterNote) html += lineHtml("宋意", st.afterNote);
+    if (st.after) html += lineHtml(NARR, st.after);
+    if (st.afterNote) html += lineHtml(HELPER, st.afterNote);
     html += '<dl class="ref"><dt>你的譯文' + (p.peeked ? "（對照過）" : "") + "</dt><dd>" + esc(p.text) + "</dd>" +
       "<dt>官方對照</dt><dd>" + esc(st.reference) + "</dd>" +
       "<dt>判分要點（意思到了約八成就過）</dt><dd>" + esc(st.keypoints) + "</dd></dl>";
@@ -677,10 +709,66 @@
         : '<button class="btn btn-teal" data-act="login">登入後推上譯牆</button>';
     }
     html += '<button class="btn" data-act="retranslate">重譯這一句</button>';
-    if (st.id === "tian") html += '<button class="btn btn-seal" data-act="scroll">打開譯卷</button>';
+    if (st.id === "tian") html += '<button class="btn btn-seal" data-act="bonus">限時搶答</button><button class="btn" data-act="scroll">打開譯卷</button>';
     else html += '<button class="btn btn-seal" data-act="map">回地圖・往下一站</button>';
     html += '</div><p class="empty" id="push-msg"></p>';
+    html += notesHtml(st);
     return html;
+  }
+
+  /* ---------- 到此一言 ---------- */
+
+  function notesHtml(st) {
+    var mat = NOTE_MATERIAL[st.id];
+    var mine = S.notes[st.id] || "";
+    var u = W.session.user;
+    var list = sc.notes;
+    var cards;
+    if (!u) cards = mine ? [{ author: "你", text: mine, mine: true }] : [];
+    else cards = list || [];
+    return '<section class="carve-wall mat-' + mat[1] + '">' +
+      "<h4>到此一言・刻在" + esc(mat[0]) + "上</h4>" +
+      '<p class="carve-ask">走過' + esc(st.name) + "，你覺得這一段的荊軻是個怎樣的人？用一句話評他（" + NOTE_MAX + " 字內）。</p>" +
+      '<div class="row"><input class="carve-input" id="note-input" maxlength="' + NOTE_MAX + '" value="' + esc(mine) + '" placeholder="例如：受了辱也不爭，能忍。">' +
+      '<button class="btn btn-seal btn-sm" data-act="note">刻上去</button></div>' +
+      '<p class="empty" id="note-msg">' + (u ? "刻上去以後，同班同學都看得到。" : "沒登入只刻在你自己的裝置上；登入後全班看得到。") + "</p>" +
+      '<div class="carvings">' + (cards.length
+        ? cards.map(function (c) {
+          return '<div class="carving' + (c.mine ? " mine" : "") + '"><span class="ct">' + esc(c.text) + '</span><span class="cb">—— ' + esc(c.author) + "</span></div>";
+        }).join("")
+        : '<p class="empty">' + (u && list === null ? "讀取牆上的刻字……" : "牆上還沒有字。") + "</p>") + "</div></section>";
+  }
+
+  function loadNotes(st) {
+    if (!W.session.user || sc.notes !== null) return;
+    var id = sc.id;
+    W.notes(st.id).then(function (r) {
+      if (!sc || sc.id !== id || step() !== "done") return;
+      sc.notes = r.ok ? r.notes : [];
+      var wall = app.querySelector(".carve-wall");
+      if (wall) wall.outerHTML = notesHtml(st);
+    });
+  }
+
+  function saveNote() {
+    var st = D.byId[sc.id];
+    var input = document.getElementById("note-input");
+    var text = input.value.trim();
+    var msg = document.getElementById("note-msg");
+    if (!text) { msg.textContent = "先寫一句再刻。"; return; }
+    S.notes[st.id] = text;
+    save();
+    if (!W.session.user) {
+      var wall = app.querySelector(".carve-wall");
+      if (wall) wall.outerHTML = notesHtml(st);
+      return;
+    }
+    msg.textContent = "刻字中……";
+    W.postNote(st.id, text).then(function (r) {
+      if (!r.ok) { msg.textContent = r.error; return; }
+      sc.notes = null;
+      loadNotes(st);
+    });
   }
 
   /* ---------- 小遊戲 ---------- */
@@ -694,9 +782,9 @@
       }).join("") + "</div>";
       if (sc.g.last != null) {
         var o = g.options[sc.g.last];
-        html += lineHtml(g.type === "pitch" ? "衛元君" : o.ok ? "燕人" : "宋意", o.r, g.type === "quiz" && !o.ok ? "warn" : "");
+        html += lineHtml(g.type === "pitch" ? "衛元君" : o.ok ? "燕人" : HELPER, o.r, g.type === "quiz" && !o.ok ? "warn" : "");
       }
-      if (sc.g.done && g.outro) html += lineHtml("宋意", g.outro);
+      if (sc.g.done && g.outro) html += lineHtml(HELPER, g.outro);
     } else if (g.type === "stare") {
       html += '<div class="meter"><i id="stare-meter"></i></div>' +
         '<div class="row"><button class="btn btn-seal hold-btn" id="hold"' + (sc.g.done ? " disabled" : "") + ">按住・迎著他的眼睛</button>" +
@@ -704,7 +792,7 @@
     } else if (g.type === "zhu") {
       html += '<div class="zhu-track" id="zhu"><div class="zhu-target"></div></div>' +
         '<div class="row"><button class="btn btn-seal" id="zhu-hit" disabled>和（空白鍵）</button>' +
-        '<button class="btn" id="zhu-start"' + (sc.g.done ? " disabled" : "") + ">" + (sc.g.tries ? "再擊一次" : "擊築") + "</button>" +
+        '<button class="btn" id="zhu-start"' + (sc.g.done ? " disabled" : "") + ">" + (sc.g.tries ? "再擊一次" : "擊筑") + "</button>" +
         '<span class="empty" id="zhu-msg">' + (sc.g.done ? "相樂也。" : "要和上 " + ZHU_NEED + " / " + ZHU_NOTES + " 拍。") + "</span></div>";
     } else if (g.type === "turn") {
       var on = sc.g.on || [];
@@ -730,6 +818,7 @@
   function finishGame(st) {
     sc.g.done = true;
     giveCards(st.cards);
+    award(st.id + ":game", 1);
     save();
     renderScene();
   }
@@ -872,6 +961,38 @@
 
   /* ---------- 翻譯 ---------- */
 
+  /** 貼上、拖放、或不經輸入法一次塞進一大段字，都算「不是親手打的」 */
+  function watchTyping(e) {
+    if (!e.target || e.target.id !== "answer" || !sc) return;
+    var t = e.inputType || "";
+    var bulk = t === "insertText" && !e.isComposing && e.data && e.data.length > 4;
+    if (/^insertFrom(Paste|Drop|Yank|PasteAsQuotation)$/.test(t) || t === "insertReplacementText" || bulk) markPasted();
+  }
+  function markPasted() {
+    if (!sc.typed) return;
+    sc.typed = false;
+    var flag = document.getElementById("typed-flag");
+    if (flag) {
+      flag.className = "typed-flag bad";
+      flag.textContent = "✋ 偵測到貼上：這次譯對也不計金餅。把框清空、自己重打就能恢復。";
+    }
+  }
+  app.addEventListener("beforeinput", watchTyping);
+  app.addEventListener("paste", function (e) { if (e.target && e.target.id === "answer" && sc) markPasted(); });
+  app.addEventListener("drop", function (e) { if (e.target && e.target.id === "answer" && sc) markPasted(); });
+  app.addEventListener("input", function (e) {
+    if (!e.target || e.target.id !== "answer" || !sc) return;
+    sc.g.draft = e.target.value;
+    if (!e.target.value.trim() && !sc.typed) {
+      sc.typed = true;
+      var flag = document.getElementById("typed-flag");
+      if (flag) {
+        flag.className = "typed-flag";
+        flag.textContent = "✍ 親手一字一字打，答對才拿得到金餅。";
+      }
+    }
+  });
+
   function submitAnswer() {
     var st = D.byId[sc.id];
     var box = document.getElementById("answer");
@@ -879,49 +1000,223 @@
     sc.g.draft = box.value;
     var r = G.grade(st, text);
     var p = prog(st.id);
-    sc.needGuess = false;
     if (r.ok) {
+      var firstTry = !p.passed && p.misses === 0;
       p.passed = true;
       p.text = text;
       p.peeked = false;
       p.misses = 0;
       sc.feedback = null;
+      if (sc.typed) award(st.id + ":tr", st.coins + (firstTry ? 1 : 0));
+      else say(HELPER, "這句譯通了，可是是貼上的，金餅不算。");
       save();
       if (sc.review) {
         sc.steps = ["done"];
         sc.i = 0;
         return renderScene();
       }
+      sc.fx = "pass";
       return advance();
     }
     if (!p.passed) p.misses += 1;
+    sc.guessCredit = true;
     save();
     var reply;
     if (r.reason === "empty") reply = st.replies.empty;
     else if (r.reason === "copy") reply = st.replies.copy;
     else if (r.reason === "reject") reply = st.replies.reject;
-    else reply = st.replies[r.senseId] || ["宋意", "意思還差一點。再看看發光的字。"];
+    else reply = st.replies[r.senseId] || [HELPER, "意思還差一點。再看看發光的字。"];
     sc.feedback = reply;
+    sc.fx = "shake";
     renderScene();
   }
 
+  function submitFill() {
+    var st = D.byId[sc.id];
+    var f = st.fill;
+    var box = document.getElementById("answer");
+    var text = box.value.trim();
+    sc.g.draft = box.value;
+    var r = G.grade(f, text);
+    if (r.ok) {
+      sc.g.fillDone = true;
+      sc.g.fillText = text;
+      sc.feedback = null;
+      if (sc.typed && !sc.g.fillPeek) award(st.id + ":fill", 1);
+      sc.fx = "pass";
+      return renderScene();
+    }
+    sc.g.fillMiss = (sc.g.fillMiss || 0) + 1;
+    if (r.reason === "empty") sc.feedback = [HELPER, "荊軻還沒開口。寫一句白話。"];
+    else if (r.reason === "copy") sc.feedback = [HELPER, "這還是原文。用你自己的話說。"];
+    else sc.feedback = f.replies[r.senseId] || [HELPER, "意思還差一點。"];
+    sc.fx = "shake";
+    renderScene();
+  }
+
+  function pickClause(i) {
+    var f = D.byId[sc.id].fill;
+    if (i === f.answer) {
+      sc.g.picked = i;
+      if (!sc.g.wrong) award(sc.id + ":find", 1);
+    } else {
+      sc.g.wrong = (sc.g.wrong || []).concat([i]);
+      sc.fx = "shake";
+    }
+    renderScene();
+  }
+
+  /* ---------- 錦囊 ---------- */
+
   function askWord(cid) {
     var k = D.CARDS[cid];
-    var st = D.byId[sc.id];
     sc.g.draft = (document.getElementById("answer") || {}).value;
     if (hasCard(cid)) {
       sc.gloss = "<b>" + esc(k.w) + "</b>（" + esc(k.py) + "）：" + esc(k.mean) + "。" + esc(k.note) + "。";
-    } else if (sc.asks < FREE_ASKS || !sc.needGuess) {
-      if (sc.asks >= FREE_ASKS) sc.needGuess = true;
+    } else if (sc.asks < FREE_ASKS) {
       sc.asks += 1;
       giveCards([cid]);
       save();
-      sc.gloss = "宋意：「" + esc(k.w) + "」在這句是「" + esc(k.mean) + "」。只說這一個字，整句你自己來。";
+      sc.gloss = "小司馬：「" + esc(k.w) + "」在這句是「" + esc(k.mean) + "」。只說這一個字，整句你自己來。";
+    } else if (coins() > 0) {
+      sc.asks += 1;
+      S.spent += 1;
+      giveCards([cid]);
+      save();
+      sc.gloss = "小司馬（收下 1 枚金餅）：「" + esc(k.w) + "」在這句是「" + esc(k.mean) + "」。";
+    } else if (sc.guessCredit) {
+      sc.guessCredit = false;
+      sc.asks += 1;
+      giveCards([cid]);
+      save();
+      sc.gloss = "小司馬：你猜過了，這個我免費說：「" + esc(k.w) + "」在這句是「" + esc(k.mean) + "」。";
     } else {
-      sc.gloss = "宋意：這個字你先猜一次，送出看看。猜不中我再告訴你。";
+      sc.gloss = "小司馬：你身上沒有金餅了。這個字先猜一次，送出看看；猜不中我再免費告訴你一個。";
     }
-    if (st.id === "tian") sc.gloss = sc.gloss.replace(/^宋意/, "宋意");
     renderScene();
+  }
+
+  function openJinnang() {
+    var st = D.byId[sc.id];
+    var s = step();
+    var words = st.glow.map(function (g) {
+      var have = hasCard(g[1]);
+      return '<button class="wcard' + (have ? "" : " locked") + '" data-jword="' + g[1] + '">' + esc(g[0]) +
+        "<small>" + (have ? esc(D.CARDS[g[1]].mean) : "點一下問") + "</small></button>";
+    }).join("");
+    modalRoot.innerHTML =
+      '<div class="modal" role="dialog" aria-modal="true" aria-label="錦囊"><article class="jinnang-box">' +
+      '<header><h2>錦囊・小司馬</h2><button class="btn btn-text" data-close>關閉</button></header>' +
+      '<div class="jn-head"><img src="' + HELPER_IMG + '" alt=""><p>我是年輕的司馬遷。走遍天下打聽故事，錦囊裡裝著我記下的字義和背景。<br>' +
+      "這一站前 " + FREE_ASKS + " 次問字免費，之後一次 1 枚金餅。你現在有 <b>" + coins() + "</b> 枚。</p></div>" +
+      "<h4>當時的背景</h4><p class=\"jn-bg\">" + esc(st.bg) + "</p>" +
+      (s === "translate" || s === "done" ? "<h4>這句的難字</h4><div class=\"card-row\">" + words + "</div>" : "") +
+      '<p class="gloss" id="jn-gloss"' + (sc.gloss ? "" : ' hidden') + ">" + (sc.gloss || "") + "</p>" +
+      "</article></div>";
+    var m = modalRoot.firstChild;
+    bindClose();
+    m.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-jword]");
+      if (!b) return;
+      askWord(b.getAttribute("data-jword"));
+      openJinnang();
+    });
+  }
+
+  /* ---------- 限時搶答 ---------- */
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function openBonus() {
+    if (!allPassed()) {
+      say(HELPER, "七站都譯通，限時搶答才會開。");
+      return renderMap();
+    }
+    var pool = [];
+    D.stations.forEach(function (st) {
+      st.cards.forEach(function (c) { pool.push({ c: c, st: st }); });
+    });
+    var qs = shuffle(pool).slice(0, BONUS_QUESTIONS).map(function (q) {
+      var others = shuffle(Object.keys(D.CARDS).filter(function (k) { return D.CARDS[k].mean !== D.CARDS[q.c].mean; })).slice(0, 3);
+      return { c: q.c, st: q.st, options: shuffle([q.c].concat(others)) };
+    });
+    var b = { i: 0, right: 0, left: BONUS_SECONDS, timer: 0, answered: null };
+    var firstRun = S.bonusBest == null;
+
+    function frame() {
+      var q = qs[b.i];
+      var k = D.CARDS[q.c];
+      var sentence = esc(q.st.original).split(esc(k.w.replace(/（.*）/, ""))).join('<mark>' + esc(k.w.replace(/（.*）/, "")) + "</mark>");
+      modalRoot.innerHTML =
+        '<div class="modal" role="dialog" aria-modal="true" aria-label="限時搶答"><article class="bonus">' +
+        "<header><h2>限時搶答・第 " + (b.i + 1) + " / " + qs.length + ' 題</h2><button class="btn btn-text" data-close>離開</button></header>' +
+        '<div class="bonus-timer"><i id="bonus-bar" style="width:' + (b.left / BONUS_SECONDS) * 100 + '%"></i></div>' +
+        '<p class="empty">' + esc(q.st.name) + "・" + esc(q.st.ageLabel) + "</p>" +
+        '<p class="original">' + sentence + "</p>" +
+        "<h4>「" + esc(k.w) + "」在這句是什麼意思？</h4>" +
+        '<div class="choices">' + q.options.map(function (o) {
+          var cls = "choice";
+          if (b.answered) {
+            if (o === q.c) cls += " real";
+            else if (o === b.answered) cls += " fake";
+          }
+          return '<button class="' + cls + '" data-bopt="' + o + '"' + (b.answered ? " disabled" : "") + ">" + esc(D.CARDS[o].mean) + "</button>";
+        }).join("") + "</div>" +
+        (b.answered ? '<p class="gloss">' + esc(k.w) + "（" + esc(k.py) + "）：" + esc(k.note) + '</p><div class="row"><button class="btn btn-seal" data-bnext>' + (b.i + 1 < qs.length ? "下一題" : "看成績") + "</button></div>" : "") +
+        "<p class=\"empty\">答對 " + b.right + " 題" + (firstRun ? "・第一次挑戰每題答對得 1 枚金餅" : "・重玩不再給金餅") + "</p>" +
+        "</article></div>";
+      var m = modalRoot.firstChild;
+      m.querySelector("[data-close]").addEventListener("click", function () { clearInterval(b.timer); modalRoot.innerHTML = ""; rerender(); });
+      m.addEventListener("click", function (e) {
+        var o = e.target.closest("[data-bopt]");
+        if (o && !b.answered) return answer(o.getAttribute("data-bopt"));
+        if (e.target.closest("[data-bnext]")) {
+          b.i += 1;
+          if (b.i >= qs.length) return finish();
+          b.answered = null;
+          b.left = BONUS_SECONDS;
+          start();
+        }
+      });
+    }
+    function start() {
+      frame();
+      clearInterval(b.timer);
+      b.timer = setInterval(function () {
+        b.left -= 0.1;
+        var bar = document.getElementById("bonus-bar");
+        if (bar) bar.style.width = Math.max(0, (b.left / BONUS_SECONDS) * 100) + "%";
+        if (b.left <= 0) answer("__timeout__");
+      }, 100);
+    }
+    function answer(o) {
+      clearInterval(b.timer);
+      b.answered = o;
+      if (o === qs[b.i].c) b.right += 1;
+      frame();
+    }
+    function finish() {
+      var got = 0;
+      if (firstRun) got = award("bonus", b.right);
+      S.bonusBest = Math.max(S.bonusBest || 0, b.right);
+      save();
+      modalRoot.innerHTML =
+        '<div class="modal" role="dialog" aria-modal="true"><article class="bonus" style="text-align:center">' +
+        '<div class="years">答對 ' + b.right + " / " + qs.length + "</div>" +
+        "<p>" + (firstRun ? "得到 " + got + " 枚金餅。" : "最佳成績：" + S.bonusBest + " 題。") + "你現在共有 " + coins() + " 枚金餅。</p>" +
+        '<div class="row" style="justify-content:center"><button class="btn" data-again>再來一輪</button><button class="btn btn-seal" data-close>收起</button></div>' +
+        "</article></div>";
+      var m = modalRoot.firstChild;
+      m.querySelector("[data-close]").addEventListener("click", function () { modalRoot.innerHTML = ""; rerender(); });
+      m.querySelector("[data-again]").addEventListener("click", openBonus);
+    }
+    start();
   }
 
   /* ---------- 譯簿、譯卷 ---------- */
@@ -930,17 +1225,18 @@
     var items = D.stations.map(function (st) {
       var p = S.progress[st.id];
       var status = p && p.passed ? (p.peeked ? '<span class="status peek">對照過</span>' : '<span class="status pass">已譯通</span>') : '<span class="status">未譯</span>';
-      var html = '<div class="book-item"><h4>' + st.order + "・" + esc(st.name) + " <small>" + esc(st.region) + "・荊軻" + esc(st.ageLabel) + "</small>" + status + "</h4>" +
+      var html = '<div class="book-item"><h4>' + st.order + "・" + esc(st.name) + " <small>" + esc(st.region) + "（" + esc(st.today) + "）・荊軻" + esc(st.ageLabel) + "</small>" + status + "</h4>" +
         '<p class="quote" style="margin:.2rem 0">' + esc(st.original) + "</p>";
       if (p && p.passed) {
-        html += '<dl class="ref"><dt>你的譯文</dt><dd>' + esc(p.text) + "</dd><dt>官方對照</dt><dd>" + esc(st.reference) + "</dd></dl>" +
+        html += '<dl class="ref"><dt>你的譯文</dt><dd>' + esc(p.text) + "</dd><dt>官方對照</dt><dd>" + esc(st.reference) + "</dd>" +
+          (S.notes[st.id] ? "<dt>到此一言</dt><dd>" + esc(S.notes[st.id]) + "</dd>" : "") + "</dl>" +
           '<div style="margin-top:.5rem">' + keywordTable(st) + "</div>";
       }
       return html + "</div>";
     }).join("");
     modalRoot.innerHTML =
       '<div class="modal" role="dialog" aria-modal="true" aria-label="譯簿"><article><header><h2>譯簿</h2><button class="btn btn-text" data-close>關閉</button></header>' +
-      '<p class="empty">官方對照和關鍵詞卡要等你自己譯通才打開。</p>' + items + "</article></div>";
+      '<p class="empty">官方對照和關鍵詞卡要等你自己譯通才打開。金餅：' + coins() + " 枚。</p>" + items + "</article></div>";
     bindClose();
   }
 
@@ -948,12 +1244,13 @@
     var u = W.session.user;
     var lines = D.stations.map(function (st) {
       var p = S.progress[st.id];
-      return "<li>" + esc(p && p.passed ? p.text : "（還沒譯）") + '<span class="age">' + esc(st.ageLabel) + "・" + esc(st.name) + "</span></li>";
+      return "<li>" + esc(p && p.passed ? p.text : "（還沒譯）") + '<span class="age">' + esc(st.ageLabel) + "・" + esc(st.name) + "</span>" +
+        (S.notes[st.id] ? '<div class="note-line">評：' + esc(S.notes[st.id]) + "</div>" : "") + "</li>";
     }).join("");
     modalRoot.innerHTML =
       '<div class="modal" role="dialog" aria-modal="true" aria-label="譯卷"><article><header><h2>譯卷</h2><button class="btn btn-text" data-close>關閉</button></header>' +
       '<div class="scroll-sheet"><h3>荊軻小傳' + (u ? "・" + esc(u.name) + "譯" : "") + "</h3><ol>" + lines + "</ol>" +
-      '<p style="margin:.8rem 0 0;color:#7a6a4f">易水以後的風，是下一卷。</p></div>' +
+      '<p style="margin:.8rem 0 0;color:#7a6a4f">金餅 ' + coins() + " 枚" + (S.bonusBest != null ? "・限時搶答最佳 " + S.bonusBest + " 題" : "") + "。易水以後的風，是下一卷。</p></div>" +
       '<div class="row no-print" style="margin-top:.8rem"><button class="btn" data-print>列印／存成 PDF</button>' +
       (u ? '<button class="btn btn-teal" data-pushall>全部推上譯牆</button>' : '<button class="btn btn-teal" data-loginwall>登入後推上譯牆</button>') +
       '<span class="empty" id="scroll-msg"></span></div></article></div>';
@@ -981,8 +1278,8 @@
 
   function bindClose() {
     var m = modalRoot.firstChild;
-    m.querySelector("[data-close]").addEventListener("click", function () { modalRoot.innerHTML = ""; });
-    m.addEventListener("click", function (e) { if (e.target === m) modalRoot.innerHTML = ""; });
+    m.querySelector("[data-close]").addEventListener("click", function () { modalRoot.innerHTML = ""; if (view === "scene") renderScene(); });
+    m.addEventListener("click", function (e) { if (e.target === m) { modalRoot.innerHTML = ""; if (view === "scene") renderScene(); } });
   }
 
   function openWall(pid) {
@@ -1013,21 +1310,26 @@
     }
     if (t.hasAttribute("data-enter")) return tryEnter(t.getAttribute("data-enter"));
     if (t.hasAttribute("data-word")) return askWord(t.getAttribute("data-word"));
+    if (t.hasAttribute("data-clause")) return pickClause(Number(t.getAttribute("data-clause")));
     if (t.hasAttribute("data-pick")) {
       var st = D.byId[sc.id];
       var i = Number(t.getAttribute("data-pick"));
       sc.g.last = i;
       if (st.game.type === "pitch" || st.game.options[i].ok) return finishGame(st);
+      sc.g.missed = true;
       return renderScene();
     }
     if (t.hasAttribute("data-choice")) {
       var cst = D.byId[sc.id];
       var ci = Number(t.getAttribute("data-choice"));
+      var opt = cst.choice.options[ci];
       sc.g.picked = sc.g.picked || {};
-      sc.g.picked[cst.choice.options[ci].t] = true;
+      if (opt.real && Object.keys(sc.g.picked).length === 0) award(cst.id + ":choice", 1);
+      sc.g.picked[opt.t] = true;
       sc.g.last = ci;
-      if (cst.choice.options[ci].real && cst.bonusCard) giveCards([cst.bonusCard]);
-      if (cst.choice.options[ci].real && cst.scene2) sc.bg2 = true;
+      if (opt.real && cst.bonusCard) giveCards([cst.bonusCard]);
+      if (opt.real && cst.scene2) sc.bg2 = true;
+      if (!opt.real) sc.fx = "shake";
       save();
       return renderScene();
     }
@@ -1043,7 +1345,7 @@
           : ["書販", "「然」：但是。後半才是他這個人。", "ok"];
         if (sc.g.on.length === tst.game.answer.length) return finishGame(tst);
       } else {
-        sc.g.msg = ["宋意", "「" + word + "」不是轉彎的地方。找把前後兩半分開的字。", "warn"];
+        sc.g.msg = [HELPER, "「" + word + "」不是轉彎的地方。找把前後兩半分開的字。", "warn"];
       }
       return renderScene();
     }
@@ -1053,7 +1355,7 @@
         save();
         return renderMap();
       case "reset":
-        if (!confirm("從頭再來？譯簿、字卡和夜數都會清掉（已推上譯牆的不受影響）。")) return;
+        if (!confirm("從頭再來？譯簿、字卡、金餅都會清掉（已推上譯牆的不受影響）。")) return;
         S = fresh();
         S.started = true;
         save();
@@ -1063,6 +1365,8 @@
       case "book": return openBook();
       case "wall": return openWall(sc && view === "scene" ? sc.id : null);
       case "scroll": return openScroll();
+      case "bonus": return openBonus();
+      case "jinnang": return openJinnang();
       case "login": return W.openLogin(modalRoot, rerender);
       case "logout":
         if (confirm("登出？")) W.logout().then(rerender);
@@ -1077,6 +1381,14 @@
         sc.lineIdx = INTRO.tavern.length - 1;
         return renderScene();
       case "submit": return submitAnswer();
+      case "fillsubmit": return submitFill();
+      case "fillpeek": {
+        sc.g.fillPeek = true;
+        sc.g.fillDone = true;
+        sc.g.fillText = "（看了參考譯文）";
+        sc.feedback = null;
+        return renderScene();
+      }
       case "peek": {
         var pst = D.byId[sc.id];
         var pp = prog(pst.id);
@@ -1091,7 +1403,9 @@
         sc.i = 0;
         sc.review = true;
         sc.g = {};
+        sc.typed = true;
         return renderScene();
+      case "note": return saveNote();
       case "push": {
         var msg = document.getElementById("push-msg");
         t.disabled = true;
@@ -1101,24 +1415,12 @@
         });
         return;
       }
-      case "wait":
-        S.tick = Math.min(D.NIGHT_TICKS, S.tick + D.TICKS_PER_HOUR);
-        S.msg = null;
-        save();
-        return renderMap();
-      case "rewind":
-        if (S.rewindUsed || S.tick === 0) return;
-        S.tick = Math.max(0, S.tick - D.TICKS_PER_HOUR);
-        S.rewindUsed = true;
-        say("宋意", "更漏倒回一個時辰。今夜只能倒這一次。");
-        return renderMap();
-      case "endnight":
-        if (!confirm("提早結束這一夜？")) return;
-        S.tick = D.NIGHT_TICKS;
-        save();
-        return endNight();
       case "tea": return drinkTea();
     }
+  });
+
+  app.addEventListener("keydown", function (e) {
+    if (e.target && e.target.id === "note-input" && e.key === "Enter" && !e.isComposing) saveNote();
   });
 
   modalRoot.addEventListener("click", function (e) {
@@ -1127,6 +1429,7 @@
   });
 
   W.onSession(function () {
+    if (sc) sc.notes = null;
     if (!modalRoot.firstChild || view === "cover") rerender();
   });
   W.refreshSession();

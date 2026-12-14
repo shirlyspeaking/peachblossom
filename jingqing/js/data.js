@@ -3,10 +3,6 @@
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.JingqingData = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
-  var HOURS = ["申", "酉", "戌", "亥", "子"];
-  var TICKS_PER_HOUR = 2;
-  var NIGHT_TICKS = HOURS.length * TICKS_PER_HOUR;
-
   var CARDS = {
     shu: { w: "術", py: "shù", mean: "本領、學問、劍術", note: "課本有「劍術」與「治國之術」兩種講法，兩說並列，可在譯牆討論" },
     shui: { w: "說", py: "shuì", mean: "遊說、勸說君主", note: "破音字；不是「說話」" },
@@ -34,8 +30,8 @@
     yongren: { w: "庸人", py: "yōng rén", mean: "平凡的人", note: "不是「笨人」；田光看重的是他不尋常" }
   };
 
-  var EMPTY = ["宋意", "空白的，我聽不見。你寫一句。"];
-  var COPY = ["宋意", "這還是原文。用你自己的話說。"];
+  var EMPTY = ["小司馬", "空白的，我聽不見。你寫一句。"];
+  var COPY = ["小司馬", "這還是原文。用你自己的話說。"];
 
   var stations = [
     {
@@ -43,14 +39,17 @@
       order: 1,
       name: "衛宮",
       region: "衛・濮陽",
-      map: { x: 23, y: 69 },
-      hours: [0, 1],
+      map: { x: 47, y: 79 },
+      today: "今河南濮陽",
+      coins: 2,
+      bg: "衛國是小國，都城在濮陽，靠近黃河。荊軻生活在戰國末年，秦國正一步步吞併六國；不用荊軻的衛元君，後來連宗族都被秦遷走。",
       age: 28,
       ageLabel: "約二十八歲",
       portrait: "images/jk-28.webp",
       outfit: "淺青士人深衣，腰懸玉佩，手持竹簡，劍在左腰",
       mood: "有本事，想被用",
       scene: "images/scene-wei.webp",
+      scene2: "images/scene-wei-2.webp",
       memory: true,
       speaker: "衛元君",
       context: "荊軻者，衛人也。其先乃齊人，徙於衛，衛人謂之慶卿。",
@@ -79,9 +78,9 @@
       replies: {
         empty: EMPTY,
         copy: COPY,
-        persuade: ["宋意", "「說」不是聊天。是遊說，是去勸他用你。"],
+        persuade: ["小司馬", "「說」不是聊天。是遊說，是去勸他用你。"],
         employ: ["衛元君", "「不用」是不任用你。不是把劍放回盒子。"],
-        sword: ["宋意", "他把劍留著。不用的是這個人。"]
+        sword: ["小司馬", "他把劍留著。不用的是這個人。"]
       },
       traps: [{ id: "sword", re: /不用劍|沒有用劍|不用這把/, unless: /任用|遊說|勸說|說服|留下/ }],
       senses: [
@@ -94,8 +93,10 @@
       order: 2,
       name: "榆次劍室",
       region: "趙・榆次",
-      map: { x: 28, y: 33 },
-      hours: [1, 2],
+      map: { x: 18, y: 41 },
+      today: "今山西晉中",
+      coins: 3,
+      bg: "榆次在太行山以西，屬趙國。蓋聶是當時有名的劍客。「論劍」就是談論劍術，切磋高下。",
       age: 30,
       ageLabel: "約三十歲",
       portrait: "images/jk-30.webp",
@@ -131,11 +132,11 @@
       ],
       replies: {
         empty: EMPTY,
-        copy: ["宋意", "這還是他的原文。用你自己的話說。"],
+        copy: ["小司馬", "這還是他的原文。用你自己的話說。"],
         glance: ["蓋聶", "看一眼？你再看我的眼睛。"],
         glare: ["蓋聶", "看一看，和我這樣看你，不是一回事。"],
-        time: ["宋意", "「曩者」是剛才、先前。他在說剛剛那一輪。"],
-        dislike: ["宋意", "「不稱」不是普通的不同意。是不中他的意，他看不上。"]
+        time: ["小司馬", "「曩者」是剛才、先前。他在說剛剛那一輪。"],
+        dislike: ["小司馬", "「不稱」不是普通的不同意。是不中他的意，他看不上。"]
       },
       traps: [{ id: "glance", re: /看.{0,2}一眼|瞧.{0,2}一眼|看了看|看一看/, unless: /瞪|怒視|怒目/ }],
       senses: [
@@ -149,14 +150,17 @@
       order: 3,
       name: "邯鄲博舍",
       region: "趙・邯鄲",
-      map: { x: 54, y: 56 },
-      hours: [2, 3],
+      map: { x: 57, y: 55 },
+      today: "今河北邯鄲",
+      coins: 2,
+      bg: "邯鄲是趙國都城，在太行山東麓，很繁華。「博」是一種擲骰走棋的遊戲，「爭道」是兩人的棋子搶同一條路。魯句踐是邯鄲的游俠。",
       age: 32,
       ageLabel: "約三十二歲",
       portrait: "images/jk-32.webp",
       outfit: "舊靛藍長袍、風塵半披風，留起短鬚，手裡還捏著博棋",
       mood: "再一次當眾被辱，仍不還口",
       scene: "images/scene-handan.webp",
+      scene2: "images/scene-handan-2.webp",
       memory: true,
       speaker: "魯句踐",
       context: "荊軻游於邯鄲，魯句踐與荊軻博，爭道，魯句踐怒而叱之。",
@@ -185,9 +189,9 @@
         empty: EMPTY,
         copy: COPY,
         reject: ["魯句踐", "你還嘴？再大聲一點，這條巷也不會放你走。"],
-        quiet: ["宋意", "「嘿」是沉默。這一句裡，他沒有還口。"],
-        leave: ["宋意", "他是走了，不是站在原地吵完。"],
-        never: ["宋意", "「遂不復會」。這一走之後，他們沒有再見面。"]
+        quiet: ["小司馬", "「嘿」是沉默。這一句裡，他沒有還口。"],
+        leave: ["小司馬", "他是走了，不是站在原地吵完。"],
+        never: ["小司馬", "「遂不復會」。這一走之後，他們沒有再見面。"]
       },
       strip: ["沒有回罵", "沒有還口", "沒有還嘴", "沒有反駁", "沒有反擊", "沒有吵架", "沒有爭辯", "不還口", "不回嘴", "不反駁", "並沒有回罵", "沒還嘴", "沒有罵回去", "沒有吵"],
       reject: ["回罵", "反駁", "還口", "還嘴", "反擊", "罵回去", "爭辯", "吵回去", "吵架", "怒罵"],
@@ -202,14 +206,17 @@
       order: 4,
       name: "薊城門驛站",
       region: "燕・薊",
-      map: { x: 66, y: 35 },
-      hours: [0, 1, 2],
+      map: { x: 69, y: 38 },
+      today: "今北京一帶",
+      coins: 1,
+      bg: "薊是燕國都城，在易水以北，大約是今天的北京。「卿」是當時對人的敬稱；慶、荊兩字古音相近，所以衛人、燕人叫法不同。",
       age: 34,
       ageLabel: "約三十四歲",
       portrait: "images/jk-34.webp",
       outfit: "北地厚斗篷、灰毛領、氈靴，背著長行囊",
       mood: "名字隨地方換",
       scene: "images/scene-gate.webp",
+      scene2: "images/scene-gate-2.webp",
       speaker: "燕人",
       context: "衛人謂之慶卿。",
       original: "而之燕，燕人謂之荊卿。",
@@ -225,6 +232,20 @@
           { t: "慶卿", ok: false, r: "那是衛人的叫法。這裡是燕。" },
           { t: "荊卿", ok: true, r: "對。到了燕，名字換了一個音。" },
           { t: "荊軻", ok: false, r: "那是太史公寫在史書上的名字。街上的人怎麼叫他？" }
+        ]
+      },
+      fill: {
+        asker: "城門吏",
+        ask: "燕人叫你荊卿。那你祖上是哪裡人？從原文裡找出回答的那一句。",
+        passage: ["荊軻者，衛人也", "其先乃齊人", "徙於衛", "衛人謂之慶卿"],
+        answer: 1,
+        original: "其先乃齊人",
+        reference: "他的祖先是齊國人。",
+        wrong: "這句說的不是祖上。「先」才是祖先。",
+        replies: { ancestor: ["小司馬", "「先」是祖先、先人，不是「先前」。"], qi: ["城門吏", "祖上是哪一國人？原文寫的是齊。"] },
+        senses: [
+          { id: "ancestor", re: /祖先|先人|祖上|先祖|祖輩|祖宗|上代|老祖|祖籍/ },
+          { id: "qi", re: /齊/ }
         ]
       },
       hints: [
@@ -250,8 +271,10 @@
       order: 5,
       name: "燕市酒肆",
       region: "燕・薊",
-      map: { x: 87, y: 31 },
-      hours: [2, 3],
+      map: { x: 91, y: 37 },
+      today: "薊・市中",
+      coins: 2,
+      bg: "筑是一種用竹尺敲擊的弦樂器，高漸離擅長擊筑。狗屠是殺狗賣肉的人，當時屬市井小民。荊軻和他們整天一起喝酒唱歌。",
       age: 36,
       ageLabel: "約三十六歲",
       portrait: "images/jk-36.webp",
@@ -268,6 +291,21 @@
       cards: ["yier", "xiang", "pang"],
       glow: [["已而", "yier"], ["相", "xiang"], ["旁若無人", "pang"]],
       game: { type: "zhu", prompt: "高漸離擊築。拍子落到朱印上時按「和」，替荊軻和歌。" },
+      fill: {
+        asker: "酒客",
+        ask: "你天天跟誰喝酒？在哪裡喝？從原文裡找出回答的那一句。",
+        passage: ["荊軻既至燕", "愛燕之狗屠及善擊築者高漸離", "荊軻嗜酒", "日與狗屠及高漸離飲於燕市"],
+        answer: 3,
+        original: "日與狗屠及高漸離飲於燕市",
+        reference: "每天和殺狗的屠夫以及高漸離在燕國的集市上喝酒。",
+        wrong: "這句還沒說「天天」和「在哪裡」。找有「日」和「市」的那句。",
+        replies: { daily: ["小司馬", "「日」是每天。"], who: ["高漸離", "跟誰喝？狗屠和我，兩個都要寫。"], place: ["小司馬", "「飲於燕市」：在燕國的市集上喝。"] },
+        senses: [
+          { id: "daily", re: /每天|天天|日日|每日|整天|成天|終日|每一天/ },
+          { id: "who", re: /(屠|殺狗|賣狗肉).*高漸離|高漸離.*(屠|殺狗|賣狗肉)/ },
+          { id: "place", re: /市|街/ }
+        ]
+      },
       hints: [
         "「已而」是不久。「相泣」是相對著哭。「旁若無人」是好像旁邊沒有人。",
         "歌還是剛才那一支。快樂才落下，眼淚就來了。",
@@ -276,9 +314,9 @@
       replies: {
         empty: EMPTY,
         copy: COPY,
-        soon: ["宋意", "「已而」是不久。中間沒有隔很多天。"],
+        soon: ["小司馬", "「已而」是不久。中間沒有隔很多天。"],
         cry: ["高漸離", "「相泣」是哭，不是又笑了一輪。"],
-        alone: ["宋意", "「旁若無人」。人還在市上，可是好像沒有人。"]
+        alone: ["小司馬", "「旁若無人」。人還在市上，可是好像沒有人。"]
       },
       senses: [
         { id: "soon", re: /不久|一會兒|一會|過了一會|隨後|接著|然後|不多久|不一會|沒多久|過不久|旋即|轉眼|緊接著|沒過多久|過後|不一會兒|過了不久/ },
@@ -291,20 +329,22 @@
       order: 6,
       name: "市集書肆",
       region: "燕・薊",
-      map: { x: 74, y: 21 },
-      hours: [1, 3],
+      map: { x: 63, y: 22 },
+      today: "薊・市集",
+      coins: 3,
+      bg: "戰國時的書寫在竹簡上，用繩子編成一卷。荊軻雖然常和酒徒混在一起，太史公特別記下他「好書」——這和一般刺客不同。",
       age: 37,
       ageLabel: "約三十七歲",
       portrait: "images/jk-37.webp",
       outfit: "素灰麻袍，劍改背在身後，手捧竹簡",
       mood: "混在酒人裡，卻沈深好書",
       scene: "images/scene-books.webp",
+      scene2: "images/scene-books-2.webp",
       speaker: "書販",
       context: "市上的人只看見他喝酒。",
       original: "荊軻雖游於酒人乎，然其為人沈深好書。",
       reference: "荊軻雖然常和酒徒混在一起，但他的為人深沉穩重，喜歡讀書。",
       keypoints: "雖然、酒徒、但是、深沉／好讀書",
-      after: "其所游諸侯，盡與其賢豪長者相結。",
       afterNote: "「然」一丟，他就只是酒徒。",
       cards: ["suiran", "jiuren", "chenshen", "haoshu"],
       glow: [["雖", "suiran"], ["然", "suiran"], ["酒人", "jiuren"], ["沈深", "chenshen"], ["好書", "haoshu"]],
@@ -314,6 +354,21 @@
         tokens: ["荊軻", "雖", "游於", "酒人", "乎", "，", "然", "其為人", "沈深", "好書"],
         answer: ["雖", "然"]
       },
+      fill: {
+        asker: "書販",
+        ask: "客人走過那麼多國家，都和什麼人來往？從原文裡找出回答的那一句。",
+        passage: ["荊軻雖游於酒人乎", "然其為人沈深好書", "其所游諸侯", "盡與其賢豪長者相結"],
+        answer: 3,
+        original: "盡與其賢豪長者相結",
+        reference: "（他到過的各國）都和當地的賢士、豪傑、德高望重的人結交。",
+        wrong: "這句還沒說他和誰來往。找有「相結」的那句。",
+        replies: { all: ["小司馬", "「盡」是全、都。"], worthy: ["書販", "「賢豪長者」：有才德的人、豪傑、有聲望的長輩。"], bond: ["小司馬", "「相結」是結交、交朋友。"] },
+        senses: [
+          { id: "all", re: /都|全|一律|盡|一一/ },
+          { id: "worthy", re: /賢|豪|傑|有才|有德|長者|德高|名望|聲望|英雄|名士|有地位|長輩/ },
+          { id: "bond", re: /結交|交往|來往|交朋友|結識|相交|結為|交好|往來|做朋友|成為朋友|結成|結下/ }
+        ]
+      },
       hints: [
         "「雖……乎，然……」是轉折。前面是酒徒，後面才是這個人。",
         "市上只看見喝酒。句子後半說他深沉，而且喜歡讀書。",
@@ -321,10 +376,10 @@
       ],
       replies: {
         empty: EMPTY,
-        copy: ["宋意", "這還是太史公的句子。用你自己的話說。"],
-        though: ["宋意", "開頭有個轉折。「雖」是雖然。"],
+        copy: ["小司馬", "這還是太史公的句子。用你自己的話說。"],
+        though: ["小司馬", "開頭有個轉折。「雖」是雖然。"],
         wine: ["書販", "前半是酒。市上的人把他看成喝酒的人。"],
-        but: ["宋意", "我只聽見前半句。沒有「然」，後半的他出不來。"],
+        but: ["小司馬", "我只聽見前半句。沒有「然」，後半的他出不來。"],
         inner: ["書販", "後半還沒有。他這個人深沉，也喜歡讀書。"]
       },
       senses: [
@@ -339,14 +394,17 @@
       order: 7,
       name: "田光宅門",
       region: "燕・薊",
-      map: { x: 80, y: 47 },
-      hours: [4],
+      map: { x: 86, y: 20 },
+      today: "薊・城東",
+      coins: 2,
+      bg: "處士是有才德卻不做官的人。田光是燕國有名的處士，後來把荊軻推薦給燕太子丹——易水送別、刺秦王的故事就從這裡開始。",
       age: 39,
       ageLabel: "近四十歲",
       portrait: "images/jk-39.webp",
       outfit: "玄色深衣朱紅襯裡，鬢角見白，戴冠，鬚髯整齊",
       mood: "第一次被看見",
       scene: "images/scene-tian.webp",
+      scene2: "images/scene-tian-2.webp",
       speaker: "田光",
       context: "其之燕，燕之處士田光先生亦善待之，",
       original: "知其非庸人也。",
@@ -374,15 +432,12 @@
     }
   ];
 
-  var TEA = { id: "tea", name: "茶棚", map: { x: 92, y: 52 } };
+  var TEA = { id: "tea", name: "易水茶棚", map: { x: 84, y: 54 } };
 
   var byId = {};
   stations.forEach(function (s) { byId[s.id] = s; });
 
   return {
-    HOURS: HOURS,
-    TICKS_PER_HOUR: TICKS_PER_HOUR,
-    NIGHT_TICKS: NIGHT_TICKS,
     CARDS: CARDS,
     stations: stations,
     byId: byId,
