@@ -163,32 +163,68 @@ textarea { min-height: 6.2rem; resize: vertical; line-height: 1.6; }
 .help img { width: 72px; height: 72px; object-fit: cover; border-radius: 50%; border: 2px solid var(--clay); }
 .help p { margin: 0.2rem 0 0; }
 
-.map-wrap { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--wood-edge); background: #e7d3b0; min-height: 420px; }
-.map-svg { width: 100%; height: auto; display: block; }
-.pin {
+.map-wrap {
+  position: relative; border-radius: 18px; overflow: hidden;
+  border: 1px solid var(--wood-edge); background: #3a2618;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+.map-photo { width: 100%; height: auto; display: block; }
+.region, .dongjun {
   position: absolute; transform: translate(-50%, -50%);
-  min-width: 44px; min-height: 44px; border: 0; background: transparent; color: #3a2618;
-  display: flex; flex-direction: column; align-items: center; gap: 0.1rem;
+  pointer-events: none; font-family: "Noto Serif TC", serif;
+}
+.region {
+  color: #3a2618; font-size: 0.78rem; letter-spacing: 0.14em;
+  text-shadow: 0 1px 0 rgba(255,255,255,.45);
+}
+.dongjun-wash {
+  position: absolute; width: 16%; height: 12%; left: 86%; top: 64%;
+  transform: translate(-50%, -50%); pointer-events: none;
+  background: radial-gradient(ellipse, rgba(160, 58, 36, 0.45), transparent 70%);
+}
+.dongjun {
+  left: 92%; top: 71%;
+  background: rgba(122, 42, 28, 0.9); color: #f6e2c8;
+  padding: 0.12rem 0.4rem; border-radius: 7px; font-size: 0.78rem;
+  box-shadow: 0 2px 4px rgba(0,0,0,.28);
+}
+.cord {
+  position: absolute; width: 0.42rem; height: 0.42rem; border-radius: 50%;
+  transform: translate(-50%, -50%); pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, #f6e7c4, #8d5a2b 55%, #5c3a1e);
+  box-shadow: 0 1px 1px rgba(0,0,0,.35);
+}
+.pin {
+  position: absolute; transform: translate(-50%, -0.35rem);
+  min-width: 44px; min-height: 44px; border: 0; background: transparent; color: #2a1a12;
+  display: flex; flex-direction: column; align-items: center; gap: 0.12rem;
+  z-index: 2;
 }
 .pin .dot {
-  width: 0.85rem; height: 0.85rem; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff, #c9a27a);
-  box-shadow: 0 1px 2px rgba(0,0,0,.35);
+  width: 0.95rem; height: 0.95rem; border-radius: 50%; flex: none;
+  background: radial-gradient(circle at 35% 30%, #fff6d8, #e2b656 46%, #8a5a14);
+  box-shadow: 0 1px 2px rgba(0,0,0,.4), inset 0 -1px 1px rgba(80,40,0,.35);
 }
-.pin.open .dot { background: radial-gradient(circle at 35% 30%, #fff6d2, var(--gold) 45%, #8a5a14); }
-.pin.done .dot { background: radial-gradient(circle at 35% 30%, #f3f7e4, #8ea36a); }
-.pin .pname { font-family: "Noto Serif TC", serif; font-weight: 700; font-size: 0.92rem; text-shadow: 0 1px 0 rgba(255,255,255,.7); }
-.pin small { font-size: 0.68rem; color: #5c4636; }
-.pin:disabled { opacity: 0.55; }
+.pin.done .dot { background: radial-gradient(circle at 35% 30%, #f4f8e6, #8ea36a 50%, #4e5a32); }
+.pin .tag {
+  background: rgba(247, 236, 214, 0.94);
+  border: 1px solid rgba(90, 55, 30, 0.28);
+  border-radius: 8px; padding: 0.08rem 0.38rem 0.16rem;
+  box-shadow: 0 2px 5px rgba(0,0,0,.22);
+  line-height: 1.15; text-align: center;
+}
+.pin .pname { display: block; font-family: "Noto Serif TC", serif; font-weight: 700; font-size: 0.92rem; }
+.pin small { display: block; font-size: 0.66rem; color: #5c4636; }
+.pin:disabled { opacity: 0.72; }
 .pin.open .dot { animation: pulse 2.4s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: translateY(-3px); } }
 .mover {
-  position: absolute; width: 0.9rem; height: 0.9rem; border-radius: 50%;
-  left: 68%; top: 58%; transform: translate(-50%, -50%);
-  background: radial-gradient(circle at 35% 30%, #fff6d2, var(--gold));
+  position: absolute; width: 1.05rem; height: 1.05rem; border-radius: 50%;
+  transform: translate(-50%, -50%); z-index: 3;
+  background: radial-gradient(circle at 35% 30%, #fff6d2, #e2b656 50%, #8a5a14);
+  box-shadow: 0 2px 4px rgba(0,0,0,.35);
   transition: left 1.3s ease, top 1.3s ease;
 }
-.mover.go { left: 44%; top: 70%; }
 
 .home-grid { display: grid; gap: 0.85rem; }
 @media (min-width: 880px) { .home-grid { grid-template-columns: 1.3fr 0.7fr; } }

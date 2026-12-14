@@ -476,23 +476,32 @@
       return '<div class="passage" role="dialog" aria-modal="true" aria-label="刺客列傳這一段"><article class="panel"><p class="tiny">《史記・刺客列傳》</p><p>' +
         esc(S.passage) + '</p><div class="row"><button class="btn primary" type="button" data-act="close-passage">闔上</button></div></article></div>';
     }
-    function svgMap() {
+    function routeCord() {
+      const pts = ["puyang", "yuci", "handan", "ji"].map(placeById);
+      let html = "";
+      for (let i = 0; i < pts.length - 1; i++) {
+        for (let s = 1; s <= 5; s++) {
+          const t = s / 6;
+          const x = pts[i].x + (pts[i + 1].x - pts[i].x) * t;
+          const y = pts[i].y + (pts[i + 1].y - pts[i].y) * t;
+          html += '<i class="cord" style="left:' + x.toFixed(1) + "%;top:" + y.toFixed(1) + '%"></i>';
+        }
+      }
+      return html;
+    }
+    function mapBoard(places, withMover) {
       const dong = state.done.includes("yewang");
-      return (
-        '<svg class="map-svg" viewBox="0 0 100 100" role="img" aria-label="戰國末年形勢簡圖，北在上">' +
-        '<rect width="100" height="100" fill="#e7d3b0"/>' +
-        '<ellipse cx="16" cy="64" rx="13" ry="16" fill="#c46a4a" opacity="0.33"/>' +
-        '<text x="11" y="66" font-size="4.2" fill="#6a2e22" font-family="Noto Serif TC, serif">秦</text>' +
-        '<path d="M6 78 Q 34 68 52 80 T 96 74" fill="none" stroke="#7ea8bb" stroke-width="1.3"/>' +
-        '<text x="78" y="84" font-size="2.6" fill="#3e6474" font-family="Noto Serif TC, serif">河</text>' +
-        '<path d="M24 24 L 38 48 L 30 74" fill="none" stroke="#9a7b52" stroke-width="1.8" stroke-linecap="round"/>' +
-        '<text x="18" y="22" font-size="2.8" fill="#6b5132" font-family="Noto Serif TC, serif">太行</text>' +
-        '<text x="4" y="8" font-size="3" fill="#5c4030" font-family="Noto Serif TC, serif">北・燕</text>' +
-        '<text x="78" y="8" font-size="3" fill="#5c4030" font-family="Noto Serif TC, serif">東・齊</text>' +
-        (dong ? '<ellipse cx="70" cy="64" rx="9" ry="6" fill="#c46a4a" opacity="0.28"/><text x="74" y="74" font-size="2.7" fill="#6a2e22" font-family="Noto Serif TC, serif">東郡</text>' : "") +
-        '<polyline points="68,58 30,34 54,44 58,14" fill="none" stroke="#8d5a2b" stroke-width="0.7" stroke-dasharray="1.1 0.9"/>' +
-        "</svg>"
-      );
+      const from = placeById("puyang");
+      const to = placeById("yewang");
+      return '<div class="map-wrap"><img class="map-photo" src="' + IMG + 'clay-land.jpg" alt="黏土地形，北在上。西邊紅土是秦，中間一列山是太行，底下橫著的是河。">' +
+        '<span class="region" style="left:18%;top:16%">秦</span>' +
+        '<span class="region" style="left:62%;top:20%">太行</span>' +
+        '<span class="region" style="left:22%;top:93%">河</span>' +
+        (dong ? '<span class="dongjun-wash"></span><p class="dongjun">東郡</p>' : "") +
+        routeCord() +
+        (withMover ? '<span class="mover" id="mover" style="left:' + from.x + "%;top:" + from.y + '%" data-x="' + to.x + '" data-y="' + to.y + '"></span>' : "") +
+        (places ? pins(places) : "") +
+        "</div>";
     }
     function pins(places) {
       return places.map((p) => {
@@ -501,8 +510,8 @@
         const open = !reason && !done;
         const cls = "pin" + (done ? " done" : "") + (open ? " open" : "");
         return '<button class="' + cls + '" type="button" style="left:' + p.x + "%;top:" + p.y + '%" data-place="' + p.id + '"' +
-          (reason ? " disabled" : "") + '><span class="dot"></span><span class="pname">' + esc(p.name) +
-          '</span><small>' + esc(p.stateName) + "</small></button>";
+          (reason ? " disabled" : "") + '><span class="dot"></span><span class="tag"><span class="pname">' + esc(p.name) +
+          "</span><small>" + esc(p.stateName) + "</small></span></button>";
       }).join("");
     }
     function legend(places) {
@@ -516,7 +525,7 @@
       let extra = "";
       if (allRequired() && !state.bonusPlayed) extra = '<button class="btn primary" type="button" data-act="bonus">限時字詞</button>';
       else if (state.bonusPlayed) extra = '<button class="btn" type="button" data-act="end">看譯卷</button>';
-      return '<aside class="panel"><h2>六處</h2><p class="hint">簡圖只為看出方位：秦在西，燕在北，榆次在邯鄲西邊。不是測繪圖。路線先往西，再折回邯鄲，再北上薊。</p>' +
+      return '<aside class="panel"><h2>六處</h2><p class="hint">西邊紅土是秦，中間的山是太行，底下是河。榆次在山的西邊，所以金珠先往西，再折回邯鄲，再北上薊。</p>' +
         (ui.note ? '<p class="feedback">' + esc(ui.note) + "</p>" : "") +
         '<ol class="place-list">' + lis + "</ol>" + extra +
         '<div class="row"><button class="btn ghost" type="button" data-act="reset">重走</button></div></aside>';
@@ -525,7 +534,7 @@
       const places = mapPlaces();
       const shelf = cfg.home === "hall" ? '<div class="row"><button class="btn ghost" type="button" data-act="shelf">回到書架</button></div>' : "";
       const backTown = cfg.home === "tavern" ? '<div class="row"><button class="btn ghost" type="button" data-act="tavern">回到酒肆</button></div>' : "";
-      return header() + '<div class="home-grid"><div><div class="map-wrap">' + svgMap() + pins(places) + "</div>" + shelf + backTown +
+      return header() + '<div class="home-grid"><div>' + mapBoard(places, false) + shelf + backTown +
         '</div>' + legend(places) + "</div>" + siblings();
     }
     function tavernLine() {
@@ -609,7 +618,7 @@
       const cap = jing() && frame.capJing ? frame.capJing : frame.cap;
       let visual;
       if (frame.map) {
-        visual = '<div class="map-wrap" style="min-height:320px">' + svgMap() + '<span class="mover" id="mover"></span></div>';
+        visual = mapBoard(null, true);
       } else {
         const cls = "stage" + (frame.eyes ? " eyes" : "") + (frame.grade === "dusk" ? " dusk" : "");
         visual = '<figure class="' + cls + '"><img src="' + IMG + frame.img + '" alt=""><figcaption>' + esc(cap) + "</figcaption></figure>";
@@ -730,7 +739,12 @@
       else if (screen === "end") html = endScreen();
       root.innerHTML = html + passageLayer();
       const mover = root.querySelector("#mover");
-      if (mover) requestAnimationFrame(() => requestAnimationFrame(() => mover.classList.add("go")));
+      if (mover) {
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          mover.style.left = mover.getAttribute("data-x") + "%";
+          mover.style.top = mover.getAttribute("data-y") + "%";
+        }));
+      }
       const live = root.querySelector(".feedback");
       if (live) live.focus();
       bind();

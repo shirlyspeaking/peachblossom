@@ -297,12 +297,12 @@
   };
 
   const places = [
-    { id: "linzi", name: "臨淄", stateName: "齊・祖籍", today: "山東淄博臨淄", x: 82, y: 46, stations: ["linzi"], note: "祖先從這裡遷走。他沒有回來。" },
-    { id: "puyang", name: "濮陽", stateName: "衛", today: "河南濮陽", x: 68, y: 58, stations: ["wei", "court"], note: "衛人叫他慶卿。遊說衛元君的地方。" },
-    { id: "yewang", name: "野王", stateName: "支屬所遷", today: "河南沁陽", x: 44, y: 70, stations: ["yewang"], note: "秦置東郡後，衛元君的支屬遷到這裡。" },
-    { id: "yuci", name: "榆次", stateName: "趙", today: "山西晉中榆次", x: 30, y: 34, stations: ["yuci"], note: "在邯鄲西邊。與蓋聶論劍。" },
-    { id: "handan", name: "邯鄲", stateName: "趙都", today: "河北邯鄲", x: 54, y: 44, stations: ["handan"], note: "這時趙都還在。與魯句踐博。" },
-    { id: "ji", name: "薊", stateName: "燕・燕市", today: "北京西南", x: 58, y: 14, stations: ["market", "deep", "tian"], note: "燕市和高漸離、田光的門，都在這座城。" }
+    { id: "linzi", name: "臨淄", stateName: "齊・祖籍", today: "山東淄博臨淄", x: 88, y: 38, stations: ["linzi"], note: "祖先從這裡遷走。他沒有回來。" },
+    { id: "puyang", name: "濮陽", stateName: "衛", today: "河南濮陽", x: 82, y: 58, stations: ["wei", "court"], note: "衛人叫他慶卿。遊說衛元君的地方。" },
+    { id: "yewang", name: "野王", stateName: "支屬所遷", today: "河南沁陽", x: 36, y: 60, stations: ["yewang"], note: "秦置東郡後，衛元君的支屬遷到這裡。" },
+    { id: "yuci", name: "榆次", stateName: "趙", today: "山西晉中榆次", x: 30, y: 46, stations: ["yuci"], note: "在山的西邊，也在邯鄲西邊。與蓋聶論劍。" },
+    { id: "handan", name: "邯鄲", stateName: "趙都", today: "河北邯鄲", x: 74, y: 48, stations: ["handan"], note: "在山的東邊。這時趙都還在。" },
+    { id: "ji", name: "薊", stateName: "燕・燕市", today: "北京西南", x: 76, y: 14, stations: ["market", "deep", "tian"], note: "燕市和高漸離、田光的門，都在這座城。" }
   ];
 
   const volumes = [
