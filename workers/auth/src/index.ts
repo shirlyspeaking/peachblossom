@@ -253,5 +253,11 @@ async function handleLogout(
   const headers = new Headers();
   headers.set("Content-Type", "application/json; charset=utf-8");
   headers.append("Set-Cookie", clear);
+  const corsOrigin = corsAllowOrigin(request, parseCommaList(env.ALLOWED_ORIGINS));
+  if (corsOrigin) {
+    headers.set("Access-Control-Allow-Origin", corsOrigin);
+    headers.set("Access-Control-Allow-Credentials", "true");
+    headers.set("Vary", "Origin");
+  }
   return new Response(JSON.stringify({ ok: true, logged_out: true }), { status: 200, headers });
 }

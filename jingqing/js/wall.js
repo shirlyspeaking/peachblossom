@@ -1,0 +1,347 @@
+(function (root) {
+  "use strict";
+
+  var APP = "jingqing";
+  var PHASE_TEXT = {
+    submit: "投稿中：只看得到自己的譯文和全班交了幾份。老師按「開牆」後才能互看、投票。",
+    vote: "互評中：每句可投 3 票，不能投自己，投票時選一個理由。票數要到定本階段才公布。",
+    final: "定本：最高票（或老師指定）的譯文戴上「班級定本」框，和官方對照並列。"
+  };
+  var ERR = {
+    unauthorized: "請先登入。",
+    wall_closed: "這一班已經開牆，譯文不能再改。",
+    not_passed: "這句還沒譯通，先在遊戲裡譯到過關再推上來。",
+    too_long: "譯文最多 80 字。",
+    blocked_words: "譯文裡有不適合的字眼。",
+    self_vote: "不能投自己。",
+    no_votes_left: "這句的 3 票已經用完。先收回一票再投。",
+    not_voting: "現在不是投票階段。",
+    reason_required: "投票時要選一個理由。",
+    other_group: "只能投自己班上的譯文。",
+    wrong_password: "密碼不對，請再看一次。",
+    too_many_attempts: "錯太多次了，請十五分鐘後再試。",
+    network: "連不上登入服務。遊戲照樣能玩，譯牆要等連上才能用。"
+  };
+
+  function authBase() {
+    if (typeof root.PEACHBLOSSOM_AUTH_BASE === "string" && root.PEACHBLOSSOM_AUTH_BASE) {
+      return root.PEACHBLOSSOM_AUTH_BASE.replace(/\/$/, "");
+    }
+    var h = root.location.hostname;
+    if (h === "localhost" || h === "127.0.0.1") return "http://" + h + ":8787";
+    return "https://auth.peachspring.cc";
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function request(path, body) {
+    var opt = { credentials: "include", cache: "no-store", headers: {} };
+    if (body !== undefined) {
+      opt.method = "POST";
+      opt.headers["Content-Type"] = "application/json";
+      opt.body = JSON.stringify(body);
+    }
+    return fetch(authBase() + path, opt).then(
+      function (r) {
+        return r.json().then(
+          function (d) { d._status = r.status; return d; },
+          function () { return { ok: false, error: "http_" + r.status, _status: r.status }; }
+        );
+      },
+      function () { return { ok: false, error: "network", _status: 0 }; }
+    );
+  }
+
+  function errText(code) { return ERR[code] || "出了點問題（" + code + "）"; }
+
+  var session = { checked: false, user: null, offline: false };
+  var listeners = [];
+
+  function refreshSession() {
+    return request("/auth/session").then(function (d) {
+      session.checked = true;
+      session.offline = d._status === 0;
+      session.user = d.authenticated ? d.user : null;
+      listeners.forEach(function (fn) { fn(session); });
+      return session;
+    });
+  }
+
+  function login(password) {
+    return request("/auth/password/login", { password: password }).then(function (d) {
+      if (!d.ok) return { ok: false, error: errText(d.error) };
+      return refreshSession().then(function () { return { ok: true }; });
+    });
+  }
+
+  function logout() {
+    return fetch(authBase() + "/auth/apps/" + APP + "/logout", { method: "POST", credentials: "include" })
+      .catch(function () {})
+      .then(refreshSession);
+  }
+
+  function push(pid, text) {
+    return request("/wall/" + APP + "/translations", { pid: pid, text: text }).then(function (d) {
+      return d.ok ? { ok: true } : { ok: false, error: errText(d.error) };
+    });
+  }
+
+  function loginFormHtml(msg) {
+    return (
+      '<div class="login-box">' +
+      '<p>輸入老師或站長發給你的密碼，例如 <b>ABCD-EFGH-JKMN</b>。大小寫和連字號都不影響。</p>' +
+      (msg ? '<p class="empty">' + esc(msg) + "</p>" : "") +
+      '<input id="wall-pw" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX">' +
+      '<div class="row"><button class="btn btn-seal" id="wall-login">登入</button></div>' +
+      '<div class="err" id="wall-err" role="alert"></div></div>'
+    );
+  }
+
+  function bindLogin(container, onDone) {
+    var input = container.querySelector("#wall-pw");
+    var btn = container.querySelector("#wall-login");
+    var err = container.querySelector("#wall-err");
+    function go() {
+      err.textContent = "";
+      btn.disabled = true;
+      login(input.value).then(function (r) {
+        btn.disabled = false;
+        if (r.ok) onDone();
+        else err.textContent = r.error;
+      });
+    }
+    btn.addEventListener("click", go);
+    input.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
+    setTimeout(function () { input.focus(); }, 30);
+  }
+
+  function openLogin(modalRoot, onDone) {
+    modalRoot.innerHTML =
+      '<div class="modal" role="dialog" aria-modal="true" aria-label="登入"><article>' +
+      '<header><h2>登入</h2><button class="btn btn-text" data-close>關閉</button></header>' +
+      loginFormHtml() +
+      "</article></div>";
+    var m = modalRoot.firstChild;
+    m.querySelector("[data-close]").addEventListener("click", function () { modalRoot.innerHTML = ""; });
+    bindLogin(m, function () { modalRoot.innerHTML = ""; if (onDone) onDone(); });
+  }
+
+  /** 譯牆：stations 依序成頁籤，localPassed 讓還沒推過的句子顯示「一鍵推上」 */
+  function openWall(modalRoot, opts) {
+    var data = opts.data;
+    var getLocal = opts.getLocal;
+    var state = { pid: opts.pid || data.order[0], group: null, info: null, view: null, busy: false };
+
+    modalRoot.innerHTML =
+      '<div class="modal" role="dialog" aria-modal="true" aria-label="譯牆"><article>' +
+      '<header><h2>譯牆</h2><button class="btn btn-text" data-close>關閉</button></header>' +
+      '<div id="wall-body"><p class="empty">讀取中……</p></div></article></div>';
+    var m = modalRoot.firstChild;
+    var bodyEl = m.querySelector("#wall-body");
+    m.querySelector("[data-close]").addEventListener("click", function () { modalRoot.innerHTML = ""; });
+    m.addEventListener("click", function (e) { if (e.target === m) modalRoot.innerHTML = ""; });
+
+    function groupQuery() {
+      return state.info && state.info.me.isTeacher && state.group !== null ? "&group=" + encodeURIComponent(state.group) : "";
+    }
+
+    function load() {
+      request("/wall/" + APP + "/state?" + groupQuery().slice(1)).then(function (d) {
+        if (d.error === "unauthorized") {
+          bodyEl.innerHTML = loginFormHtml("譯牆要登入才看得到。登入後，你在遊戲裡譯通的句子可以推上全班的牆。");
+          bindLogin(bodyEl, load);
+          return;
+        }
+        if (!d.ok) {
+          bodyEl.innerHTML = '<p class="err">' + esc(errText(d.error)) + "</p>";
+          return;
+        }
+        state.info = d;
+        if (state.group === null) state.group = d.group;
+        loadPassage();
+      });
+    }
+
+    function loadPassage() {
+      request("/wall/" + APP + "/passage?pid=" + state.pid + groupQuery()).then(function (d) {
+        if (!d.ok) {
+          bodyEl.innerHTML = '<p class="err">' + esc(errText(d.error)) + "</p>";
+          return;
+        }
+        state.view = d;
+        render();
+      });
+    }
+
+    function render() {
+      var info = state.info, view = state.view, st = data.byId[state.pid];
+      var me = info.me;
+      var local = getLocal(state.pid);
+      var mine = info.passages[state.pid] && info.passages[state.pid].mine;
+      var html = "";
+      html +=
+        '<p class="empty">' + esc(me.name) + (me.group ? "・" + esc(me.group) : "") + (me.isTeacher ? "・老師" : "") +
+        '　<button class="btn btn-text btn-sm" data-logout>登出</button></p>';
+      if (me.isTeacher) {
+        var groups = info.groups || [];
+        if (groups.indexOf(state.group) === -1) groups = [state.group].concat(groups);
+        html +=
+          '<div class="teacher-bar"><b>老師</b><label>班級 <select data-group>' +
+          groups.map(function (g) {
+            return '<option value="' + esc(g) + '"' + (g === state.group ? " selected" : "") + ">" + esc(g || "（未分班）") + "</option>";
+          }).join("") +
+          "</select></label>" +
+          '<button class="btn btn-sm' + (view.phase === "submit" ? " btn-seal" : "") + '" data-phase="submit">封牆投稿</button>' +
+          '<button class="btn btn-sm' + (view.phase === "vote" ? " btn-seal" : "") + '" data-phase="vote">開牆互評</button>' +
+          '<button class="btn btn-sm' + (view.phase === "final" ? " btn-seal" : "") + '" data-phase="final">公布定本</button>' +
+          '<button class="btn btn-sm btn-teal" data-export>匯出 CSV</button></div>';
+      }
+      html += '<div class="wall-tabs">' + data.stations.map(function (s) {
+        var n = info.passages[s.id] ? info.passages[s.id].count : 0;
+        return '<button data-pid="' + s.id + '" class="' + (s.id === state.pid ? "on" : "") + '">' + esc(s.name) + " · " + n + "</button>";
+      }).join("") + "</div>";
+      html += '<div class="phase-banner">' + esc(PHASE_TEXT[view.phase]) + "</div>";
+      html += '<p class="original" style="margin:.6rem 0 .2rem">' + esc(st.original) + "</p>";
+
+      if (view.phase === "submit" && !me.isTeacher) {
+        if (local && local.passed && !local.peeked) {
+          var same = mine && mine.text === local.text;
+          html +=
+            '<div class="row"><span class="grow empty">' +
+            (mine ? "牆上是你的：「" + esc(mine.text) + "」" : "你還沒把這句推上牆。") +
+            "</span>" +
+            (same ? "" : '<button class="btn btn-seal btn-sm" data-push>' + (mine ? "換成遊戲裡最新的譯文" : "推上譯牆") + "</button>") +
+            "</div>";
+        } else if (!mine) {
+          html += '<p class="empty">這句還沒在遊戲裡譯通（或看過官方對照才過）。先回去自己譯一次。</p>';
+        }
+        html += '<p class="empty">全班已交 ' + view.total + " 份。</p>";
+      }
+
+      if (view.phase !== "submit" || me.isTeacher) {
+        if (view.phase === "vote" && !me.isTeacher) {
+          html += '<p class="empty">這句還剩 ' + view.votesLeft + " 票。</p>";
+        }
+        html += '<div class="wall-cards">' + (view.cards.length ? view.cards.map(cardHtml).join("") : '<p class="empty">還沒有人交這一句。</p>') + "</div>";
+      } else if (view.cards.length) {
+        html += '<div class="wall-cards">' + view.cards.map(cardHtml).join("") + "</div>";
+      }
+
+      if (view.phase === "final" || me.isTeacher) {
+        html +=
+          '<dl class="ref" style="margin-top:.8rem"><dt>官方對照</dt><dd>' + esc(st.reference) + "</dd>" +
+          "<dt>判分要點</dt><dd>" + esc(st.keypoints) + "</dd></dl>";
+      }
+      bodyEl.innerHTML = html;
+    }
+
+    function cardHtml(c) {
+      var me = state.info.me, view = state.view;
+      var cls = "wall-card" + (c.mine ? " mine" : "") + (c.final ? " final" : "") + (c.hidden ? " is-hidden" : "");
+      var html = '<div class="' + cls + '"><div class="text">' + esc(c.text) + "</div>";
+      html += '<div class="by">' + esc(c.author) + (c.mine ? "（你）" : "") + (c.hidden ? "・已隱藏" : "") + "</div>";
+      if (typeof c.votes === "number") {
+        var rs = c.reasons || {};
+        html += '<div class="by">' + c.votes + " 票" + Object.keys(rs).map(function (k) { return "・" + esc(k) + " " + rs[k]; }).join("") + "</div>";
+      }
+      if (view.phase === "vote" && !me.isTeacher && !c.mine) {
+        if (c.myVote) {
+          html += '<div class="row"><button class="vote-seal voted" data-unvote="' + c.id + '">已投・' + esc(c.myVote) + "（收回）</button></div>";
+        } else {
+          html +=
+            '<div class="row"><select data-reason="' + c.id + '">' +
+            '<option value="">選理由</option>' + data.REASONS.map(function (r) { return "<option>" + esc(r) + "</option>"; }).join("") +
+            '</select><button class="vote-seal" data-vote="' + c.id + '"' + (view.votesLeft > 0 ? "" : " disabled") + ">投一票</button></div>";
+        }
+      }
+      if (me.isTeacher) {
+        html +=
+          '<div class="row"><button class="btn btn-sm" data-final="' + c.id + '">定為定本</button>' +
+          '<button class="btn btn-sm btn-text" data-hide="' + c.id + '" data-hidden="' + (c.hidden ? "0" : "1") + '">' + (c.hidden ? "取消隱藏" : "隱藏") + "</button></div>";
+      }
+      return html + "</div>";
+    }
+
+    function act(promise) {
+      state.busy = true;
+      promise.then(function (d) {
+        state.busy = false;
+        if (d && d.ok === false) {
+          var p = bodyEl.querySelector(".phase-banner");
+          if (p) p.insertAdjacentHTML("afterend", '<p class="err">' + esc(errText(d.error)) + "</p>");
+          return;
+        }
+        load();
+      });
+    }
+
+    bodyEl.addEventListener("click", function (e) {
+      if (state.busy) return;
+      var t = e.target.closest("button");
+      if (!t) return;
+      if (t.hasAttribute("data-pid")) { state.pid = t.getAttribute("data-pid"); loadPassage(); return; }
+      if (t.hasAttribute("data-logout")) { logout().then(function () { state.info = null; state.group = null; load(); }); return; }
+      if (t.hasAttribute("data-push")) {
+        var local = getLocal(state.pid);
+        act(push(state.pid, local.text));
+        return;
+      }
+      if (t.hasAttribute("data-vote")) {
+        var id = t.getAttribute("data-vote");
+        var sel = bodyEl.querySelector('select[data-reason="' + id + '"]');
+        if (!sel.value) { sel.focus(); return act(Promise.resolve({ ok: false, error: "reason_required" })); }
+        act(request("/wall/" + APP + "/votes", { translationId: id, reason: sel.value }));
+        return;
+      }
+      if (t.hasAttribute("data-unvote")) {
+        act(request("/wall/" + APP + "/votes", { translationId: t.getAttribute("data-unvote"), reason: null }));
+        return;
+      }
+      if (t.hasAttribute("data-phase")) {
+        act(request("/wall/" + APP + "/teacher/phase", { group: state.group, phase: t.getAttribute("data-phase") }));
+        return;
+      }
+      if (t.hasAttribute("data-final")) {
+        act(request("/wall/" + APP + "/teacher/final", { group: state.group, pid: state.pid, translationId: t.getAttribute("data-final") }));
+        return;
+      }
+      if (t.hasAttribute("data-hide")) {
+        act(request("/wall/" + APP + "/teacher/hide", { translationId: t.getAttribute("data-hide"), hidden: t.getAttribute("data-hidden") === "1" }));
+        return;
+      }
+      if (t.hasAttribute("data-export")) {
+        fetch(authBase() + "/wall/" + APP + "/teacher/export?group=" + encodeURIComponent(state.group), { credentials: "include" })
+          .then(function (r) { return r.blob(); })
+          .then(function (b) {
+            var a = document.createElement("a");
+            a.href = URL.createObjectURL(b);
+            a.download = "荊卿十年-譯牆-" + (state.group || "未分班") + ".csv";
+            a.click();
+          });
+      }
+    });
+    bodyEl.addEventListener("change", function (e) {
+      if (e.target.hasAttribute("data-group")) {
+        state.group = e.target.value;
+        load();
+      }
+    });
+
+    load();
+  }
+
+  root.JingqingWall = {
+    refreshSession: refreshSession,
+    session: session,
+    onSession: function (fn) { listeners.push(fn); },
+    login: login,
+    logout: logout,
+    push: push,
+    openLogin: openLogin,
+    openWall: openWall
+  };
+})(window);
