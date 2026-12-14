@@ -20,6 +20,7 @@
     other_group: "只能投自己班上的譯文。",
     wrong_password: "密碼不對，請再看一次。",
     too_many_attempts: "錯太多次了，請十五分鐘後再試。",
+    note_too_long: "到此一言最多 60 字。",
     network: "連不上登入服務。遊戲照樣能玩，譯牆要等連上才能用。"
   };
 
@@ -86,6 +87,18 @@
 
   function push(pid, text) {
     return request("/wall/" + APP + "/translations", { pid: pid, text: text }).then(function (d) {
+      return d.ok ? { ok: true } : { ok: false, error: errText(d.error) };
+    });
+  }
+
+  function notes(pid) {
+    return request("/wall/" + APP + "/notes?pid=" + encodeURIComponent(pid)).then(function (d) {
+      return d.ok ? { ok: true, notes: d.notes } : { ok: false, error: errText(d.error), notes: [] };
+    });
+  }
+
+  function postNote(pid, text) {
+    return request("/wall/" + APP + "/notes", { pid: pid, text: text }).then(function (d) {
       return d.ok ? { ok: true } : { ok: false, error: errText(d.error) };
     });
   }
@@ -341,6 +354,8 @@
     login: login,
     logout: logout,
     push: push,
+    notes: notes,
+    postNote: postNote,
     openLogin: openLogin,
     openWall: openWall
   };

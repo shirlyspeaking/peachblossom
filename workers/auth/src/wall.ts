@@ -12,6 +12,7 @@ type Phase = (typeof PHASES)[number];
 const REASONS = ["準確", "通順", "關鍵詞到位", "有文采"];
 const VOTES_PER_PASSAGE = 3;
 const MAX_LEN = 80;
+const NOTE_MAX_LEN = 60;
 const BLOCKED = /幹你|操你|靠北|去死|白痴|智障|三小|fuck|shit/i;
 
 type Viewer = {
@@ -247,6 +248,44 @@ export async function tryWall(
     return json({ ok: true }, 200, corsOrigin);
   }
 
+  if (sub === "/notes" && method === "GET") {
+    const pid = url.searchParams.get("pid") || "";
+    if (!app.passages[pid]) return json({ ok: false, error: "unknown_passage" }, 400, corsOrigin);
+    const group = targetGroup(v, url);
+    const rows = await env.DB.prepare(
+      `SELECT n.id, n.user_id, n.body, n.hidden, COALESCE(pa.display_name, u.name, '') AS author
+       FROM wall_notes n
+       JOIN users u ON u.id = n.user_id
+       LEFT JOIN password_accounts pa ON pa.user_id = n.user_id
+       WHERE n.app_id = ? AND n.group_name = ? AND n.passage_id = ?
+       ORDER BY n.updated_at DESC LIMIT 200`
+    )
+      .bind(appId, group, pid)
+      .all<{ id: string; user_id: string; body: string; hidden: number; author: string }>();
+    const notes = (rows.results || [])
+      .filter((r) => v.isTeacher || !r.hidden || r.user_id === v.user.id)
+      .map((r) => ({ id: r.id, author: r.author, text: r.body, mine: r.user_id === v.user.id, hidden: !!r.hidden }));
+    return json({ ok: true, pid, group, notes }, 200, corsOrigin);
+  }
+
+  if (sub === "/notes" && method === "POST") {
+    const pid = String(body.pid || "");
+    if (!app.passages[pid]) return json({ ok: false, error: "unknown_passage" }, 400, corsOrigin);
+    const text = String(body.text || "").trim();
+    if (!text) return json({ ok: false, error: "empty" }, 400, corsOrigin);
+    if (text.length > NOTE_MAX_LEN) return json({ ok: false, error: "note_too_long" }, 400, corsOrigin);
+    if (BLOCKED.test(text)) return json({ ok: false, error: "blocked_words" }, 400, corsOrigin);
+    await env.DB.prepare(
+      `INSERT INTO wall_notes (id, app_id, group_name, passage_id, user_id, body, hidden, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
+       ON CONFLICT(app_id, passage_id, user_id) DO UPDATE SET body = excluded.body,
+         group_name = excluded.group_name, updated_at = excluded.updated_at`
+    )
+      .bind(crypto.randomUUID(), appId, v.group, pid, v.user.id, text, now, now)
+      .run();
+    return json({ ok: true }, 200, corsOrigin);
+  }
+
   if (sub.startsWith("/teacher/")) {
     if (!v.isTeacher) return json({ ok: false, error: "forbidden" }, 403, corsOrigin);
     const group = String(body.group ?? url.searchParams.get("group") ?? "");
@@ -289,6 +328,13 @@ export async function tryWall(
       const tid = String(body.translationId || "");
       await env.DB.prepare(`UPDATE wall_translations SET hidden = ? WHERE id = ? AND app_id = ?`)
         .bind(body.hidden ? 1 : 0, tid, appId)
+        .run();
+      return json({ ok: true }, 200, corsOrigin);
+    }
+
+    if (sub === "/teacher/note-hide" && method === "POST") {
+      await env.DB.prepare(`UPDATE wall_notes SET hidden = ? WHERE id = ? AND app_id = ?`)
+        .bind(body.hidden ? 1 : 0, String(body.noteId || ""), appId)
         .run();
       return json({ ok: true }, 200, corsOrigin);
     }
