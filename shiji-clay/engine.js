@@ -549,20 +549,21 @@
         : "築先別響。從衛走到這張桌子的那些話，譯通了，歌才唱得下去。";
     }
     function tavernScreen() {
+      const places = mapPlaces();
       const ready = placeComplete(placeById("yuci")) && placeComplete(placeById("handan"));
       const sung = state.done.includes("market");
       const img = sung ? "market-weep.jpg" : "market-joy.jpg";
-      let action = '<button class="btn" type="button" data-act="map">查來路</button>';
+      let listen = "";
       if (ready && !state.bonusPlayed) {
         const label = !state.done.includes("market") ? "聽這一夜" : "繼續這一夜";
-        action += '<button class="btn primary" type="button" data-act="finale">' + label + "</button>";
+        listen = '<button class="btn primary" type="button" data-act="finale">' + label + "</button>";
       } else if (state.bonusPlayed) {
-        action += '<button class="btn primary" type="button" data-act="end">看譯卷</button>';
+        listen = '<button class="btn primary" type="button" data-act="end">看譯卷</button>';
       }
-      return header() + '<div class="layout split"><figure class="stage' + (sung ? "" : " silent") + '"><img src="' + IMG + img +
-        '" alt="燕市夜裡，屠狗者、高漸離和荊軻"></figure><section class="plaque"><p class="who">薊・燕市　北京西南</p><h2>這一夜</h2><p class="lede">' +
-        esc(tavernLine()) + '</p><p class="hint">' + esc(cfg.blurb) + '</p><div class="row">' + action +
-        '</div><button class="btn ghost" type="button" data-act="reset">重走</button></section></div>' + siblings();
+      return header() + '<figure class="stage banner' + (sung ? "" : " silent") + '"><img src="' + IMG + img +
+        '" alt="燕市夜裡，屠狗者、高漸離和荊軻"><figcaption>' + esc(tavernLine()) + "</figcaption></figure>" +
+        (listen ? '<div class="row">' + listen + "</div>" : "") +
+        '<div class="home-grid"><div>' + mapBoard(places, false) + "</div>" + legend(places) + "</div>" + siblings();
     }
     function hallScreen() {
       const cards = S.volumes.map((v) => {
@@ -574,9 +575,10 @@
         return '<article class="drawer' + (v.open ? "" : " locked") + '"><p class="from">' + esc(v.from) + '</p><h2>' + esc(v.title) +
           '</h2><p class="tiny">' + status + "</p>" + lines + btn + "</article>";
       }).join("");
-      return header() + '<section class="plaque"><h2>列傳架</h2><p class="lede">' + esc(cfg.blurb) +
-        '</p></section><div class="shelf" style="margin-top:.8rem">' + cards + "</div>" +
-        '<div class="row"><button class="btn ghost" type="button" data-act="reset">重走燕市</button></div>' + siblings();
+      const places = mapPlaces();
+      return header() + '<div class="home-grid"><div>' + mapBoard(places, false) +
+        '</div>' + legend(places) + '</div><section class="plaque" style="margin-top:.8rem"><h2>列傳架</h2><p class="lede">' +
+        esc(cfg.blurb) + '</p></section><div class="shelf" style="margin-top:.8rem">' + cards + "</div>" + siblings();
     }
     function introScreen() {
       return '<section class="layout split"><figure class="stage"><img src="' + IMG + 'yuci-shop.jpg" alt="黏土定格：少年與鑄劍的老人在兵器鋪"></figure>' +

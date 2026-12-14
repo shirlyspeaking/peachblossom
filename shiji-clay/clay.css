@@ -76,6 +76,8 @@ img { max-width: 100%; display: block; }
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
 }
 .stage img { width: 100%; height: min(46vh, 420px); object-fit: cover; object-position: center 30%; }
+.stage.banner { margin-bottom: 0.85rem; }
+.stage.banner img { height: min(28vh, 220px); }
 .stage.eyes img { object-position: center 40%; transform: scale(1.04); }
 .stage.dusk img { filter: grayscale(0.45) brightness(0.72); }
 .stage.silent img { filter: grayscale(0.35) brightness(0.62) saturate(0.7); }

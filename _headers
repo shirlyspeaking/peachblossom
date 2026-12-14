@@ -29,6 +29,33 @@
 /ru-shi/css/*
   Cache-Control: no-cache, must-revalidate
 
+/qingqing-route/
+  Cache-Control: no-cache, must-revalidate
+
+/qingqing-route/index.html
+  Cache-Control: no-cache, must-revalidate
+
+/yanshi-night/
+  Cache-Control: no-cache, must-revalidate
+
+/yanshi-night/index.html
+  Cache-Control: no-cache, must-revalidate
+
+/taishi-road/
+  Cache-Control: no-cache, must-revalidate
+
+/taishi-road/index.html
+  Cache-Control: no-cache, must-revalidate
+
+/shiji-clay/engine.js
+  Cache-Control: no-cache, must-revalidate
+
+/shiji-clay/story.js
+  Cache-Control: no-cache, must-revalidate
+
+/shiji-clay/clay.css
+  Cache-Control: no-cache, must-revalidate
+
 /copybook/backgrounds/*
   Cache-Control: public, max-age=0, must-revalidate
 
