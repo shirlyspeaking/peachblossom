@@ -1,5 +1,5 @@
 /**
- * 桃花源首頁 — 中央 Google 登入（Auth Worker）
+ * 桃花源首頁 — 中央密碼登入（Auth Worker）
  * 生產環境預設：https://auth.peachspring.cc
  * 本機：同網域為 localhost 時改連 http://localhost:8787（wrangler dev）
  *
@@ -16,7 +16,7 @@
   var LOGIN_BTN_LABEL =
     typeof window.PEACHBLOSSOM_AUTH_LOGIN_LABEL === "string" && window.PEACHBLOSSOM_AUTH_LOGIN_LABEL.trim()
       ? window.PEACHBLOSSOM_AUTH_LOGIN_LABEL.trim()
-      : "Google 登入桃花源";
+      : "密碼登入桃花源";
 
   function getAuthBase() {
     if (typeof window.PEACHBLOSSOM_AUTH_BASE === "string" && window.PEACHBLOSSOM_AUTH_BASE.trim()) {
@@ -74,7 +74,7 @@
       })
       .then(function (data) {
         if (data && data.authenticated && data.user) {
-          var email = data.user.email || "已登入";
+          var email = data.user.name || data.user.email || "已登入";
           setBar(
             '<span class="auth-user" title="' +
               escapeHtml(email) +

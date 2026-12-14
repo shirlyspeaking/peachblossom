@@ -96,3 +96,15 @@
 /mawangdui-silk/*
   Cache-Control: no-store, must-revalidate
   CDN-Cache-Control: no-store
+
+/jingqing/
+  Cache-Control: no-cache, must-revalidate
+
+/jingqing/index.html
+  Cache-Control: no-cache, must-revalidate
+
+/jingqing/js/*
+  Cache-Control: no-cache, must-revalidate
+
+/jingqing/css/*
+  Cache-Control: no-cache, must-revalidate
