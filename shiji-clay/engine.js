@@ -1,6 +1,7 @@
 (function () {
   const S = window.SHIJI_STORY;
-  const IMG = "../shiji-clay/images/";
+  let IMG = "../shiji-clay/images/";
+  let MAP = "clay-land.jpg";
   const ORDER = ["frames", "tasks", "choice", "cloze", "mute", "wall"];
   const SIMPLIFIED = {
     称: "稱", 迁: "遷", 听: "聽", 于: "於", 这: "這", 个: "個", 后: "後",
@@ -24,6 +25,8 @@
   }
 
   function mount(cfg) {
+    IMG = cfg.images || "../shiji-clay/images/";
+    MAP = cfg.map || "clay-land.jpg";
     const root = cfg.root;
     const key = "clay-shiji:" + cfg.id + ":v1";
     let state = load();
@@ -49,6 +52,7 @@
       heldIds: {},
       passage: false,
       note: "",
+      review: false,
       gain: 0,
       inVolume: false,
       back: "map",
@@ -105,12 +109,21 @@
       if (cfg.home === "tavern") return S.places.filter((p) => p.id !== "ji");
       return S.places;
     }
+    function passedPlace(place) {
+      if (placeComplete(place)) return true;
+      const idx = cfg.chain.indexOf(place.id);
+      if (idx < 0) return false;
+      for (let k = idx + 1; k < cfg.chain.length; k++) {
+        if (placeComplete(placeById(cfg.chain[k]))) return true;
+      }
+      return false;
+    }
     function lockReason(place) {
       if (placeComplete(place)) return "";
       if (cfg.home === "tavern") {
         if (place.id === "linzi" || place.id === "puyang") return "";
         if (place.id === "yewang" && !placeComplete(placeById("puyang"))) return "先走過濮陽。";
-        if ((place.id === "yuci" || place.id === "handan") && !placeComplete(placeById("yewang"))) {
+        if ((place.id === "yuci" || place.id === "handan") && !passedPlace(placeById("yewang"))) {
           return "先看野王。衛被挪走之後，路才往西。";
         }
         return "";
@@ -119,13 +132,15 @@
       if (idx < 0) return "";
       for (let i = 0; i < idx; i++) {
         const prev = placeById(cfg.chain[i]);
-        if (!placeComplete(prev)) return "先走到" + prev.name + "。";
+        if (passedPlace(prev)) continue;
+        return "先走到" + prev.name + "。";
       }
       return "";
     }
     function jing() { return state.pov === "jing"; }
     function goFront(doRender) {
       clearTimers();
+      ui.review = false;
       if (!state.pov) ui.screen = "intro";
       else if (cfg.home === "hall" && !ui.inVolume) ui.screen = "hall";
       else if (cfg.home === "tavern") ui.screen = "tavern";
@@ -192,7 +207,7 @@
       ui.pending = false;
       ui.screen = "station";
       ui.step = (st.order || ORDER)[0];
-      if (id === "market") pluck();
+      if (id === "market" && !ui.review) pluck();
       render();
     }
     function stepExists(st, step) {
@@ -238,6 +253,11 @@
       ui.feedback = "";
       ui.good = false;
       ui.gain = 0;
+      if (ui.review) {
+        ui.holding = false;
+        render();
+        return;
+      }
       if (task.holdMs && !ui.heldIds[task.id]) {
         ui.holding = true;
         render();
@@ -254,9 +274,21 @@
       render();
     }
     function finishStation(id) {
+      const place = S.places.find((p) => p.stations.includes(id));
+      if (ui.review) {
+        const nxt = place.stations[place.stations.indexOf(id) + 1];
+        if (nxt) {
+          openStation(nxt, ui.back);
+          return;
+        }
+        ui.review = false;
+        ui.screen = ui.back === "tavern" ? "tavern" : "map";
+        ui.note = "";
+        render();
+        return;
+      }
       if (!state.done.includes(id)) state.done.push(id);
       save();
-      const place = S.places.find((p) => p.stations.includes(id));
       const next = place.stations.find((sid) => !state.done.includes(sid));
       if (next) {
         openStation(next, ui.back);
@@ -336,9 +368,9 @@
     function enterPlace(place) {
       const reason = lockReason(place);
       if (reason) { ui.note = reason; render(); return; }
-      if (placeComplete(place)) { ui.note = place.name + "已經走過。譯文在結算裡。"; render(); return; }
-      const next = place.stations.find((id) => !state.done.includes(id));
-      if (next) openStation(next, "map");
+      ui.review = placeComplete(place);
+      const next = ui.review ? place.stations[0] : place.stations.find((id) => !state.done.includes(id));
+      if (next) openStation(next, cfg.home === "tavern" ? "tavern" : "map");
     }
     function resumeFinale() {
       if (!(placeComplete(placeById("yuci")) && placeComplete(placeById("handan")))) return;
@@ -461,7 +493,7 @@
       );
     }
     function homeBlossom() {
-      return '<a class="home-blossom" href="../index.html" aria-label="回到桃花源"><img src="' + IMG + 'home-blossom.png" alt=""></a>';
+      return '<a class="home-blossom" href="../index.html" aria-label="回到桃花源"><img src="../shiji-clay/images/home-blossom.png" alt=""></a>';
     }
     function siblings() {
       const items = [
@@ -496,7 +528,10 @@
       const dong = state.done.includes("yewang");
       const from = placeById("puyang");
       const to = placeById("yewang");
-      return '<div class="map-wrap"><img class="map-photo" src="' + IMG + 'clay-land.jpg" alt="黏土地形，北在上。西邊紅土是秦，中間一列山是太行，底下橫著的是河。">' +
+      const mapAlt = cfg.map
+        ? "墨線地形，北在上。西邊暗色是秦，中間一列山是太行，底下橫著的是河。"
+        : "黏土地形，北在上。西邊紅土是秦，中間一列山是太行，底下橫著的是河。";
+      return '<div class="map-wrap"><img class="map-photo" src="' + IMG + MAP + '" alt="' + mapAlt + '">' +
         '<span class="region" style="left:18%;top:16%">秦</span>' +
         '<span class="region" style="left:62%;top:20%">太行</span>' +
         '<span class="region" style="left:22%;top:93%">河</span>' +
@@ -521,14 +556,17 @@
       const lis = places.map((p) => {
         const reason = lockReason(p);
         const done = placeComplete(p);
-        const label = done ? "已走過" : (reason || "可進入");
+        const label = done ? "再看" : (reason || "可進入");
         return '<li><button type="button" data-place="' + p.id + '"' + (reason ? " disabled" : "") + ">" +
           esc(p.name) + "・" + esc(p.stateName) + "<small>" + esc(p.today) + "　" + esc(p.note) + '</small><span class="status">' + esc(label) + "</span></button></li>";
       }).join("");
       let extra = "";
       if (allRequired() && !state.bonusPlayed) extra = '<button class="btn primary" type="button" data-act="bonus">限時字詞</button>';
       else if (state.bonusPlayed) extra = '<button class="btn" type="button" data-act="end">看譯卷</button>';
-      return '<aside class="panel"><h2>六處</h2><p class="hint">西邊紅土是秦，中間的山是太行，底下是河。榆次在山的西邊，所以金珠先往西，再折回邯鄲，再北上薊。</p>' +
+      const geo = cfg.map
+        ? "西邊暗色是秦，中間的山是太行，底下是河。榆次在山的西邊，所以金珠先往西，再折回邯鄲，再北上薊。"
+        : "西邊紅土是秦，中間的山是太行，底下是河。榆次在山的西邊，所以金珠先往西，再折回邯鄲，再北上薊。";
+      return '<aside class="panel"><h2>六處</h2><p class="hint">' + geo + "</p>" +
         (ui.note ? '<p class="feedback">' + esc(ui.note) + "</p>" : "") +
         '<ol class="place-list">' + lis + "</ol>" + extra +
         '<div class="row"><button class="btn ghost" type="button" data-act="reset">重走</button></div></aside>';
@@ -584,7 +622,8 @@
         esc(cfg.blurb) + '</p></section><div class="shelf" style="margin-top:.8rem">' + cards + "</div>" + siblings();
     }
     function introScreen() {
-      return '<section class="layout split"><figure class="stage"><img src="' + IMG + 'yuci-shop.jpg" alt="黏土定格：少年與鑄劍的老人在兵器鋪"></figure>' +
+      const shopAlt = cfg.map ? "墨線：少年在兵器鋪裡低頭" : "黏土定格：少年與鑄劍的老人在兵器鋪";
+      return '<section class="layout split"><figure class="stage"><img src="' + IMG + 'yuci-shop.jpg" alt="' + shopAlt + '"></figure>' +
         '<section class="plaque"><p class="kicker">' + esc(cfg.kicker) + '</p><h1>' + esc(cfg.title) + '</h1><p class="lede">' +
         esc(cfg.intro) + '</p><p class="hint">材料只到田光說「知其非庸人也」。易水還不在這一版。</p><div class="row"><button class="btn primary" type="button" data-act="start">開始</button></div></section></section>';
     }
@@ -605,6 +644,12 @@
         return '<p class="canon">' + esc(task.holdText || "已而。") + '</p><p class="hint">這一拍先不要跳。原文用「已而」把樂和泣接在一起。</p>';
       }
       const who = task.voice === "speech" ? task.speaker + "說" : "史記";
+      if (ui.review) {
+        const saved = state.texts[task.id];
+        return '<p class="who">' + esc(who) + '</p><p class="canon"><span class="seal">史記</span>' + esc(task.line) +
+          '</p><p class="hint">你當時的白話</p><p>' + esc(saved || "這一句當時沒留下。") +
+          '</p><div class="row"><button class="btn primary" type="button" data-act="next">繼續</button></div>';
+      }
       let body = '<p class="who">' + esc(who) + '</p><p class="canon"><span class="seal">史記</span>' + esc(task.line) + "</p><p>" + esc(task.prompt) + "</p>";
       body += '<label class="hint" for="answer">你的白話</label><textarea id="answer">' + esc(ui.draft) + "</textarea>";
       if (ui.feedback) body += '<p class="feedback' + (ui.good ? " good" : "") + '" tabindex="-1">' + esc(ui.feedback) + (ui.gain ? ' <span class="gain">＋' + ui.gain + " 金餅</span>" : "") + "</p>";
@@ -636,6 +681,12 @@
     }
     function choiceScreen(st) {
       const c = st.choice;
+      if (ui.review) {
+        const real = c.options.find((opt) => !opt.fake) || c.options[0];
+        const img = real.image ? '<figure class="stage"><img src="' + IMG + real.image + '" alt=""><figcaption>' + esc(real.result) + "</figcaption></figure>" : "";
+        return img + '<section class="panel"><p class="stamp real">原文的做法</p><p>' + esc(real.result) +
+          '</p><div class="row"><button class="btn primary" type="button" data-act="next">繼續</button></div></section>';
+      }
       if (ui.choiceResult) {
         const opt = ui.choiceResult;
         const img = opt.image ? '<figure class="stage"><img src="' + IMG + opt.image + '" alt=""><figcaption>' + esc(opt.result) + "</figcaption></figure>" : "";
@@ -652,6 +703,12 @@
     }
     function clozeScreen(st) {
       const c = st.cloze;
+      if (ui.review) {
+        const saved = state.texts[c.id];
+        return '<section class="panel"><p class="who">蓋聶說</p><p class="canon"><span class="seal">史記</span>' + esc(c.refQuote) +
+          '</p><p class="hint">你當時的白話</p><p>' + esc(saved || "這一句當時沒留下。") +
+          '</p><div class="row"><button class="btn primary" type="button" data-act="next">繼續</button></div></section>';
+      }
       let body = '<p class="who">蓋聶說</p><p>' + esc(c.prompt) + "</p>";
       body += '<label class="hint" for="quote">原文那一句</label><input id="quote" type="text" value="' + esc(ui.draft2) + '">';
       body += '<label class="hint" for="answer">白話</label><textarea id="answer">' + esc(ui.draft) + "</textarea>";
@@ -666,6 +723,9 @@
       return '<section class="panel">' + body + "</section>";
     }
     function muteScreen() {
+      if (ui.review) {
+        return '<figure class="stage"><img src="' + IMG + 'market-weep.jpg" alt=""><figcaption>旁若無人</figcaption></figure><section class="panel"><p>嘴在動，沒有聲音。</p><div class="row"><button class="btn primary" type="button" data-act="next">繼續</button></div></section>';
+      }
       const said = ui.crowd ? "<p>嘴在動，沒有聲音。屠狗者和高漸離還在。</p>" : "<p>街上還有人。</p>";
       const btn = ui.crowd
         ? '<button class="btn primary" type="button" data-act="next">繼續</button>'
@@ -673,6 +733,11 @@
       return '<figure class="stage"><img src="' + IMG + 'market-weep.jpg" alt=""><figcaption>旁若無人</figcaption></figure><section class="panel">' + said + '<div class="row">' + btn + "</div></section>";
     }
     function wallScreen(st) {
+      if (ui.review) {
+        const saved = state.walls[st.id];
+        return '<section class="panel"><p class="tiny">到此一言</p><p>' + esc(saved || "這面牆當時沒有刻字。") +
+          '</p><div class="row"><button class="btn primary" type="button" data-act="next">繼續</button></div></section>';
+      }
       const prompt = jing() ? st.wall.jing : st.wall.follow;
       const seeds = st.wall.seeds.map((s) => '<p class="carved old">' + esc(s) + "</p>").join("");
       return '<section class="panel"><p class="tiny">到此一言・前人題壁，不是《史記》</p><div class="wall-face">' + seeds +
@@ -808,6 +873,7 @@
       }
       if (act === "leave") {
         clearTimers();
+        ui.review = false;
         ui.screen = ui.back === "tavern" ? "tavern" : "map";
         render();
         return;

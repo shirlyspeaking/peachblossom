@@ -297,7 +297,7 @@
   };
 
   const places = [
-    { id: "linzi", name: "臨淄", stateName: "齊・祖籍", today: "山東淄博臨淄", x: 88, y: 38, stations: ["linzi"], note: "祖先從這裡遷走。他沒有回來。" },
+    { id: "linzi", name: "臨淄", stateName: "齊・祖籍", today: "山東淄博臨淄", x: 84, y: 30, stations: ["linzi"], note: "祖先從這裡遷走。他沒有回來。" },
     { id: "puyang", name: "濮陽", stateName: "衛", today: "河南濮陽", x: 82, y: 58, stations: ["wei", "court"], note: "衛人叫他慶卿。遊說衛元君的地方。" },
     { id: "yewang", name: "野王", stateName: "支屬所遷", today: "河南沁陽", x: 36, y: 60, stations: ["yewang"], note: "秦置東郡後，衛元君的支屬遷到這裡。" },
     { id: "yuci", name: "榆次", stateName: "趙", today: "山西晉中榆次", x: 30, y: 46, stations: ["yuci"], note: "在山的西邊，也在邯鄲西邊。與蓋聶論劍。" },
