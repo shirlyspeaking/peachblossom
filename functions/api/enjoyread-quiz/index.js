@@ -113,13 +113,23 @@ export async function onRequestPost({ request, env }) {
   }
 
   if (!env.DEEPSEEK_API_KEY) {
-    return json(
+    // Pages 未設金鑰時，轉打已部署的 Worker（同樣題型：主題／接句／詞語）
+    const upstream = await fetch(
+      "https://peachblossom-enjoyread-quiz.shirlyspeaking.workers.dev/",
       {
-        error:
-          "Pages 未設定 DEEPSEEK_API_KEY。請到 Cloudflare Pages → peachblossom → Settings → Environment variables 新增此變數（與 Worker 相同的金鑰）。",
-      },
-      503
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, summary, regenerate, generationId }),
+      }
     );
+    const text = await upstream.text();
+    return new Response(text, {
+      status: upstream.status,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    });
   }
 
   const content = [title ? `標題：${title}` : "", summary ? `摘要與要點：\n${summary}` : ""]

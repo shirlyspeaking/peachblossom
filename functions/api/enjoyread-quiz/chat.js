@@ -58,21 +58,30 @@ async function chatDeepSeekConversation(env, systemPrompt, messages) {
 }
 
 export async function onRequestPost({ request, env }) {
-  if (!env.DEEPSEEK_API_KEY) {
-    return json(
-      {
-        error:
-          "Pages 未設定 DEEPSEEK_API_KEY。請到 Cloudflare Pages → peachblossom → Settings → Environment variables 新增此變數。",
-      },
-      503
-    );
-  }
-
   let body;
   try {
     body = await request.json();
   } catch (_) {
     return json({ error: "Invalid JSON" }, 400);
+  }
+
+  if (!env.DEEPSEEK_API_KEY) {
+    const upstream = await fetch(
+      "https://peachblossom-enjoyread-quiz.shirlyspeaking.workers.dev/chat",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }
+    );
+    const text = await upstream.text();
+    return new Response(text, {
+      status: upstream.status,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    });
   }
 
   const articleTitle = typeof body.articleTitle === "string" ? body.articleTitle.trim() : "";
