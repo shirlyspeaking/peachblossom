@@ -498,6 +498,46 @@ button.wcard { cursor: pointer; text-align: left; }
 .bonus .years { font-family: var(--brush); font-size: 2.4rem; color: var(--lamp); }
 .note-line { font-size: 0.85rem; color: #7a6a4f; }
 
+/* 朗讀 */
+.speak {
+  border: 1px solid var(--line); background: var(--ink-3); border-radius: 50%; width: 1.9em; height: 1.9em;
+  font-size: 0.62em; vertical-align: middle; margin-left: 0.35em; padding: 0; line-height: 1;
+}
+.speak:hover { border-color: var(--lamp); background: var(--ink-2); }
+.kw-table .speak { font-size: 0.8rem; width: 1.7rem; height: 1.7rem; }
+
+/* 主角視角 */
+.stage.pov .portrait { opacity: 0; }
+.stage.pov .bg { filter: saturate(1.25) contrast(1.08); transform: scale(1.12); }
+.pov-vignette { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse at 60% 45%, transparent 35%, rgba(0, 0, 0, 0.78) 100%); animation: povin 0.8s ease-out; }
+.pov-banner {
+  position: absolute; z-index: 5; left: 50%; bottom: 5%; transform: translateX(-50%); white-space: nowrap;
+  font-family: var(--brush); font-size: clamp(1.1rem, 2.4vw, 1.7rem); color: #fff3df; letter-spacing: 0.12em;
+  background: rgba(178, 58, 43, 0.88); border: 2px solid var(--gold); border-radius: 4px; padding: 0.15rem 0.9rem;
+  animation: povin 0.8s ease-out;
+}
+@keyframes povin { from { opacity: 0; } }
+.line.pov-line { border-left-color: var(--cinnabar-hi); background: linear-gradient(90deg, rgba(178, 58, 43, 0.25), var(--ink-2)); font-family: var(--serif); font-style: italic; }
+.line.pov-line .who { color: var(--cinnabar-hi); font-style: normal; }
+
+/* 錯題本 */
+.mistake-book { border: 1px dashed var(--cinnabar-hi); border-radius: var(--radius); padding: 0.6rem 0.8rem; margin-bottom: 0.6rem; }
+.mistake-book h4 { margin: 0 0 0.4rem; font-family: var(--serif); color: var(--cinnabar-hi); }
+.mistake-book h4 small { color: var(--muted); font-family: var(--sans); font-weight: 400; font-size: 0.8rem; margin-left: 0.4rem; }
+.miss-n { color: var(--cinnabar-hi); font-weight: 700; }
+.miss-tag { color: var(--cinnabar-hi); font-weight: 700; }
+
+/* 老師統計 */
+.stats-wrap { overflow-x: auto; margin: 0.6rem 0; }
+.kw-table.stats td:first-child { color: var(--paper); }
+.kw-table.stats td { white-space: nowrap; }
+.bar { display: inline-block; width: 70px; height: 8px; border-radius: 4px; background: var(--ink-3); vertical-align: middle; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--teal-hi); }
+.stats-station { border-top: 1px solid var(--line); padding: 0.45rem 0; }
+.stats-station summary { cursor: pointer; font-family: var(--serif); }
+.stats-station ul { margin: 0.4rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.25rem; }
+.stats-station li.is-hidden { opacity: 0.5; }
+
 @media print {
   body { background: #fff; color: #000; }
   .topbar, .home-blossom, .modal header, .no-print { display: none !important; }

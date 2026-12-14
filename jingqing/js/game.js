@@ -83,6 +83,7 @@
       spent: 0,
       bonusBest: null,
       notes: {},
+      mistakes: {},
       pos: { x: START_POS.x, y: START_POS.y },
       seenAge: D.stations[0].age,
       msg: null
@@ -109,6 +110,67 @@
   var S = load();
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 隱私模式 */ }
+    scheduleSync();
+  }
+
+  /* 登入時把進度摘要交給老師後台；內容沒變就不送 */
+  var syncTimer = 0, lastSync = "";
+  function scheduleSync() {
+    if (!W.session.user) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () {
+      var summary = {
+        coins: coins(),
+        passed: D.order.filter(passed),
+        bonusBest: S.bonusBest,
+        mistakes: Object.keys(S.mistakes).length
+      };
+      var key = JSON.stringify(summary);
+      if (key === lastSync) return;
+      W.syncProgress(summary).then(function (r) { if (r.ok) lastSync = key; });
+    }, 2500);
+  }
+
+  /* ---------- 錯題本 ---------- */
+
+  function addMistake(cid) {
+    if (!D.CARDS[cid]) return;
+    S.mistakes[cid] = (S.mistakes[cid] || 0) + 1;
+  }
+  function clearMistake(cid) {
+    if (!S.mistakes[cid]) return;
+    S.mistakes[cid] -= 1;
+    if (S.mistakes[cid] <= 0) delete S.mistakes[cid];
+  }
+  function mistakeIds() {
+    return Object.keys(S.mistakes).sort(function (a, b) { return S.mistakes[b] - S.mistakes[a]; });
+  }
+
+  /* ---------- 朗讀 ---------- */
+
+  var voice = null;
+  function pickVoice() {
+    if (!("speechSynthesis" in window)) return null;
+    var vs = speechSynthesis.getVoices();
+    return vs.filter(function (v) { return /^zh[-_](CN|TW|HK)?/i.test(v.lang) && !/HK|yue|Canton/i.test(v.lang + v.name); })
+      .sort(function (a, b) { return (/CN/i.test(b.lang) ? 1 : 0) - (/CN/i.test(a.lang) ? 1 : 0); })[0] || null;
+  }
+  if ("speechSynthesis" in window) {
+    voice = pickVoice();
+    speechSynthesis.addEventListener && speechSynthesis.addEventListener("voiceschanged", function () { voice = pickVoice(); });
+  }
+  /** 破音字用同音字代讀（例：說→稅），避免語音念成 shuō */
+  function speak(text) {
+    if (!("speechSynthesis" in window)) { alert("這個瀏覽器不支援朗讀。"); return; }
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = voice ? voice.lang : "zh-CN";
+    if (voice) u.voice = voice;
+    u.rate = 0.75;
+    speechSynthesis.speak(u);
+  }
+  function speakBtn(text, label) {
+    return '<button class="speak" data-speak="' + esc(text) + '" title="朗讀" aria-label="朗讀' + esc(label || "") + '">🔊</button>';
   }
 
   /* ---------- 小工具 ---------- */
@@ -277,7 +339,8 @@
       '<section class="panel helper-panel"><img class="helper-face" src="' + HELPER_IMG + '" alt="小司馬">' +
       "<div><h3>" + esc(guide[0]) + '說</h3><p class="helper-say">' + esc(guide[1]) + "</p></div></section>" +
       '<section class="panel"><h3>地點</h3><ul class="place-list">' + list + "</ul></section>" +
-      '<section class="panel"><h3>字卡冊</h3>' + held + "</section>" +
+      '<section class="panel"><h3>字卡冊</h3>' + held +
+      (mistakeIds().length ? '<p class="empty" style="margin:.5rem 0 0">錯題本有 ' + mistakeIds().length + ' 個字詞，打開「譯簿」複習；限時搶答會優先出。</p>' : "") + "</section>" +
       "</aside></main>";
 
     var map = document.getElementById("map");
@@ -548,6 +611,8 @@
       if (S.wine >= WINE_LOCK) stageCls += " sway-hard";
       else if (S.wine >= 2) stageCls += " sway";
     }
+    var pov = isPov(st, s);
+    if (pov) stageCls += " pov";
     if (sc.fx) stageCls += " fx-" + sc.fx;
     sc.fx = null;
     var stage =
@@ -559,6 +624,7 @@
       '<div class="nameplate"><b>荊軻</b><span>' + esc(st.ageLabel) + "</span></div>" +
       '<div class="placeplate">' + esc(st.name) + "</div>" +
       (s === "done" && !sc.review ? '<div class="stamp">譯通</div>' : "") +
+      (pov ? '<div class="pov-banner">第一人稱・此刻，你就是荊軻</div><div class="pov-vignette"></div>' : "") +
       '<button class="jinnang" data-act="jinnang" title="打開錦囊問小司馬"><img src="' + HELPER_IMG + '" alt=""><span>錦囊</span></button>' +
       '<div class="dim" id="dim"></div></div>';
 
@@ -569,6 +635,7 @@
     else if (s === "translate") panel = translatePanel(st);
     else if (s === "fill") panel = fillPanel(st);
     else panel = donePanel(st);
+    if (pov) panel = '<div class="line pov-line"><span class="who">荊軻（你）</span>' + esc(st.pov.text) + "</div>" + panel;
 
     app.innerHTML =
       topbarHtml() +
@@ -578,6 +645,17 @@
       '<div class="row"><button class="btn btn-text" data-act="map">← 回地圖</button></div></div></main>';
     if (s === "game") mountGame(st);
     if (s === "done") loadNotes(st);
+  }
+
+  /** 三個關鍵時刻切到主角視角：對視蓋聶、博局被罵、擊筑和歌 */
+  function isPov(st, s) {
+    if (!st.pov || st.pov.step !== s || sc.review) return false;
+    if (s === "game") return !sc.g.done;
+    if (s === "choice") {
+      var real = st.choice.options.filter(function (o) { return o.real; })[0];
+      return !(sc.g.picked && sc.g.picked[real.t]);
+    }
+    return true;
   }
 
   function introPanel(st) {
@@ -643,7 +721,7 @@
         '<div class="row"><button class="btn btn-seal" data-act="map">去茶棚</button></div>';
     }
     var html = lineHtml(st.speaker === "燕人" || st.speaker === "書販" || st.speaker === "衛元君" ? NARR : st.speaker, st.original);
-    html += '<div class="task"><h4>用你自己的話譯出這一句（可得 ' + st.coins + ' 枚金餅，一次就對再加 1）</h4><div class="original">' + originalHtml(st) + "</div>" +
+    html += '<div class="task"><h4>用你自己的話譯出這一句（可得 ' + st.coins + ' 枚金餅，一次就對再加 1）</h4><div class="original">' + originalHtml(st) + speakBtn(st.reading || st.original, "原文") + "</div>" +
       '<p class="empty" style="margin:0">發光的字可以點：有字卡就直接看；沒有就打開錦囊問小司馬（這一站前 ' + FREE_ASKS + " 次免費，之後一次 1 枚金餅；已問 " + sc.asks + " 次）。</p>";
     if (sc.gloss) html += '<div class="gloss">' + sc.gloss + "</div>";
     html += answerBoxHtml(sc.g.draft != null ? sc.g.draft : p.passed ? p.text : "", "例如：他……") +
@@ -688,7 +766,7 @@
     return '<table class="kw-table"><thead><tr><th>詞</th><th>讀音</th><th>本句意思</th><th>易錯點</th></tr></thead><tbody>' +
       ids.map(function (c) {
         var k = D.CARDS[c];
-        return "<tr><td>" + esc(k.w) + "</td><td>" + esc(k.py) + "</td><td>" + esc(k.mean) + "</td><td>" + esc(k.note) + "</td></tr>";
+        return "<tr><td>" + esc(k.w) + speakBtn(k.say || k.w.replace(/（.*）/, ""), k.w) + "</td><td>" + esc(k.py) + "</td><td>" + esc(k.mean) + "</td><td>" + esc(k.note) + "</td></tr>";
       }).join("") + "</tbody></table>";
   }
 
@@ -1072,19 +1150,24 @@
     var k = D.CARDS[cid];
     sc.g.draft = (document.getElementById("answer") || {}).value;
     if (hasCard(cid)) {
+      if (!passed(sc.id)) addMistake(cid);
+      save();
       sc.gloss = "<b>" + esc(k.w) + "</b>（" + esc(k.py) + "）：" + esc(k.mean) + "。" + esc(k.note) + "。";
     } else if (sc.asks < FREE_ASKS) {
+      addMistake(cid);
       sc.asks += 1;
       giveCards([cid]);
       save();
       sc.gloss = "小司馬：「" + esc(k.w) + "」在這句是「" + esc(k.mean) + "」。只說這一個字，整句你自己來。";
     } else if (coins() > 0) {
+      addMistake(cid);
       sc.asks += 1;
       S.spent += 1;
       giveCards([cid]);
       save();
       sc.gloss = "小司馬（收下 1 枚金餅）：「" + esc(k.w) + "」在這句是「" + esc(k.mean) + "」。";
     } else if (sc.guessCredit) {
+      addMistake(cid);
       sc.guessCredit = false;
       sc.asks += 1;
       giveCards([cid]);
@@ -1142,7 +1225,14 @@
     D.stations.forEach(function (st) {
       st.cards.forEach(function (c) { pool.push({ c: c, st: st }); });
     });
-    var qs = shuffle(pool).slice(0, BONUS_QUESTIONS).map(function (q) {
+    var miss = mistakeIds();
+    var first = [];
+    miss.forEach(function (c) {
+      var hit = pool.filter(function (q) { return q.c === c; })[0];
+      if (hit && first.length < Math.ceil(BONUS_QUESTIONS / 2)) first.push(hit);
+    });
+    var rest = shuffle(pool.filter(function (q) { return first.indexOf(q) === -1; }));
+    var qs = shuffle(first.concat(rest.slice(0, BONUS_QUESTIONS - first.length))).map(function (q) {
       var others = shuffle(Object.keys(D.CARDS).filter(function (k) { return D.CARDS[k].mean !== D.CARDS[q.c].mean; })).slice(0, 3);
       return { c: q.c, st: q.st, options: shuffle([q.c].concat(others)) };
     });
@@ -1157,8 +1247,8 @@
         '<div class="modal" role="dialog" aria-modal="true" aria-label="限時搶答"><article class="bonus">' +
         "<header><h2>限時搶答・第 " + (b.i + 1) + " / " + qs.length + ' 題</h2><button class="btn btn-text" data-close>離開</button></header>' +
         '<div class="bonus-timer"><i id="bonus-bar" style="width:' + (b.left / BONUS_SECONDS) * 100 + '%"></i></div>' +
-        '<p class="empty">' + esc(q.st.name) + "・" + esc(q.st.ageLabel) + "</p>" +
-        '<p class="original">' + sentence + "</p>" +
+        '<p class="empty">' + esc(q.st.name) + "・" + esc(q.st.ageLabel) + (S.mistakes[q.c] ? '・<span class="miss-tag">錯題本</span>' : "") + "</p>" +
+        '<p class="original">' + sentence + speakBtn(q.st.reading || q.st.original) + "</p>" +
         "<h4>「" + esc(k.w) + "」在這句是什麼意思？</h4>" +
         '<div class="choices">' + q.options.map(function (o) {
           var cls = "choice";
@@ -1198,7 +1288,9 @@
     function answer(o) {
       clearInterval(b.timer);
       b.answered = o;
-      if (o === qs[b.i].c) b.right += 1;
+      if (o === qs[b.i].c) { b.right += 1; clearMistake(o); }
+      else addMistake(qs[b.i].c);
+      save();
       frame();
     }
     function finish() {
@@ -1236,8 +1328,19 @@
     }).join("");
     modalRoot.innerHTML =
       '<div class="modal" role="dialog" aria-modal="true" aria-label="譯簿"><article><header><h2>譯簿</h2><button class="btn btn-text" data-close>關閉</button></header>' +
-      '<p class="empty">官方對照和關鍵詞卡要等你自己譯通才打開。金餅：' + coins() + " 枚。</p>" + items + "</article></div>";
+      '<p class="empty">官方對照和關鍵詞卡要等你自己譯通才打開。金餅：' + coins() + " 枚。</p>" + mistakesHtml() + items + "</article></div>";
     bindClose();
+  }
+
+  function mistakesHtml() {
+    var ids = mistakeIds();
+    return '<section class="mistake-book"><h4>錯題本 <small>問過錦囊、搶答答錯、看過對照的字詞；限時搶答會優先出，答對一次就減一</small></h4>' +
+      (ids.length
+        ? '<table class="kw-table"><tbody>' + ids.map(function (c) {
+          var k = D.CARDS[c];
+          return "<tr><td>" + esc(k.w) + speakBtn(k.say || k.w.replace(/（.*）/, ""), k.w) + "</td><td>" + esc(k.py) + "</td><td>" + esc(k.mean) + "</td><td>" + esc(k.note) + '</td><td class="miss-n">×' + S.mistakes[c] + "</td></tr>";
+        }).join("") + "</tbody></table>"
+        : '<p class="empty">目前沒有錯題。</p>') + "</section>";
   }
 
   function openScroll() {
@@ -1395,6 +1498,7 @@
         pp.passed = true;
         pp.peeked = true;
         pp.text = pst.reference;
+        pst.cards.forEach(addMistake);
         save();
         return advance();
       }
@@ -1423,6 +1527,13 @@
     if (e.target && e.target.id === "note-input" && e.key === "Enter" && !e.isComposing) saveNote();
   });
 
+  document.addEventListener("click", function (e) {
+    var sp = e.target.closest("[data-speak]");
+    if (!sp) return;
+    e.stopPropagation();
+    speak(sp.getAttribute("data-speak"));
+  }, true);
+
   modalRoot.addEventListener("click", function (e) {
     var t = e.target.closest("[data-act]");
     if (t && t.getAttribute("data-act") === "login") W.openLogin(modalRoot, rerender);
@@ -1430,6 +1541,8 @@
 
   W.onSession(function () {
     if (sc) sc.notes = null;
+    lastSync = "";
+    scheduleSync();
     if (!modalRoot.firstChild || view === "cover") rerender();
   });
   W.refreshSession();
