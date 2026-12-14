@@ -66,7 +66,7 @@
     if (state.pov) goFront(false);
 
     function fresh() {
-      return { pov: null, done: [], texts: {}, walls: {}, misses: {}, coins: 0, bonusPlayed: false, bonusCoins: 0 };
+      return { pov: null, done: [], texts: {}, quotes: {}, picks: {}, walls: {}, misses: {}, coins: 0, bonusPlayed: false, bonusCoins: 0 };
     }
     function load() {
       try {
@@ -75,6 +75,8 @@
         const s = JSON.parse(raw);
         s.done = Array.isArray(s.done) ? s.done : [];
         s.texts = s.texts || {};
+        s.quotes = s.quotes || {};
+        s.picks = s.picks || {};
         s.walls = s.walls || {};
         s.misses = s.misses || {};
         s.coins = Number(s.coins) || 0;
@@ -240,7 +242,71 @@
       ui.pending = false;
       ui.screen = "station";
       ui.step = (st.order || ORDER)[0];
+      if (!ui.review && stationHasSaved(st)) {
+        const gap = firstGap(st);
+        if (gap) {
+          ui.step = gap.step;
+          ui.sub = gap.sub;
+        }
+      }
       if (id === "market" && !ui.review) pluck();
+      if (ui.step === "tasks") beginTask(ui.sub);
+      else showStep(ui.step);
+    }
+    function stationHasSaved(st) {
+      if (st.tasks && st.tasks.some((t) => state.texts[t.id])) return true;
+      if (st.cloze && state.texts[st.cloze.id]) return true;
+      if (state.walls[st.id]) return true;
+      return state.picks[st.id] != null;
+    }
+    function rememberedPick(st) {
+      if (!st.choice) return null;
+      if (state.picks[st.id] != null) return state.picks[st.id];
+      const passed = !!(st.cloze && state.texts[st.cloze.id]) || !!state.walls[st.id] || state.done.includes(st.id);
+      if (!passed) return null;
+      const i = st.choice.options.findIndex((opt) => !opt.fake);
+      return i >= 0 ? i : null;
+    }
+    function firstGap(st) {
+      const order = (st.order || ORDER).filter((step) => stepExists(st, step));
+      for (const step of order) {
+        if (step === "frames") continue;
+        if (step === "tasks") {
+          const i = st.tasks.findIndex((t) => !state.texts[t.id]);
+          if (i >= 0) return { step, sub: i };
+        } else if (step === "choice") {
+          if (rememberedPick(st) == null) return { step, sub: 0 };
+        } else if (step === "cloze") {
+          if (!state.texts[st.cloze.id]) return { step, sub: 0 };
+        } else if (step === "wall") {
+          if (!state.walls[st.id]) return { step, sub: 0 };
+        }
+      }
+      return null;
+    }
+    function showStep(step) {
+      const st = station();
+      ui.step = step;
+      ui.feedback = "";
+      ui.good = false;
+      ui.showRef = false;
+      ui.tries = 0;
+      ui.gain = 0;
+      ui.pending = false;
+      ui.choiceResult = null;
+      ui.draft = "";
+      ui.draft2 = "";
+      if (step === "choice") {
+        const i = rememberedPick(st);
+        if (i != null) ui.choiceResult = st.choice.options[i];
+      } else if (step === "cloze" && st.cloze && state.texts[st.cloze.id]) {
+        ui.draft = state.texts[st.cloze.id];
+        ui.draft2 = state.quotes[st.cloze.id] || st.cloze.refQuote || "";
+        ui.pending = true;
+        ui.good = true;
+      } else if (step === "wall") {
+        ui.wallDraft = state.walls[st.id] || "";
+      }
       render();
     }
     function stepExists(st, step) {
@@ -262,19 +328,52 @@
       const i = order.indexOf(ui.step);
       for (let j = i + 1; j < order.length; j++) {
         if (stepExists(st, order[j])) {
-          ui.step = order[j];
-          ui.feedback = "";
-          ui.good = false;
-          ui.showRef = false;
-          ui.tries = 0;
-          ui.choiceResult = null;
-          ui.gain = 0;
+          ui.sub = 0;
           if (order[j] === "tasks") beginTask(0);
-          else render();
+          else showStep(order[j]);
           return;
         }
       }
       finishStation(st.id);
+    }
+    function goBack() {
+      const st = station();
+      if (!st) return;
+      if (ui.step === "frames" && ui.frame > 0) {
+        ui.frame -= 1;
+        render();
+        return;
+      }
+      if (ui.step === "tasks" && ui.sub > 0) {
+        beginTask(ui.sub - 1);
+        return;
+      }
+      const order = (st.order || ORDER).filter((step) => stepExists(st, step));
+      const i = order.indexOf(ui.step);
+      if (i <= 0) return;
+      const prev = order[i - 1];
+      if (prev === "frames") {
+        ui.step = "frames";
+        ui.frame = (st.frames && st.frames.length ? st.frames.length : 1) - 1;
+        render();
+        return;
+      }
+      if (prev === "tasks") {
+        beginTask(st.tasks.length - 1);
+        return;
+      }
+      showStep(prev);
+    }
+    function canGoBack() {
+      const st = station();
+      if (!st) return false;
+      if (ui.step === "frames" && ui.frame > 0) return true;
+      if (ui.step === "tasks" && ui.sub > 0) return true;
+      const order = (st.order || ORDER).filter((step) => stepExists(st, step));
+      return order.indexOf(ui.step) > 0;
+    }
+    function backBtn() {
+      return canGoBack() ? '<button class="btn ghost" type="button" data-act="back">上一頁</button>' : "";
     }
     function beginTask(index) {
       const task = station().tasks[index];
@@ -286,7 +385,17 @@
       ui.feedback = "";
       ui.good = false;
       ui.gain = 0;
+      ui.pending = false;
       if (ui.review) {
+        ui.holding = false;
+        render();
+        return;
+      }
+      const saved = state.texts[task.id];
+      if (saved) {
+        ui.draft = saved;
+        ui.pending = true;
+        ui.good = true;
         ui.holding = false;
         render();
         return;
@@ -360,18 +469,23 @@
         render();
         return;
       }
+      const already = !!state.texts[task.id];
       state.texts[task.id] = ui.draft.trim();
       rememberMiss(task, true);
-      award(task.coin);
+      if (already) save();
+      else award(task.coin);
       ui.good = true;
       ui.feedback = "譯通了。";
       ui.pending = true;
       render();
     }
     function acceptRef(task, textId) {
+      const already = !!state.texts[textId];
       state.texts[textId] = (ui.draft || "").trim() || "（對照參考譯法）";
+      if (station().cloze && station().cloze.id === textId) state.quotes[textId] = state.quotes[textId] || station().cloze.refQuote;
       if (task.missKey) state.misses[task.missKey] = true;
-      award(task.coinAfterRef ?? 1);
+      if (already) save();
+      else award(task.coinAfterRef ?? 1);
       ui.showRef = false;
       goNext();
     }
@@ -397,8 +511,11 @@
         render();
         return;
       }
+      const already = !!state.texts[c.id];
       state.texts[c.id] = ui.draft.trim();
-      award(c.coin);
+      state.quotes[c.id] = ui.draft2.trim();
+      if (already) save();
+      else award(c.coin);
       ui.good = true;
       ui.feedback = "這一句找到了，也譯通了。";
       ui.pending = true;
@@ -707,6 +824,7 @@
           '</p><div class="row"><button class="btn primary" type="button" data-act="next">繼續</button></div>';
       }
       let body = '<p class="who">' + esc(who) + '</p><p class="canon"><span class="seal">史記</span>' + esc(task.line) + "</p><p>" + esc(task.prompt) + "</p>";
+      if (ui.pending && state.texts[task.id] && !ui.feedback) body += '<p class="hint">這是你留下的回答，不用重寫。</p>';
       body += '<label class="hint" for="answer">你的白話</label><textarea id="answer">' + esc(ui.draft) + "</textarea>";
       if (ui.feedback) body += '<p class="feedback' + (ui.good ? " good" : "") + '" tabindex="-1">' + esc(ui.feedback) + (ui.gain ? ' <span class="gain">＋' + ui.gain + " 金餅</span>" : "") + "</p>";
       if (ui.showRef) body += '<div class="ref"><p class="tiny">參考譯法</p><p>' + esc(task.ref) + "</p></div>";
@@ -734,40 +852,46 @@
       const replay = ui.review ? '<p class="stamp real">再看，不再記金餅</p>' : "";
       return visual + '<section class="panel">' + replay + '<p class="tiny">' + esc(place ? place.name : "") + "</p>" +
         (frame.map ? "<p>" + esc(cap) + "</p>" : "") +
-        '<div class="row"><button class="btn primary" type="button" data-act="frame">' + label + "</button>" +
+        '<div class="row"><button class="btn primary" type="button" data-act="frame">' + label + "</button>" + backBtn() +
         '<button class="btn ghost" type="button" data-act="leave">離開這一站</button></div></section>';
     }
     function choiceScreen(st) {
       const c = st.choice;
       if (ui.review) {
-        const real = c.options.find((opt) => !opt.fake) || c.options[0];
+        const picked = rememberedPick(st);
+        const real = (picked != null && c.options[picked]) || c.options.find((opt) => !opt.fake) || c.options[0];
         const img = real.image ? '<figure class="stage"><img src="' + IMG + real.image + '" alt=""><figcaption>' + esc(real.result) + "</figcaption></figure>" : "";
-        return img + '<section class="panel"><p class="stamp real">原文的做法</p><p>' + esc(real.result) +
-          '</p><div class="row"><button class="btn primary" type="button" data-act="next">繼續</button></div></section>';
+        return img + '<section class="panel"><p class="stamp real">原文的做法</p><p class="hint">你當時選了「' + esc(real.text) +
+          '」</p><p>' + esc(real.result) +
+          '</p><div class="row"><button class="btn primary" type="button" data-act="next">繼續</button>' + backBtn() + "</div></section>";
       }
       if (ui.choiceResult) {
         const opt = ui.choiceResult;
         const img = opt.image ? '<figure class="stage"><img src="' + IMG + opt.image + '" alt=""><figcaption>' + esc(opt.result) + "</figcaption></figure>" : "";
+        const remembered = !opt.fake && !ui.gain;
         return img + '<section class="panel"><p class="stamp' + (opt.fake ? "" : " real") + '">' + (opt.fake ? "非原文" : "原文的做法") +
-          '</p><p>' + esc(opt.result) + "</p>" + (ui.gain ? '<p class="gain">＋' + ui.gain + " 金餅</p>" : "") +
+          '</p>' + (remembered ? '<p class="hint">你當時選了「' + esc(opt.text) + '」，不用重選。</p>' : "") +
+          '<p>' + esc(opt.result) + "</p>" + (ui.gain ? '<p class="gain">＋' + ui.gain + " 金餅</p>" : "") +
           '<div class="row">' + (opt.fake
             ? '<button class="btn primary" type="button" data-act="rechoose">再選</button>'
-            : '<button class="btn primary" type="button" data-act="next">繼續</button>') + "</div></section>";
+            : '<button class="btn primary" type="button" data-act="next">繼續</button>') + backBtn() + "</div></section>";
       }
       const opts = c.options.map((opt, i) => '<button class="chip" type="button" data-choice="' + i + '">' + esc(opt.text) + "</button>").join("");
       return '<section class="panel"><p class="who">這時要回應</p><p class="canon"><span class="seal">史記</span>' + esc(c.lead) +
         "</p><p>" + esc(c.prompt) + '</p><div class="row" style="flex-direction:column;align-items:stretch">' + opts +
-        '</div><p class="tiny">沒有印的是這一夜可以試的做法。選完會標明哪一個才是原文。</p></section>';
+        '</div><p class="tiny">沒有印的是這一夜可以試的做法。選完會標明哪一個才是原文。</p><div class="row">' + backBtn() + "</div></section>";
     }
     function clozeScreen(st) {
       const c = st.cloze;
       if (ui.review) {
         const saved = state.texts[c.id];
-        return '<section class="panel"><p class="who">蓋聶說</p><p class="canon"><span class="seal">史記</span>' + esc(c.refQuote) +
+        const quote = state.quotes[c.id] || c.refQuote;
+        return '<section class="panel"><p class="who">蓋聶說</p><p class="canon"><span class="seal">史記</span>' + esc(quote) +
           '</p><p class="hint">你當時的白話</p><p>' + esc(saved || "這一句當時沒留下。") +
-          '</p><div class="row"><button class="btn primary" type="button" data-act="next">繼續</button></div></section>';
+          '</p><div class="row"><button class="btn primary" type="button" data-act="next">繼續</button>' + backBtn() + "</div></section>";
       }
       let body = '<p class="who">蓋聶說</p><p>' + esc(c.prompt) + "</p>";
+      if (ui.pending && state.texts[c.id] && !ui.feedback) body += '<p class="hint">這是你留下的回答，不用重寫。</p>';
       body += '<label class="hint" for="quote">原文那一句</label><input id="quote" type="text" value="' + esc(ui.draft2) + '">';
       body += '<label class="hint" for="answer">白話</label><textarea id="answer">' + esc(ui.draft) + "</textarea>";
       if (ui.feedback) body += '<p class="feedback' + (ui.good ? " good" : "") + '">' + esc(ui.feedback) + (ui.gain ? ' <span class="gain">＋' + ui.gain + " 金餅</span>" : "") + "</p>";
@@ -776,32 +900,36 @@
       if (ui.pending) body += '<button class="btn primary" type="button" data-act="next">繼續</button>';
       else body += '<button class="btn primary" type="button" data-act="cloze">送出</button>';
       if (ui.showRef) body += '<button class="btn" type="button" data-act="ref-cloze">對照後繼續</button>';
-      body += "</div>";
+      body += backBtn() + "</div>";
       body += helpBlock(c.refQuote, c.helps);
       return '<section class="panel">' + body + "</section>";
     }
     function muteScreen() {
       if (ui.review) {
-        return '<figure class="stage"><img src="' + IMG + 'market-weep.jpg" alt=""><figcaption>旁若無人</figcaption></figure><section class="panel"><p>嘴在動，沒有聲音。</p><div class="row"><button class="btn primary" type="button" data-act="next">繼續</button></div></section>';
+        return '<figure class="stage"><img src="' + IMG + 'market-weep.jpg" alt=""><figcaption>旁若無人</figcaption></figure><section class="panel"><p>嘴在動，沒有聲音。</p><div class="row"><button class="btn primary" type="button" data-act="next">繼續</button>' + backBtn() + "</div></section>";
       }
       const said = ui.crowd ? "<p>嘴在動，沒有聲音。屠狗者和高漸離還在。</p>" : "<p>街上還有人。</p>";
       const btn = ui.crowd
         ? '<button class="btn primary" type="button" data-act="next">繼續</button>'
         : '<button class="btn primary" type="button" data-act="crowd">點路人</button>';
-      return '<figure class="stage"><img src="' + IMG + 'market-weep.jpg" alt=""><figcaption>旁若無人</figcaption></figure><section class="panel">' + said + '<div class="row">' + btn + "</div></section>";
+      return '<figure class="stage"><img src="' + IMG + 'market-weep.jpg" alt=""><figcaption>旁若無人</figcaption></figure><section class="panel">' + said + '<div class="row">' + btn + backBtn() + "</div></section>";
     }
     function wallScreen(st) {
       if (ui.review) {
         const saved = state.walls[st.id];
         return '<section class="panel"><p class="tiny">到此一言</p><p>' + esc(saved || "這面牆當時沒有刻字。") +
-          '</p><div class="row"><button class="btn primary" type="button" data-act="next">繼續</button></div></section>';
+          '</p><div class="row"><button class="btn primary" type="button" data-act="next">繼續</button>' + backBtn() + "</div></section>";
       }
       const prompt = jing() ? st.wall.jing : st.wall.follow;
       const seeds = st.wall.seeds.map((s) => '<p class="carved old">' + esc(s) + "</p>").join("");
+      const carved = !!state.walls[st.id];
       return '<section class="panel"><p class="tiny">到此一言・前人題壁，不是《史記》</p><div class="wall-face">' + seeds +
+        (carved ? '<p class="hint">這是你刻過的，不用重刻。</p>' : "") +
         '<label class="tiny" for="wall">' + esc(prompt) + '</label><textarea id="wall" maxlength="40">' + esc(ui.wallDraft) + "</textarea></div>" +
         (ui.feedback ? '<p class="feedback">' + esc(ui.feedback) + "</p>" : "") +
-        '<div class="row"><button class="btn primary" type="button" data-act="carve">刻下</button></div></section>';
+        '<div class="row">' + (carved
+          ? '<button class="btn primary" type="button" data-act="next">下一頁</button>'
+          : '<button class="btn primary" type="button" data-act="carve">刻下</button>') + backBtn() + "</div></section>";
     }
     function lastImg(st) {
       if (!st.frames) return "";
@@ -821,7 +949,7 @@
         const warn = st.warn && state.misses.mu ? '<p class="feedback">' + esc(st.warn) + "</p>" : "";
         const skip = st.canSkip ? '<button class="btn ghost" type="button" data-act="skip">先往前走</button>' : "";
         main = '<section class="panel"><p class="tiny">' + esc(place.name) + "</p>" + warn + taskBlock(task) +
-          '<div class="row">' + skip + '<button class="btn ghost" type="button" data-act="leave">離開這一站</button></div></section>';
+          '<div class="row">' + skip + backBtn() + '<button class="btn ghost" type="button" data-act="leave">離開這一站</button></div></section>';
       } else if (ui.step === "choice") {
         if (!(ui.choiceResult && ui.choiceResult.image) && lastImg(st)) {
           visual = '<figure class="stage"><img src="' + IMG + lastImg(st) + '" alt=""></figure>';
@@ -889,10 +1017,16 @@
         if (place) enterPlace(place);
       }));
       root.querySelectorAll("[data-choice]").forEach((el) => el.addEventListener("click", () => {
-        const opt = station().choice.options[Number(el.getAttribute("data-choice"))];
+        const pick = Number(el.getAttribute("data-choice"));
+        const opt = station().choice.options[pick];
         ui.choiceResult = opt;
         ui.gain = 0;
-        if (!opt.fake) award(station().choice.coin);
+        if (!opt.fake) {
+          const already = state.picks[station().id] != null;
+          state.picks[station().id] = pick;
+          if (already) save();
+          else award(station().choice.coin);
+        }
         render();
       }));
       root.querySelectorAll("[data-bonus]").forEach((el) => el.addEventListener("click", () => {
@@ -929,6 +1063,7 @@
         render();
         return;
       }
+      if (act === "back") { goBack(); return; }
       if (act === "leave") {
         clearTimers();
         ui.review = false;
@@ -955,8 +1090,10 @@
         snapshot();
         const text = ui.wallDraft.trim();
         if (!text) { ui.feedback = "先刻一個字。"; render(); return; }
+        const already = !!state.walls[station().id];
         state.walls[station().id] = text;
-        award(1);
+        if (already) save();
+        else award(1);
         goNext();
         return;
       }
