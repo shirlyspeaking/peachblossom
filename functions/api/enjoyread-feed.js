@@ -14,9 +14,9 @@ const FETCH_TIMEOUT_MS = 7000;
 const SUMMARY_TARGET = { zh: 100, en: 180 };
 /** 節選約 100 字；太短的不列入 */
 const SUMMARY_MIN = { zh: 45, en: 90 };
-const CACHE_VERSION = "v5";
+const CACHE_VERSION = "v6";
 
-/** 五大類：科學科技、生活時尚、運動、文化、世界 */
+/** 五大類：科學科技、生活時尚、運動、文化、世界（僅中文來源） */
 const RSS_SOURCES = [
   { name: "泛科學", url: "https://pansci.asia/feed/", category: "科學科技", lang: "zh", region: "台灣" },
   { name: "科技新報", url: "https://technews.tw/feed", category: "科學科技", lang: "zh", region: "台灣" },
@@ -33,15 +33,6 @@ const RSS_SOURCES = [
   { name: "紐約時報中文網", url: "https://cn.nytimes.com/rss/", category: "世界", lang: "zh", region: "美國" },
   { name: "法廣 RFI", url: "https://www.rfi.fr/tw/rss", category: "世界", lang: "zh", region: "法國" },
   { name: "BBC 中文", url: "https://feeds.bbci.co.uk/zhongwen/trad/rss.xml", category: "世界", lang: "zh", region: "英國" },
-  { name: "CNA Lifestyle", url: "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6511", category: "生活時尚", lang: "en", region: "新加坡" },
-  { name: "CNA Singapore", url: "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=10416", category: "世界", lang: "en", region: "新加坡" },
-  { name: "The Straits Times Life", url: "https://www.straitstimes.com/news/life/rss.xml", category: "生活時尚", lang: "en", region: "新加坡" },
-  { name: "Harper's Bazaar SG", url: "https://www.harpersbazaar.com.sg/feed/", category: "生活時尚", lang: "en", region: "新加坡" },
-  { name: "Mothership", url: "https://mothership.sg/feed/", category: "生活時尚", lang: "en", region: "新加坡" },
-  { name: "Vogue", url: "https://www.vogue.com/feed/rss", category: "生活時尚", lang: "en", region: "美國" },
-  { name: "WWD", url: "https://wwd.com/feed/", category: "生活時尚", lang: "en", region: "美國" },
-  { name: "Smithsonian", url: "https://www.smithsonianmag.com/rss/latest_articles/", category: "科學科技", lang: "en", region: "美國" },
-  { name: "BBC Science", url: "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml", category: "科學科技", lang: "en", region: "英國" },
 ];
 
 /** 中學生閱讀平台：標題含這些字的暴力、犯罪、色情新聞不列入 */
@@ -270,6 +261,7 @@ export async function buildFeed(nowMs = Date.now()) {
       return;
     }
     const parsed = parseFeedXml(result.value, source, nowMs).filter((item) => {
+      if (item.lang && item.lang !== "zh") return false;
       const key = item.link.replace(/[?#].*$/, "");
       if (seen.has(key) || seen.has(item.title)) return false;
       seen.add(key);

@@ -710,7 +710,7 @@
                     <div>
                         <p class="masthead-date" id="mastheadDate"></p>
                         <h1>「摸魚」俱樂部<small>Loafing Club</small></h1>
-                        <p class="masthead-tagline">五大類各三篇，點標題展開約百字內容，再聆聽、收藏或出題。來源涵蓋台灣、新加坡到歐美。</p>
+                        <p class="masthead-tagline">五大類各三篇，點標題展開約百字內容，再聆聽、收藏或出題。來源為繁體中文媒體。</p>
                     </div>
                     <svg class="masthead-art" viewBox="0 0 240 170" role="img" aria-label="金魚在桃花與水波間游動">
                         <defs>
@@ -802,7 +802,7 @@
         const SAVED_KEY = 'enjoyread-saved-v1';
         /** 滾動 7 天內已在列表出現過的文章 key；按「換一批」時優先排除。 */
         const FEED_SHOWN_7D_KEY = 'enjoyread-feed-shown-7d-v1';
-        const FEED_CACHE_KEY = 'enjoyread-feed-cache-v5';
+        const FEED_CACHE_KEY = 'enjoyread-feed-cache-v6';
         const FEED_API_PATH = '/api/enjoyread-feed';
         const QUIZ_CACHE_KEY = 'enjoyread-quiz-cache-v3';
         const MAX_HISTORY = 50;
@@ -1196,6 +1196,7 @@
             const now = Date.now();
             const start = now - 7 * 24 * 60 * 60 * 1000;
             return (Array.isArray(list) ? list : []).filter((a) => {
+                if (a.lang === 'en') return false;
                 const t = Number.isFinite(a.dateMs) ? a.dateMs : Date.parse(a.date || '');
                 a.dateMs = t;
                 a.category = normalizeCategory(a.category);
