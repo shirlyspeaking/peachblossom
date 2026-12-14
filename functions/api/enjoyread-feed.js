@@ -11,10 +11,10 @@ const FRESH_MS = 15 * 60 * 1000;
 const STALE_KEEP_SECONDS = 24 * 60 * 60;
 const PER_SOURCE = 8;
 const FETCH_TIMEOUT_MS = 7000;
-const SUMMARY_TARGET = { zh: 100, en: 180 };
-/** 節選約 100 字；太短的不列入 */
-const SUMMARY_MIN = { zh: 45, en: 90 };
-const CACHE_VERSION = "v6";
+const SUMMARY_TARGET = { zh: 200, en: 180 };
+/** 節選約 200 字；太短的不列入 */
+const SUMMARY_MIN = { zh: 80, en: 90 };
+const CACHE_VERSION = "v7";
 
 /** 五大類：科學科技、生活時尚、運動、文化、世界（僅中文來源） */
 const RSS_SOURCES = [

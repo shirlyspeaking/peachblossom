@@ -267,46 +267,21 @@
             transition: background 0.2s;
         }
         .card:last-child { border-bottom: 0; }
-        .card.is-open { background: #fffaf6; }
-        .card.is-context.is-open { background: #fff6f1; }
+        .card.is-context { background: #fff6f1; }
         @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-        .card-title-btn {
-            display: block;
-            width: 100%;
-            text-align: left;
-            border: 0;
-            background: transparent;
-            padding: 16px 20px;
+        .card-title {
+            margin: 0;
+            padding: 16px 20px 6px;
             font-family: var(--serif);
             font-size: 1.08rem;
             font-weight: 700;
             line-height: 1.55;
             color: var(--ink);
-            cursor: pointer;
-            transition: color 0.2s, background 0.2s;
         }
-        .card[lang="en"] .card-title-btn { font-family: Georgia, "Times New Roman", var(--serif); letter-spacing: 0; font-size: 1.02rem; }
-        .card-title-btn:hover { color: var(--peach-deep); background: rgb(250 228 220 / 0.35); }
-        .card-title-btn::after {
-            content: "";
-            display: inline-block;
-            width: 0.55em;
-            height: 0.55em;
-            margin-left: 0.55em;
-            border-right: 2px solid var(--ink-faint);
-            border-bottom: 2px solid var(--ink-faint);
-            transform: translateY(-2px) rotate(45deg);
-            transition: transform 0.2s;
-            vertical-align: middle;
-            opacity: 0.7;
-        }
-        .card.is-open .card-title-btn::after { transform: translateY(2px) rotate(-135deg); }
-        .card-expand {
-            display: none;
+        .card-body {
             padding: 0 20px 18px;
             animation: rise 0.3s var(--ease) both;
         }
-        .card.is-open .card-expand { display: block; }
         .card-meta {
             display: flex;
             align-items: center;
@@ -658,8 +633,8 @@
             .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 14px 16px 6px; }
             .filters::-webkit-scrollbar { display: none; }
             .chip { flex-shrink: 0; }
-            .card-title-btn { font-size: 1rem; padding: 14px 16px; }
-            .card-expand { padding: 0 16px 16px; }
+            .card-title { font-size: 1rem; padding: 14px 16px 4px; }
+            .card-body { padding: 0 16px 16px; }
             .cat-block-head { padding: 12px 16px; }
             .act-link { margin-left: 0; }
             .history-item { grid-template-columns: minmax(0, 1fr); gap: 4px; }
@@ -710,7 +685,7 @@
                     <div>
                         <p class="masthead-date" id="mastheadDate"></p>
                         <h1>「摸魚」俱樂部<small>Loafing Club</small></h1>
-                        <p class="masthead-tagline">五大類各三篇，點標題展開約百字內容，再聆聽、收藏或出題。來源為繁體中文媒體。</p>
+                        <p class="masthead-tagline">選一個分類看三篇中文短文，每篇附約兩百字摘要，可聆聽、收藏或出題。</p>
                     </div>
                     <svg class="masthead-art" viewBox="0 0 240 170" role="img" aria-label="金魚在桃花與水波間游動">
                         <defs>
@@ -802,7 +777,7 @@
         const SAVED_KEY = 'enjoyread-saved-v1';
         /** 滾動 7 天內已在列表出現過的文章 key；按「換一批」時優先排除。 */
         const FEED_SHOWN_7D_KEY = 'enjoyread-feed-shown-7d-v1';
-        const FEED_CACHE_KEY = 'enjoyread-feed-cache-v6';
+        const FEED_CACHE_KEY = 'enjoyread-feed-cache-v7';
         const FEED_API_PATH = '/api/enjoyread-feed';
         const QUIZ_CACHE_KEY = 'enjoyread-quiz-cache-v3';
         const MAX_HISTORY = 50;
@@ -866,7 +841,7 @@
         let feedFetchedAt = '';
         let feedFromCache = false;
         let viewMode = 'feed';
-        let activeCategory = '全部';
+        let activeCategory = '科學科技';
         let activeLang = 'all';
         let chatContextIdx = -1;
         let chatTurns = [];
@@ -1077,13 +1052,19 @@
         }
 
         /* ---------- 分類篩選 ---------- */
+        function availableCategories() {
+            return CATEGORIES.filter((c) => filteredPool(c).length);
+        }
+
+        function ensureActiveCategory() {
+            const cats = availableCategories();
+            if (!cats.length) return;
+            if (!cats.includes(activeCategory)) activeCategory = cats[0];
+        }
+
         function renderFilters() {
-            const counts = {};
-            feedPool.forEach((a) => {
-                if (activeLang !== 'all' && a.lang !== activeLang) return;
-                counts[a.category] = (counts[a.category] || 0) + 1;
-            });
-            const cats = ['全部'].concat(CATEGORIES.filter((c) => counts[c]));
+            ensureActiveCategory();
+            const cats = availableCategories();
             document.getElementById('filters').innerHTML =
                 cats.map((c) => `<button type="button" class="chip" aria-pressed="${c === activeCategory}" onclick="setCategory('${c}')">${c}</button>`).join('');
         }
@@ -1097,7 +1078,7 @@
 
         function filteredPool(cat) {
             return feedPool.filter((a) =>
-                (!cat || cat === '全部' || a.category === cat) &&
+                (!cat || a.category === cat) &&
                 (activeLang === 'all' || a.lang === activeLang)
             );
         }
@@ -1143,22 +1124,20 @@
         }
 
         function pickRound() {
+            ensureActiveCategory();
             const shown = new Set(loadShown());
             const onScreen = new Set(currentRound.map(articleStableKey));
-            const cats = activeCategory === '全部' ? CATEGORIES : [activeCategory];
+            const pool = filteredPool(activeCategory);
             const round = [];
             let lapped = false;
-            cats.forEach((cat) => {
-                const pool = filteredPool(cat);
-                if (!pool.length) return;
+            if (pool.length) {
                 const picked = pickFromPool(pool, PER_CATEGORY, shown, onScreen);
-                if (picked.lapped) lapped = true;
+                lapped = picked.lapped;
                 picked.items.forEach((a) => {
                     round.push(a);
-                    onScreen.add(articleStableKey(a));
                     shown.add(articleStableKey(a));
                 });
-            });
+            }
             saveShown([...shown]);
             return { round, lapped };
         }
@@ -1185,11 +1164,10 @@
         function updateFeedStatus() {
             if (viewMode !== 'feed') return;
             if (!feedPool.length) return;
-            const sources = new Set(feedPool.map((a) => a.source)).size;
+            const sources = new Set(filteredPool(activeCategory).map((a) => a.source)).size;
             const when = formatClock(feedFetchedAt);
-            const cats = activeCategory === '全部' ? CATEGORIES.filter((c) => filteredPool(c).length) : [activeCategory];
             const lead = feedFromCache ? '網路不穩，先顯示上次抓到的文章 · ' : '';
-            setStatus(`${lead}最近 7 天 · ${sources} 個媒體 · ${cats.length} 大類，每類 ${PER_CATEGORY} 篇${when ? ' · ' + when + ' 更新' : ''}`);
+            setStatus(`${lead}${activeCategory} · 顯示 ${articles.length} 篇 · 來源池 ${sources} 個媒體${when ? ' · ' + when + ' 更新' : ''}`);
         }
 
         function articlesInWindow(list) {
@@ -1268,7 +1246,7 @@
             }
         }
 
-        /* ---------- 卡片：預設只顯示標題，點開再展開 ---------- */
+        /* ---------- 卡片：標題 + 約兩百字摘要直接顯示 ---------- */
         function articleCardHtml(a, idx, opts) {
             const saved = isSaved(a);
             const when = opts && opts.whenLabel
@@ -1277,9 +1255,9 @@
             const region = a.region && a.region !== '台灣' ? `<span class="region-tag">${esc(a.region)}</span>` : '';
             const showCat = opts && opts.showCategory;
             return `
-                <article class="card${idx === chatContextIdx ? ' is-context' : ''}" lang="${a.lang === 'en' ? 'en' : 'zh-Hant'}" id="card${idx}">
-                    <button type="button" class="card-title-btn" onclick="toggleExpand(${idx})" aria-expanded="false" id="titleBtn${idx}">${esc(a.title)}</button>
-                    <div class="card-expand" id="expand${idx}">
+                <article class="card${idx === chatContextIdx ? ' is-context' : ''}" lang="zh-Hant" id="card${idx}" onclick="setChatContextFromCard(${idx})">
+                    <h3 class="card-title">${esc(a.title)}</h3>
+                    <div class="card-body">
                         <div class="card-meta">
                             ${showCat && a.category ? `<span>${esc(a.category)}</span>` : ''}
                             <span class="card-source">${esc(a.source || '')}</span>
@@ -1288,18 +1266,18 @@
                         </div>
                         <p class="card-excerpt">${esc(a.summary)}</p>
                         <div class="card-actions">
-                            <button type="button" class="listen-btn" id="ttsBtn${idx}" onclick="readSummary(${idx})" aria-label="聆聽這篇摘要">
+                            <button type="button" class="listen-btn" id="ttsBtn${idx}" onclick="event.stopPropagation(); readSummary(${idx})" aria-label="聆聽這篇摘要">
                                 <span class="listen-icon">${ICONS.speaker}<span class="listen-eq"><i></i><i></i><i></i></span></span>
                                 <span class="listen-label">聆聽</span><span class="listen-meta">約 ${listenSeconds(a)} 秒</span>
                             </button>
-                            <button type="button" class="act-btn quiz" id="quizLoadBtn${idx}" aria-expanded="false" onclick="toggleQuiz(${idx})">${ICONS.sparkle}<span>AI 出題</span></button>
-                            <button type="button" class="act-btn save" id="saveBtn${idx}" aria-pressed="${saved}" onclick="toggleSave(${idx})">${ICONS.bookmark}<span>${saved ? '已收藏' : '稍後再讀'}</span></button>
-                            <a class="act-btn act-link" href="${esc(a.link)}" target="_blank" rel="noopener" onclick="onArticleLinkClick(${idx})">讀原文${ICONS.external}</a>
+                            <button type="button" class="act-btn quiz" id="quizLoadBtn${idx}" aria-expanded="false" onclick="event.stopPropagation(); toggleQuiz(${idx})">${ICONS.sparkle}<span>AI 出題</span></button>
+                            <button type="button" class="act-btn save" id="saveBtn${idx}" aria-pressed="${saved}" onclick="event.stopPropagation(); toggleSave(${idx})">${ICONS.bookmark}<span>${saved ? '已收藏' : '稍後再讀'}</span></button>
+                            <a class="act-btn act-link" href="${esc(a.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation(); onArticleLinkClick(${idx})">讀原文${ICONS.external}</a>
                         </div>
                         <div class="quiz-panel hidden" id="quizPanel${idx}">
                             <div class="quiz-head">
                                 <h3>${ICONS.sparkle}AI 閱讀小測驗</h3>
-                                <button type="button" class="ghost-btn hidden" id="quizRegenBtn${idx}" onclick="loadReadingQuiz(${idx}, true)">換一組題目</button>
+                                <button type="button" class="ghost-btn hidden" id="quizRegenBtn${idx}" onclick="event.stopPropagation(); loadReadingQuiz(${idx}, true)">換一組題目</button>
                             </div>
                             <p class="quiz-status" id="quizStatus${idx}" aria-live="polite"></p>
                             <div id="aiSummary${idx}" class="hidden"></div>
@@ -1314,52 +1292,22 @@
             if (viewMode === 'saved') {
                 html = `<div class="cat-block"><div class="cat-articles">${articles.map((a, idx) => articleCardHtml(a, idx, { showCategory: true })).join('')}</div></div>`;
             } else {
-                const cats = activeCategory === '全部'
-                    ? CATEGORIES.filter((c) => articles.some((a) => a.category === c))
-                    : [activeCategory];
-                html = cats.map((cat, ci) => {
-                    const st = CATEGORY_STYLE[cat] || {};
-                    const items = articles
-                        .map((a, idx) => ({ a, idx }))
-                        .filter(({ a }) => a.category === cat);
-                    if (!items.length) return '';
-                    return `
-                    <section class="cat-block" style="--cat-bg:${st.bg || 'var(--paper-2)'};--cat-ink:${st.ink || 'var(--ink)'};animation-delay:${ci * 50}ms">
-                        <div class="cat-block-head">
-                            <h2>${esc(cat)}</h2>
-                            <span class="cat-en">${esc(st.en || '')}</span>
-                        </div>
-                        <div class="cat-articles">
-                            ${items.map(({ a, idx }) => articleCardHtml(a, idx)).join('')}
-                        </div>
-                    </section>`;
-                }).join('');
+                const cat = activeCategory;
+                const st = CATEGORY_STYLE[cat] || {};
+                html = `
+                <section class="cat-block" style="--cat-bg:${st.bg || 'var(--paper-2)'};--cat-ink:${st.ink || 'var(--ink)'}">
+                    <div class="cat-block-head">
+                        <h2>${esc(cat)}</h2>
+                        <span class="cat-en">${esc(st.en || '')}</span>
+                    </div>
+                    <div class="cat-articles">
+                        ${articles.map((a, idx) => articleCardHtml(a, idx)).join('')}
+                    </div>
+                </section>`;
             }
             document.getElementById('contentArea').innerHTML = html || '';
             if (chatContextIdx >= articles.length) chatContextIdx = -1;
             updateChatContextDisplay();
-        }
-
-        function toggleExpand(idx) {
-            const card = document.getElementById('card' + idx);
-            const btn = document.getElementById('titleBtn' + idx);
-            if (!card) return;
-            const willOpen = !card.classList.contains('is-open');
-            document.querySelectorAll('.card.is-open').forEach((el) => {
-                if (el.id !== 'card' + idx) {
-                    el.classList.remove('is-open');
-                    const b = el.querySelector('.card-title-btn');
-                    if (b) b.setAttribute('aria-expanded', 'false');
-                    const panel = el.querySelector('.quiz-panel');
-                    if (panel) panel.classList.add('hidden');
-                    const qBtn = el.querySelector('.act-btn.quiz');
-                    if (qBtn) qBtn.setAttribute('aria-expanded', 'false');
-                }
-            });
-            card.classList.toggle('is-open', willOpen);
-            if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-            if (willOpen) setChatContextFromCard(idx);
-            if (!willOpen && currentPlayingIdx === idx) stopCurrentSpeech();
         }
 
         function onArticleLinkClick(idx) {
