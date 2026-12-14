@@ -225,24 +225,89 @@
         .feed-status { font-size: 0.82rem; color: var(--ink-faint); padding: 6px 0 18px; min-height: 2.2em; }
 
         /* ---------- 文章卡 ---------- */
-        .card-list { display: flex; flex-direction: column; gap: 18px; }
-        .card {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 216px;
-            gap: 0 26px;
-            padding: 22px 22px 20px 26px;
+        .card-list { display: flex; flex-direction: column; gap: 28px; }
+        .cat-block {
             background: var(--card);
             border: 1px solid var(--line);
             border-radius: 20px;
             box-shadow: var(--shadow);
-            transition: box-shadow 0.3s var(--ease), transform 0.3s var(--ease), border-color 0.3s;
+            overflow: hidden;
             animation: rise 0.45s var(--ease) both;
         }
-        .card:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); border-color: var(--line-strong); }
-        .card.is-context { border-color: color-mix(in srgb, var(--peach) 45%, var(--line)); }
+        .cat-block-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--line);
+            background: linear-gradient(90deg, var(--cat-bg, var(--paper-2)) 0%, transparent 72%);
+        }
+        .cat-block-head h2 {
+            font-family: var(--serif);
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--cat-ink, var(--ink));
+            letter-spacing: 0.04em;
+        }
+        .cat-block-head .cat-en {
+            font-size: 0.72rem;
+            letter-spacing: 0.18em;
+            color: var(--ink-faint);
+            text-transform: uppercase;
+        }
+        .cat-articles { display: flex; flex-direction: column; }
+        .card {
+            padding: 0;
+            border: 0;
+            border-bottom: 1px solid var(--line);
+            background: transparent;
+            border-radius: 0;
+            box-shadow: none;
+            transition: background 0.2s;
+        }
+        .card:last-child { border-bottom: 0; }
+        .card.is-open { background: #fffaf6; }
+        .card.is-context.is-open { background: #fff6f1; }
         @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-        .card-body { min-width: 0; display: flex; flex-direction: column; }
-        .card-kicker {
+        .card-title-btn {
+            display: block;
+            width: 100%;
+            text-align: left;
+            border: 0;
+            background: transparent;
+            padding: 16px 20px;
+            font-family: var(--serif);
+            font-size: 1.08rem;
+            font-weight: 700;
+            line-height: 1.55;
+            color: var(--ink);
+            cursor: pointer;
+            transition: color 0.2s, background 0.2s;
+        }
+        .card[lang="en"] .card-title-btn { font-family: Georgia, "Times New Roman", var(--serif); letter-spacing: 0; font-size: 1.02rem; }
+        .card-title-btn:hover { color: var(--peach-deep); background: rgb(250 228 220 / 0.35); }
+        .card-title-btn::after {
+            content: "";
+            display: inline-block;
+            width: 0.55em;
+            height: 0.55em;
+            margin-left: 0.55em;
+            border-right: 2px solid var(--ink-faint);
+            border-bottom: 2px solid var(--ink-faint);
+            transform: translateY(-2px) rotate(45deg);
+            transition: transform 0.2s;
+            vertical-align: middle;
+            opacity: 0.7;
+        }
+        .card.is-open .card-title-btn::after { transform: translateY(2px) rotate(-135deg); }
+        .card-expand {
+            display: none;
+            padding: 0 20px 18px;
+            animation: rise 0.3s var(--ease) both;
+        }
+        .card.is-open .card-expand { display: block; }
+        .card-meta {
             display: flex;
             align-items: center;
             gap: 8px;
@@ -251,56 +316,16 @@
             color: var(--ink-faint);
             margin-bottom: 10px;
         }
-        .cat-tag {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 2px 10px;
-            border-radius: 999px;
-            background: var(--cat-bg, var(--paper-2));
-            color: var(--cat-ink, var(--ink-soft));
-            font-weight: 700;
-            letter-spacing: 0.04em;
-        }
         .card-source { color: var(--ink-soft); font-weight: 500; }
         .region-tag { border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; font-size: 0.74rem; }
-        .card-title {
-            font-family: var(--serif);
-            font-size: 1.24rem;
-            font-weight: 700;
-            line-height: 1.5;
-            letter-spacing: 0.01em;
-            margin-bottom: 10px;
-        }
-        .card[lang="en"] .card-title { font-family: Georgia, "Times New Roman", var(--serif); letter-spacing: 0; }
-        .card-title a { text-decoration: none; background-image: linear-gradient(var(--peach), var(--peach)); background-size: 0 2px; background-repeat: no-repeat; background-position: 0 100%; transition: background-size 0.3s var(--ease); }
-        .card-title a:hover { background-size: 100% 2px; }
         .card-excerpt {
             font-size: 0.97rem;
-            line-height: 1.8;
+            line-height: 1.85;
             color: var(--ink-soft);
-            display: -webkit-box;
-            -webkit-line-clamp: 3;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
         }
         .card[lang="en"] .card-excerpt { line-height: 1.7; }
-        .card-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: auto; }
-
-        .card-figure {
-            grid-column: 2;
-            grid-row: 1;
-            align-self: start;
-            aspect-ratio: 4 / 3;
-            border-radius: 14px;
-            overflow: hidden;
-            background: var(--paper-2);
-            position: relative;
-            box-shadow: inset 0 0 0 1px rgb(70 45 30 / 0.06);
-        }
-        .card-figure img, .card-figure svg { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease); }
-        .card:hover .card-figure img, .card:hover .card-figure svg { transform: scale(1.04); }
+        .card-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
         /* 聆聽按鈕 */
         .listen-btn {
@@ -370,24 +395,23 @@
         .act-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
         .act-btn:hover { border-color: var(--line-strong); color: var(--ink); background: var(--paper); }
         .act-btn:disabled { opacity: 0.6; cursor: progress; }
-        .act-btn.quiz svg { color: #7a5cc2; }
-        .act-btn.quiz[aria-expanded="true"] { background: #f1ecfa; border-color: #dcd0f2; color: #4f3a8c; }
+        .act-btn.quiz svg { color: var(--peach-deep); }
+        .act-btn.quiz[aria-expanded="true"] { background: var(--peach-soft); border-color: #efc5bb; color: var(--peach-deep); }
         .act-btn.save[aria-pressed="true"] { background: var(--gold-soft); border-color: #ecd7a8; color: #8a5f17; }
         .act-btn.save[aria-pressed="true"] svg path { fill: currentColor; }
         .act-link { margin-left: auto; border-color: transparent; }
 
         /* AI 出題 */
         .quiz-panel {
-            grid-column: 1 / -1;
-            margin-top: 18px;
-            padding: 18px 20px 20px;
+            margin-top: 16px;
+            padding: 16px 18px 18px;
             border-radius: 16px;
-            background: linear-gradient(180deg, #f7f3fc 0%, #fbf9fd 100%);
-            border: 1px solid #e6def4;
+            background: linear-gradient(180deg, #faf4ee 0%, #fffdf9 100%);
+            border: 1px solid var(--line);
             animation: rise 0.35s var(--ease) both;
         }
         .quiz-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-        .quiz-head h3 { font-size: 0.95rem; color: #4f3a8c; display: flex; align-items: center; gap: 6px; }
+        .quiz-head h3 { font-size: 0.95rem; color: var(--peach-deep); display: flex; align-items: center; gap: 6px; }
         .quiz-head h3 svg { width: 18px; height: 18px; }
         .quiz-status { font-size: 0.86rem; color: var(--ink-soft); min-height: 1.2em; }
         .quiz-status.err { color: #b4382c; }
@@ -397,14 +421,26 @@
             font-size: 0.94rem;
             line-height: 1.85;
             background: #fff;
-            border: 1px solid #ece5f6;
+            border: 1px solid var(--line);
             border-radius: 12px;
             padding: 14px 16px;
             margin: 8px 0 16px;
         }
-        .ai-summary-block h4 { font-size: 0.75rem; letter-spacing: 0.12em; color: #7a5cc2; margin-bottom: 6px; }
+        .ai-summary-block h4 { font-size: 0.75rem; letter-spacing: 0.12em; color: var(--peach-deep); margin-bottom: 6px; }
         .quiz-q { margin-bottom: 16px; }
         .quiz-q-title { font-weight: 700; margin-bottom: 8px; line-height: 1.6; }
+        .quiz-q-kind {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: var(--peach-deep);
+            background: var(--peach-soft);
+            border-radius: 999px;
+            padding: 2px 8px;
+            margin-right: 6px;
+            vertical-align: 2px;
+        }
         .quiz-options {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -418,27 +454,23 @@
             min-height: 72px;
             padding: 12px 12px 12px 14px;
             border-radius: 14px;
-            border: 1.5px solid var(--opt-border, #e6def4);
-            background: var(--opt-bg, #fff);
+            border: 1.5px solid #e8ddd2;
+            background: #fffaf6;
             cursor: pointer;
             font-size: 0.9rem;
             line-height: 1.55;
             transition: border-color 0.15s, background 0.15s, transform 0.15s, box-shadow 0.15s;
-            box-shadow: 0 1px 0 rgb(79 58 140 / 0.04);
+            box-shadow: 0 1px 0 rgb(70 45 30 / 0.04);
         }
-        .quiz-options label:nth-child(1) { --opt-bg: #f7f1ff; --opt-border: #e0d2f8; --opt-letter-bg: #8f72d4; }
-        .quiz-options label:nth-child(2) { --opt-bg: #eef7fb; --opt-border: #cfe5f0; --opt-letter-bg: #4f8fb3; }
-        .quiz-options label:nth-child(3) { --opt-bg: #f7f3ea; --opt-border: #e6d9bc; --opt-letter-bg: #b08a3a; }
-        .quiz-options label:nth-child(4) { --opt-bg: #f8efef; --opt-border: #ebcfcf; --opt-letter-bg: #c26b6b; }
         .quiz-options label:hover {
-            border-color: color-mix(in srgb, var(--opt-letter-bg) 55%, white);
+            border-color: #dcc4b4;
             transform: translateY(-1px);
-            box-shadow: 0 6px 16px rgb(79 58 140 / 0.08);
+            box-shadow: 0 6px 16px rgb(70 45 30 / 0.08);
         }
         .quiz-options label:has(input:checked) {
-            border-color: var(--opt-letter-bg);
-            background: color-mix(in srgb, var(--opt-bg) 55%, white);
-            box-shadow: 0 0 0 2px color-mix(in srgb, var(--opt-letter-bg) 28%, transparent);
+            border-color: var(--peach);
+            background: #fff4ef;
+            box-shadow: 0 0 0 2px rgb(224 122 107 / 0.22);
         }
         .quiz-options input { position: absolute; opacity: 0; pointer-events: none; }
         .quiz-opt-letter {
@@ -452,33 +484,33 @@
             font-size: 0.82rem;
             letter-spacing: 0.02em;
             color: #fff;
-            background: var(--opt-letter-bg, #8f72d4);
-            box-shadow: 0 2px 6px color-mix(in srgb, var(--opt-letter-bg) 35%, transparent);
+            background: var(--peach-deep);
+            box-shadow: 0 2px 6px rgb(168 70 60 / 0.28);
         }
         .quiz-opt-text { flex: 1; min-width: 0; padding-top: 2px; color: var(--ink); }
         .quiz-options label.reveal-correct {
-            --opt-bg: #eaf6ee;
-            --opt-border: #4f9a6a;
-            --opt-letter-bg: #3f8a5a;
-            box-shadow: 0 0 0 2px rgb(79 154 106 / 0.18);
+            border-color: #6a9a78;
+            background: #f1f7f2;
+            box-shadow: 0 0 0 2px rgb(106 154 120 / 0.16);
         }
+        .quiz-options label.reveal-correct .quiz-opt-letter { background: #5a8a68; }
         .quiz-options label.reveal-wrong {
-            --opt-bg: #fcefed;
-            --opt-border: #d0695c;
-            --opt-letter-bg: #c25448;
-            box-shadow: 0 0 0 2px rgb(208 105 92 / 0.16);
+            border-color: #d0897c;
+            background: #fcf3f0;
+            box-shadow: 0 0 0 2px rgb(208 137 124 / 0.14);
         }
+        .quiz-options label.reveal-wrong .quiz-opt-letter { background: #c06a5c; }
         @media (max-width: 560px) {
             .quiz-options { gap: 8px; }
             .quiz-options label { min-height: 64px; padding: 10px; font-size: 0.86rem; }
             .quiz-opt-letter { width: 24px; height: 24px; border-radius: 7px; font-size: 0.76rem; }
         }
-        .quiz-explanation { display: none; font-size: 0.86rem; color: var(--ink-soft); margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: #fff; border-left: 3px solid #c7b6ea; line-height: 1.7; }
+        .quiz-explanation { display: none; font-size: 0.86rem; color: var(--ink-soft); margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: #fff; border-left: 3px solid var(--peach); line-height: 1.7; }
         .quiz-explanation.show { display: block; }
         .quiz-footer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
-        .quiz-submit { background: #4f3a8c; color: #fff; border: 0; padding: 9px 20px; border-radius: 999px; font-weight: 700; cursor: pointer; }
+        .quiz-submit { background: var(--peach-deep); color: #fff; border: 0; padding: 9px 20px; border-radius: 999px; font-weight: 700; cursor: pointer; }
         .quiz-submit:disabled { opacity: 0.5; cursor: default; }
-        .quiz-score { font-weight: 700; color: #4f3a8c; }
+        .quiz-score { font-weight: 700; color: var(--peach-deep); }
 
         /* 空狀態、紀錄 */
         .empty {
@@ -626,9 +658,9 @@
             .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 14px 16px 6px; }
             .filters::-webkit-scrollbar { display: none; }
             .chip { flex-shrink: 0; }
-            .card { grid-template-columns: minmax(0, 1fr); padding: 16px; }
-            .card-figure { grid-column: 1; grid-row: 1; aspect-ratio: 16 / 9; margin-bottom: 14px; }
-            .card-title { font-size: 1.12rem; }
+            .card-title-btn { font-size: 1rem; padding: 14px 16px; }
+            .card-expand { padding: 0 16px 16px; }
+            .cat-block-head { padding: 12px 16px; }
             .act-link { margin-left: 0; }
             .history-item { grid-template-columns: minmax(0, 1fr); gap: 4px; }
         }
@@ -678,7 +710,7 @@
                     <div>
                         <p class="masthead-date" id="mastheadDate"></p>
                         <h1>「摸魚」俱樂部<small>Loafing Club</small></h1>
-                        <p class="masthead-tagline">每次摸一點魚，讀幾篇世界各地的好文章：科學、時尚、生活、運動和國際新鮮事，台灣、新加坡到歐美都有。</p>
+                        <p class="masthead-tagline">五大類各三篇，點標題展開約百字內容，再聆聽、收藏或出題。來源涵蓋台灣、新加坡到歐美。</p>
                     </div>
                     <svg class="masthead-art" viewBox="0 0 240 170" role="img" aria-label="金魚在桃花與水波間游動">
                         <defs>
@@ -770,25 +802,28 @@
         const SAVED_KEY = 'enjoyread-saved-v1';
         /** 滾動 7 天內已在列表出現過的文章 key；按「換一批」時優先排除。 */
         const FEED_SHOWN_7D_KEY = 'enjoyread-feed-shown-7d-v1';
-        const FEED_CACHE_KEY = 'enjoyread-feed-cache-v3';
+        const FEED_CACHE_KEY = 'enjoyread-feed-cache-v5';
         const FEED_API_PATH = '/api/enjoyread-feed';
-        const QUIZ_CACHE_KEY = 'enjoyread-quiz-cache-v1';
+        const QUIZ_CACHE_KEY = 'enjoyread-quiz-cache-v2';
         const MAX_HISTORY = 50;
         const MAX_SAVED = 100;
-        const ROUND_SIZE = 8;
+        const PER_CATEGORY = 3;
         const EDGE_TTS_ENDPOINT = 'https://peachblossom-edge-tts.shirlyspeaking.workers.dev/v1/audio/speech';
 
-        const CATEGORIES = ['科學', '科技', '時尚', '生活', '旅遊', '運動', '文化', '國際'];
+        const CATEGORIES = ['科學科技', '生活時尚', '運動', '文化', '世界'];
+        const CATEGORY_ALIASES = {
+            '科學': '科學科技', '科技': '科學科技',
+            '生活': '生活時尚', '時尚': '生活時尚', '旅遊': '生活時尚',
+            '國際': '世界',
+        };
         const CATEGORY_STYLE = {
-            '科學': { bg: '#e2eff0', bg2: '#c5dfe2', ink: '#2f6b73', en: 'SCIENCE', icon: '<path d="M9 3h6M10 3v6l-5.6 9.5A2 2 0 0 0 6.1 21.5h11.8a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7.5 15h9"/><circle cx="10" cy="18" r=".6"/><circle cx="13.5" cy="17" r=".6"/>' },
-            '科技': { bg: '#e6e8f4', bg2: '#ccd2ec', ink: '#434f8c', en: 'TECH', icon: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/>' },
-            '時尚': { bg: '#f7e3e6', bg2: '#edc6ce', ink: '#9a3f52', en: 'FASHION', icon: '<path d="M10 6a2 2 0 1 1 3 1.7c-.7.5-1 1-1 1.8V10"/><path d="M12 10 3.4 16.6a1 1 0 0 0 .6 1.8h16a1 1 0 0 0 .6-1.8z"/>' },
-            '生活': { bg: '#f6ecdb', bg2: '#ecd8b6', ink: '#8a6532', en: 'LIFESTYLE', icon: '<path d="M4 9h12v4a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H15.5"/><path d="M8 2.5c-.8 1 .8 2 0 3.5M12 2.5c-.8 1 .8 2 0 3.5"/>' },
-            '旅遊': { bg: '#e1efe5', bg2: '#c4e0cd', ink: '#3c7452', en: 'TRAVEL', icon: '<path d="M2.5 11.5 21 3l-8.4 18.5-2.4-7.6z"/><path d="M10.2 13.9 21 3"/>' },
+            '科學科技': { bg: '#e2eff0', bg2: '#c5dfe2', ink: '#2f6b73', en: 'SCIENCE & TECH', icon: '<path d="M9 3h6M10 3v6l-5.6 9.5A2 2 0 0 0 6.1 21.5h11.8a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7.5 15h9"/>' },
+            '生活時尚': { bg: '#f7e8e2', bg2: '#efd0c4', ink: '#9a4f3f', en: 'LIFE & STYLE', icon: '<path d="M10 6a2 2 0 1 1 3 1.7c-.7.5-1 1-1 1.8V10"/><path d="M12 10 3.4 16.6a1 1 0 0 0 .6 1.8h16a1 1 0 0 0 .6-1.8z"/>' },
             '運動': { bg: '#fbe7da', bg2: '#f3cbb0', ink: '#a8532a', en: 'SPORTS', icon: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6c3.4 3.4 3.4 9.4 0 12.8M18.4 5.6c-3.4 3.4-3.4 9.4 0 12.8"/>' },
             '文化': { bg: '#efe5f3', bg2: '#dbc8e5', ink: '#6c4a80', en: 'CULTURE', icon: '<path d="M3 5.5c3-1.5 6-1.5 9 1 3-2.5 6-2.5 9-1V19c-3-1.5-6-1.5-9 1-3-2.5-6-2.5-9-1z"/><path d="M12 6.5V20"/>' },
-            '國際': { bg: '#e3ebf5', bg2: '#c6d6ea', ink: '#36598a', en: 'WORLD', icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>' },
+            '世界': { bg: '#e3ebf5', bg2: '#c6d6ea', ink: '#36598a', en: 'WORLD', icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>' },
         };
+        const QUIZ_KINDS = ['主題', '接句', '詞語'];
         const ICONS = {
             speaker: '<svg class="listen-spk" viewBox="0 0 24 24" fill="currentColor"><path d="M4 9.5v5a1 1 0 0 0 1 1h3l4.4 3.7a.8.8 0 0 0 1.3-.6V5.4a.8.8 0 0 0-1.3-.6L8 8.5H5a1 1 0 0 0-1 1z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".6"/></svg>',
             sparkle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18.5l-1.8-5.9L4.5 10.8 10.2 9z"/><path d="M19 3v3M17.5 4.5h3M5 17v3M3.5 18.5h3"/></svg>',
@@ -892,32 +927,10 @@
             toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
         }
 
-        function illustrationSvg(category, seedText) {
-            const st = CATEGORY_STYLE[category] || CATEGORY_STYLE['生活'];
-            let h = 0;
-            const s = String(seedText || category);
-            for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
-            const r = (n) => Math.abs((h >> n) % 100);
-            const gid = 'g' + Math.abs(h);
-            return `<svg viewBox="0 0 240 180" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(category)}插圖">
-                <defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${st.bg}"/><stop offset="1" stop-color="${st.bg2}"/></linearGradient></defs>
-                <rect width="240" height="180" fill="url(#${gid})"/>
-                <circle cx="${170 + r(1) % 50}" cy="${20 + r(3) % 40}" r="${46 + r(5) % 24}" fill="#fff" opacity=".28"/>
-                <circle cx="${20 + r(7) % 40}" cy="${150 - r(9) % 30}" r="${30 + r(11) % 20}" fill="#fff" opacity=".22"/>
-                <path d="M0 ${140 + r(2) % 16} q30 -14 60 0 t60 0 60 0 60 0 V180 H0z" fill="#fff" opacity=".18"/>
-                <use href="#petal" x="${24 + r(4) % 40}" y="${18 + r(6) % 30}" width="18" height="18" opacity=".8"/>
-                <use href="#petal" x="${180 + r(8) % 30}" y="${120 + r(10) % 30}" width="14" height="14" opacity=".7"/>
-                <g transform="translate(120 84)">
-                    <circle r="38" fill="#fff" opacity=".7"/>
-                    <g transform="translate(-21 -21) scale(1.75)" fill="none" stroke="${st.ink}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${st.icon}</g>
-                </g>
-                <text x="120" y="152" text-anchor="middle" font-family="Georgia, serif" font-size="11" letter-spacing="3.5" fill="${st.ink}" opacity=".75">${st.en}</text>
-            </svg>`;
-        }
-
-        function onImgError(img) {
-            const fig = img.closest('.card-figure');
-            if (fig) fig.innerHTML = illustrationSvg(fig.dataset.cat, fig.dataset.seed);
+        function normalizeCategory(cat) {
+            const c = String(cat || '').trim();
+            if (CATEGORIES.includes(c)) return c;
+            return CATEGORY_ALIASES[c] || '生活時尚';
         }
 
         /* ---------- 稍後再讀、閱讀紀錄 ---------- */
@@ -1054,11 +1067,8 @@
                 counts[a.category] = (counts[a.category] || 0) + 1;
             });
             const cats = ['全部'].concat(CATEGORIES.filter((c) => counts[c]));
-            const langs = [['all', '中英都看'], ['zh', '只看中文'], ['en', 'English']];
             document.getElementById('filters').innerHTML =
-                cats.map((c) => `<button type="button" class="chip" aria-pressed="${c === activeCategory}" onclick="setCategory('${c}')">${c}</button>`).join('') +
-                '<span class="chip-sep" aria-hidden="true"></span>' +
-                langs.map(([v, label]) => `<button type="button" class="chip" aria-pressed="${v === activeLang}" onclick="setLang('${v}')">${label}</button>`).join('');
+                cats.map((c) => `<button type="button" class="chip" aria-pressed="${c === activeCategory}" onclick="setCategory('${c}')">${c}</button>`).join('');
         }
 
         function setCategory(c) {
@@ -1068,22 +1078,14 @@
             showRound(false);
         }
 
-        function setLang(v) {
-            if (activeLang === v) return;
-            activeLang = v;
-            if (activeCategory !== '全部' && !filteredPool().length) activeCategory = '全部';
-            renderFilters();
-            showRound(false);
-        }
-
-        function filteredPool() {
+        function filteredPool(cat) {
             return feedPool.filter((a) =>
-                (activeCategory === '全部' || a.category === activeCategory) &&
+                (!cat || cat === '全部' || a.category === cat) &&
                 (activeLang === 'all' || a.lang === activeLang)
             );
         }
 
-        /* ---------- 文章輪替 ---------- */
+        /* ---------- 文章輪替：五大類各 3 篇 ---------- */
         let currentRound = [];
 
         function loadShown() {
@@ -1094,48 +1096,59 @@
             writeJson(FEED_SHOWN_7D_KEY, { keys: keys.slice(-600) });
         }
 
-        /** 依分類（或在單一分類內依來源）輪流挑，避免同一種文章擠在一起 */
-        function diversePick(list, n) {
-            const groupBy = activeCategory === '全部' ? 'category' : 'source';
-            const groups = new Map();
-            list.forEach((a) => {
-                const g = a[groupBy] || '';
-                if (!groups.has(g)) groups.set(g, []);
-                groups.get(g).push(a);
+        function pickFromPool(pool, n, shown, onScreen) {
+            let candidates = pool.filter((a) => !shown.has(articleStableKey(a)) && !onScreen.has(articleStableKey(a)));
+            let lapped = false;
+            if (candidates.length < n) {
+                const poolKeys = new Set(pool.map(articleStableKey));
+                saveShown(loadShown().filter((k) => !poolKeys.has(k)));
+                const fresh = pool.filter((a) => !onScreen.has(articleStableKey(a)));
+                candidates = candidates.concat(fresh.filter((a) => !candidates.includes(a)));
+                if (candidates.length < n) candidates = pool.slice();
+                lapped = true;
+                shown.clear();
+                loadShown().forEach((k) => shown.add(k));
+            }
+            const bySource = new Map();
+            shuffleArray(candidates).forEach((a) => {
+                const s = a.source || '';
+                if (!bySource.has(s)) bySource.set(s, []);
+                bySource.get(s).push(a);
             });
-            const queues = shuffleArray([...groups.values()]).map((q) => q.sort((x, y) => (y.dateMs || 0) - (x.dateMs || 0)));
+            const queues = [...bySource.values()].map((q) => q.sort((x, y) => (y.dateMs || 0) - (x.dateMs || 0)));
             const out = [];
             while (out.length < n && queues.some((q) => q.length)) {
                 for (const q of queues) {
                     if (q.length && out.length < n) out.push(q.shift());
                 }
             }
-            return out;
+            return { items: out, lapped };
         }
 
         function pickRound() {
-            const pool = filteredPool();
             const shown = new Set(loadShown());
             const onScreen = new Set(currentRound.map(articleStableKey));
-            let candidates = pool.filter((a) => !shown.has(articleStableKey(a)) && !onScreen.has(articleStableKey(a)));
+            const cats = activeCategory === '全部' ? CATEGORIES : [activeCategory];
+            const round = [];
             let lapped = false;
-            if (candidates.length < ROUND_SIZE) {
-                const poolKeys = new Set(pool.map(articleStableKey));
-                saveShown(loadShown().filter((k) => !poolKeys.has(k)));
-                const fresh = pool.filter((a) => !onScreen.has(articleStableKey(a)));
-                candidates = candidates.concat(fresh.filter((a) => !candidates.includes(a)));
-                if (candidates.length < ROUND_SIZE) candidates = pool.slice();
-                lapped = true;
-            }
-            const round = diversePick(candidates, ROUND_SIZE);
-            const keys = loadShown();
-            round.forEach((a) => keys.push(articleStableKey(a)));
-            saveShown([...new Set(keys)]);
+            cats.forEach((cat) => {
+                const pool = filteredPool(cat);
+                if (!pool.length) return;
+                const picked = pickFromPool(pool, PER_CATEGORY, shown, onScreen);
+                if (picked.lapped) lapped = true;
+                picked.items.forEach((a) => {
+                    round.push(a);
+                    onScreen.add(articleStableKey(a));
+                    shown.add(articleStableKey(a));
+                });
+            });
+            saveShown([...shown]);
             return { round, lapped };
         }
 
         function showRound(fromRefresh) {
             stopCurrentSpeech();
+            chatContextIdx = -1;
             const { round, lapped } = pickRound();
             currentRound = round;
             articles = round.slice();
@@ -1145,7 +1158,7 @@
                 renderArticles();
             }
             updateFeedStatus();
-            if (fromRefresh && lapped) showToast('這一類近一週的文章都看過一輪了，從頭再換');
+            if (fromRefresh && lapped) showToast('近一週的文章都看過一輪了，從頭再換');
         }
 
         function setStatus(text) {
@@ -1157,9 +1170,9 @@
             if (!feedPool.length) return;
             const sources = new Set(feedPool.map((a) => a.source)).size;
             const when = formatClock(feedFetchedAt);
-            const pool = filteredPool().length;
+            const cats = activeCategory === '全部' ? CATEGORIES.filter((c) => filteredPool(c).length) : [activeCategory];
             const lead = feedFromCache ? '網路不穩，先顯示上次抓到的文章 · ' : '';
-            setStatus(`${lead}最近 7 天 · ${sources} 個媒體 · 這一類共 ${pool} 篇，每次換 ${ROUND_SIZE} 篇${when ? ' · ' + when + ' 更新' : ''}`);
+            setStatus(`${lead}最近 7 天 · ${sources} 個媒體 · ${cats.length} 大類，每類 ${PER_CATEGORY} 篇${when ? ' · ' + when + ' 更新' : ''}`);
         }
 
         function articlesInWindow(list) {
@@ -1168,6 +1181,7 @@
             return (Array.isArray(list) ? list : []).filter((a) => {
                 const t = Number.isFinite(a.dateMs) ? a.dateMs : Date.parse(a.date || '');
                 a.dateMs = t;
+                a.category = normalizeCategory(a.category);
                 return Number.isFinite(t) && t >= start && t <= now + 6 * 3600 * 1000 && a.title && a.link;
             });
         }
@@ -1236,35 +1250,26 @@
             }
         }
 
-        /* ---------- 卡片 ---------- */
-        function figureHtml(a) {
-            const cat = a.category || '生活';
-            const seed = esc(a.title || '');
-            const inner = a.image
-                ? `<img src="${esc(a.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="onImgError(this)">`
-                : illustrationSvg(cat, a.title);
-            return `<figure class="card-figure" data-cat="${esc(cat)}" data-seed="${seed}">${inner}</figure>`;
-        }
-
-        function renderArticles() {
-            const html = articles.map((a, idx) => {
-                const st = CATEGORY_STYLE[a.category] || null;
-                const catStyle = st ? `style="--cat-bg:${st.bg};--cat-ink:${st.ink}"` : '';
-                const saved = isSaved(a);
-                const when = viewMode === 'saved' && a.savedAt ? '收藏於 ' + relativeTime(a.savedAt) : relativeTime(a.date);
-                const region = a.region && a.region !== '台灣' ? `<span class="region-tag">${esc(a.region)}</span>` : '';
-                return `
-                <article class="card${idx === chatContextIdx ? ' is-context' : ''}" lang="${a.lang === 'en' ? 'en' : 'zh-Hant'}" id="card${idx}" style="animation-delay:${idx * 40}ms" onclick="setChatContextFromCard(${idx})">
-                    <div class="card-body">
-                        <div class="card-kicker">
-                            ${a.category ? `<span class="cat-tag" ${catStyle}>${esc(a.category)}</span>` : ''}
+        /* ---------- 卡片：預設只顯示標題，點開再展開 ---------- */
+        function articleCardHtml(a, idx, opts) {
+            const saved = isSaved(a);
+            const when = opts && opts.whenLabel
+                ? opts.whenLabel
+                : (viewMode === 'saved' && a.savedAt ? '收藏於 ' + relativeTime(a.savedAt) : relativeTime(a.date));
+            const region = a.region && a.region !== '台灣' ? `<span class="region-tag">${esc(a.region)}</span>` : '';
+            const showCat = opts && opts.showCategory;
+            return `
+                <article class="card${idx === chatContextIdx ? ' is-context' : ''}" lang="${a.lang === 'en' ? 'en' : 'zh-Hant'}" id="card${idx}">
+                    <button type="button" class="card-title-btn" onclick="toggleExpand(${idx})" aria-expanded="false" id="titleBtn${idx}">${esc(a.title)}</button>
+                    <div class="card-expand" id="expand${idx}">
+                        <div class="card-meta">
+                            ${showCat && a.category ? `<span>${esc(a.category)}</span>` : ''}
                             <span class="card-source">${esc(a.source || '')}</span>
                             ${region}
                             ${when ? `<span>· ${esc(when)}</span>` : ''}
                         </div>
-                        <h2 class="card-title"><a href="${esc(a.link)}" target="_blank" rel="noopener" onclick="onArticleLinkClick(${idx})">${esc(a.title)}</a></h2>
                         <p class="card-excerpt">${esc(a.summary)}</p>
-                        <div class="card-actions" onclick="event.stopPropagation(); setChatContextFromCard(${idx})">
+                        <div class="card-actions">
                             <button type="button" class="listen-btn" id="ttsBtn${idx}" onclick="readSummary(${idx})" aria-label="聆聽這篇摘要">
                                 <span class="listen-icon">${ICONS.speaker}<span class="listen-eq"><i></i><i></i><i></i></span></span>
                                 <span class="listen-label">聆聽</span><span class="listen-meta">約 ${listenSeconds(a)} 秒</span>
@@ -1273,22 +1278,70 @@
                             <button type="button" class="act-btn save" id="saveBtn${idx}" aria-pressed="${saved}" onclick="toggleSave(${idx})">${ICONS.bookmark}<span>${saved ? '已收藏' : '稍後再讀'}</span></button>
                             <a class="act-btn act-link" href="${esc(a.link)}" target="_blank" rel="noopener" onclick="onArticleLinkClick(${idx})">讀原文${ICONS.external}</a>
                         </div>
-                    </div>
-                    ${figureHtml(a)}
-                    <div class="quiz-panel hidden" id="quizPanel${idx}" onclick="event.stopPropagation()">
-                        <div class="quiz-head">
-                            <h3>${ICONS.sparkle}AI 閱讀小測驗</h3>
-                            <button type="button" class="ghost-btn hidden" id="quizRegenBtn${idx}" onclick="loadReadingQuiz(${idx}, true)">換一組題目</button>
+                        <div class="quiz-panel hidden" id="quizPanel${idx}">
+                            <div class="quiz-head">
+                                <h3>${ICONS.sparkle}AI 閱讀小測驗</h3>
+                                <button type="button" class="ghost-btn hidden" id="quizRegenBtn${idx}" onclick="loadReadingQuiz(${idx}, true)">換一組題目</button>
+                            </div>
+                            <p class="quiz-status" id="quizStatus${idx}" aria-live="polite"></p>
+                            <div id="aiSummary${idx}" class="hidden"></div>
+                            <div id="quizQuestions${idx}"></div>
                         </div>
-                        <p class="quiz-status" id="quizStatus${idx}" aria-live="polite"></p>
-                        <div id="aiSummary${idx}" class="hidden"></div>
-                        <div id="quizQuestions${idx}"></div>
                     </div>
                 </article>`;
-            }).join('');
-            document.getElementById('contentArea').innerHTML = html;
+        }
+
+        function renderArticles() {
+            let html = '';
+            if (viewMode === 'saved') {
+                html = `<div class="cat-block"><div class="cat-articles">${articles.map((a, idx) => articleCardHtml(a, idx, { showCategory: true })).join('')}</div></div>`;
+            } else {
+                const cats = activeCategory === '全部'
+                    ? CATEGORIES.filter((c) => articles.some((a) => a.category === c))
+                    : [activeCategory];
+                html = cats.map((cat, ci) => {
+                    const st = CATEGORY_STYLE[cat] || {};
+                    const items = articles
+                        .map((a, idx) => ({ a, idx }))
+                        .filter(({ a }) => a.category === cat);
+                    if (!items.length) return '';
+                    return `
+                    <section class="cat-block" style="--cat-bg:${st.bg || 'var(--paper-2)'};--cat-ink:${st.ink || 'var(--ink)'};animation-delay:${ci * 50}ms">
+                        <div class="cat-block-head">
+                            <h2>${esc(cat)}</h2>
+                            <span class="cat-en">${esc(st.en || '')}</span>
+                        </div>
+                        <div class="cat-articles">
+                            ${items.map(({ a, idx }) => articleCardHtml(a, idx)).join('')}
+                        </div>
+                    </section>`;
+                }).join('');
+            }
+            document.getElementById('contentArea').innerHTML = html || '';
             if (chatContextIdx >= articles.length) chatContextIdx = -1;
             updateChatContextDisplay();
+        }
+
+        function toggleExpand(idx) {
+            const card = document.getElementById('card' + idx);
+            const btn = document.getElementById('titleBtn' + idx);
+            if (!card) return;
+            const willOpen = !card.classList.contains('is-open');
+            document.querySelectorAll('.card.is-open').forEach((el) => {
+                if (el.id !== 'card' + idx) {
+                    el.classList.remove('is-open');
+                    const b = el.querySelector('.card-title-btn');
+                    if (b) b.setAttribute('aria-expanded', 'false');
+                    const panel = el.querySelector('.quiz-panel');
+                    if (panel) panel.classList.add('hidden');
+                    const qBtn = el.querySelector('.act-btn.quiz');
+                    if (qBtn) qBtn.setAttribute('aria-expanded', 'false');
+                }
+            });
+            card.classList.toggle('is-open', willOpen);
+            if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            if (willOpen) setChatContextFromCard(idx);
+            if (!willOpen && currentPlayingIdx === idx) stopCurrentSpeech();
         }
 
         function onArticleLinkClick(idx) {
@@ -1410,6 +1463,7 @@
             const letters = ['A', 'B', 'C', 'D'];
             const stripOptLetter = (text) => String(text || '').replace(/^\s*[ABCD][\.\)、．]\s*/i, '').trim();
             qBox.innerHTML = qs.map((q, qIdx) => {
+                const kind = QUIZ_KINDS[qIdx] || '';
                 const optHtml = (q.options || []).slice(0, 4).map((opt, oIdx) => `
                     <label class="quiz-opt-label" data-o="${oIdx}">
                         <input type="radio" name="quiz_${idx}_${qIdx}" value="${oIdx}" />
@@ -1418,7 +1472,7 @@
                     </label>`).join('');
                 return `
                     <div class="quiz-q" id="quizQ_${idx}_${qIdx}">
-                        <div class="quiz-q-title">${qIdx + 1}. ${esc(q.question || '')}</div>
+                        <div class="quiz-q-title">${kind ? `<span class="quiz-q-kind">${esc(kind)}</span>` : ''}${qIdx + 1}. ${esc(q.question || '')}</div>
                         <div class="quiz-options">${optHtml}</div>
                         <div class="quiz-explanation" id="quizExpl_${idx}_${qIdx}">${esc(q.explanation || '')}</div>
                     </div>`;

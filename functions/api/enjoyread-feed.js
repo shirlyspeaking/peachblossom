@@ -11,36 +11,37 @@ const FRESH_MS = 15 * 60 * 1000;
 const STALE_KEEP_SECONDS = 24 * 60 * 60;
 const PER_SOURCE = 8;
 const FETCH_TIMEOUT_MS = 7000;
-const SUMMARY_TARGET = { zh: 120, en: 240 };
-/** 列表節選約三行；太短的（只有一句話）不列入 */
-const SUMMARY_MIN = { zh: 60, en: 120 };
-const CACHE_VERSION = "v4";
+const SUMMARY_TARGET = { zh: 100, en: 180 };
+/** 節選約 100 字；太短的不列入 */
+const SUMMARY_MIN = { zh: 45, en: 90 };
+const CACHE_VERSION = "v5";
 
+/** 五大類：科學科技、生活時尚、運動、文化、世界 */
 const RSS_SOURCES = [
-  { name: "泛科學", url: "https://pansci.asia/feed/", category: "科學", lang: "zh", region: "台灣" },
-  { name: "科技新報", url: "https://technews.tw/feed", category: "科技", lang: "zh", region: "台灣" },
-  { name: "中央社科技", url: "https://feeds.feedburner.com/rsscna/technology", category: "科技", lang: "zh", region: "台灣" },
+  { name: "泛科學", url: "https://pansci.asia/feed/", category: "科學科技", lang: "zh", region: "台灣" },
+  { name: "科技新報", url: "https://technews.tw/feed", category: "科學科技", lang: "zh", region: "台灣" },
+  { name: "中央社科技", url: "https://feeds.feedburner.com/rsscna/technology", category: "科學科技", lang: "zh", region: "台灣" },
   { name: "中央社文化", url: "https://feeds.feedburner.com/rsscna/culture", category: "文化", lang: "zh", region: "台灣" },
   { name: "中央社體育", url: "https://feeds.feedburner.com/rsscna/sport", category: "運動", lang: "zh", region: "台灣" },
   { name: "運動視界", url: "https://www.sportsv.net/feed", category: "運動", lang: "zh", region: "台灣" },
-  { name: "自由時報生活", url: "https://news.ltn.com.tw/rss/life.xml", category: "生活", lang: "zh", region: "台灣" },
-  { name: "Yahoo 旅遊", url: "https://tw.news.yahoo.com/rss/travel", category: "旅遊", lang: "zh", region: "台灣" },
-  { name: "Yahoo 健康", url: "https://tw.news.yahoo.com/rss/health", category: "生活", lang: "zh", region: "台灣" },
-  { name: "Vogue 台灣", url: "https://www.vogue.com.tw/feed/rss", category: "時尚", lang: "zh", region: "台灣" },
-  { name: "Hypebeast 中文", url: "https://hypebeast.com/zh/feed", category: "時尚", lang: "zh", region: "國際" },
-  { name: "換日線", url: "https://crossing.cw.com.tw/rss", category: "國際", lang: "zh", region: "國際" },
-  { name: "紐約時報中文網", url: "https://cn.nytimes.com/rss/", category: "國際", lang: "zh", region: "美國" },
-  { name: "法廣 RFI", url: "https://www.rfi.fr/tw/rss", category: "國際", lang: "zh", region: "法國" },
-  { name: "BBC 中文", url: "https://feeds.bbci.co.uk/zhongwen/trad/rss.xml", category: "國際", lang: "zh", region: "英國" },
-  { name: "CNA Lifestyle", url: "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6511", category: "生活", lang: "en", region: "新加坡" },
-  { name: "CNA Singapore", url: "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=10416", category: "國際", lang: "en", region: "新加坡" },
-  { name: "The Straits Times Life", url: "https://www.straitstimes.com/news/life/rss.xml", category: "生活", lang: "en", region: "新加坡" },
-  { name: "Harper's Bazaar SG", url: "https://www.harpersbazaar.com.sg/feed/", category: "時尚", lang: "en", region: "新加坡" },
-  { name: "Mothership", url: "https://mothership.sg/feed/", category: "生活", lang: "en", region: "新加坡" },
-  { name: "Vogue", url: "https://www.vogue.com/feed/rss", category: "時尚", lang: "en", region: "美國" },
-  { name: "WWD", url: "https://wwd.com/feed/", category: "時尚", lang: "en", region: "美國" },
-  { name: "Smithsonian", url: "https://www.smithsonianmag.com/rss/latest_articles/", category: "科學", lang: "en", region: "美國" },
-  { name: "BBC Science", url: "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml", category: "科學", lang: "en", region: "英國" },
+  { name: "自由時報生活", url: "https://news.ltn.com.tw/rss/life.xml", category: "生活時尚", lang: "zh", region: "台灣" },
+  { name: "Yahoo 旅遊", url: "https://tw.news.yahoo.com/rss/travel", category: "生活時尚", lang: "zh", region: "台灣" },
+  { name: "Yahoo 健康", url: "https://tw.news.yahoo.com/rss/health", category: "生活時尚", lang: "zh", region: "台灣" },
+  { name: "Vogue 台灣", url: "https://www.vogue.com.tw/feed/rss", category: "生活時尚", lang: "zh", region: "台灣" },
+  { name: "Hypebeast 中文", url: "https://hypebeast.com/zh/feed", category: "生活時尚", lang: "zh", region: "國際" },
+  { name: "換日線", url: "https://crossing.cw.com.tw/rss", category: "世界", lang: "zh", region: "國際" },
+  { name: "紐約時報中文網", url: "https://cn.nytimes.com/rss/", category: "世界", lang: "zh", region: "美國" },
+  { name: "法廣 RFI", url: "https://www.rfi.fr/tw/rss", category: "世界", lang: "zh", region: "法國" },
+  { name: "BBC 中文", url: "https://feeds.bbci.co.uk/zhongwen/trad/rss.xml", category: "世界", lang: "zh", region: "英國" },
+  { name: "CNA Lifestyle", url: "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6511", category: "生活時尚", lang: "en", region: "新加坡" },
+  { name: "CNA Singapore", url: "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=10416", category: "世界", lang: "en", region: "新加坡" },
+  { name: "The Straits Times Life", url: "https://www.straitstimes.com/news/life/rss.xml", category: "生活時尚", lang: "en", region: "新加坡" },
+  { name: "Harper's Bazaar SG", url: "https://www.harpersbazaar.com.sg/feed/", category: "生活時尚", lang: "en", region: "新加坡" },
+  { name: "Mothership", url: "https://mothership.sg/feed/", category: "生活時尚", lang: "en", region: "新加坡" },
+  { name: "Vogue", url: "https://www.vogue.com/feed/rss", category: "生活時尚", lang: "en", region: "美國" },
+  { name: "WWD", url: "https://wwd.com/feed/", category: "生活時尚", lang: "en", region: "美國" },
+  { name: "Smithsonian", url: "https://www.smithsonianmag.com/rss/latest_articles/", category: "科學科技", lang: "en", region: "美國" },
+  { name: "BBC Science", url: "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml", category: "科學科技", lang: "en", region: "英國" },
 ];
 
 /** 中學生閱讀平台：標題含這些字的暴力、犯罪、色情新聞不列入 */

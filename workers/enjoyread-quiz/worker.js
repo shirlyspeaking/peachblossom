@@ -391,22 +391,16 @@ async function handleQuizRequest(request, env) {
     );
   }
 
-  const quizFocuses = [
-    "主旨理解、細節辨識、推論判斷",
-    "關鍵詞理解、因果關係、作者觀點",
-    "段落重點、資訊整合、延伸思考",
-    "事實判讀、概念比較、學習反思",
-  ];
-  const focusIndex = Math.abs(hashString(generationId)) % quizFocuses.length;
-  const quizFocus = quizFocuses[focusIndex];
-
   const systemPrompt = `你是一位中學教育專家。請根據以下材料（可能僅有新聞標題與短摘要）：
 1. 撰寫一篇 400 字以內的精華短文，幫助中學生理解主題，用詞淺白；若資訊不足請合理推展，但不要捏造具體數據或引述。
-2. 根據這篇精華短文出 3 題選擇題，每題剛好 4 個選項，標記正確答案索引（0-3），並提供簡短解析。
-3. 本次題型焦點：${quizFocus}。
+2. 根據這篇精華短文出剛好 3 題選擇題，每題 4 個選項，標記正確答案索引（0-3），並提供簡短解析。
+3. 三題題型必須依序固定為：
+   - 第 1 題：整篇文章主題／主旨的選擇題（問這篇在說什麼、核心重點是什麼）。
+   - 第 2 題：給前半句接後半句（題幹是文章內容的前半句＋「_____」，四個選項是可能的後半句；正確答案須符合精華短文事實）。
+   - 第 3 題：詞語使用（挑出精華短文中的關鍵詞／成語／專有名詞，問意思或用法）。
 4. ${
     regenerate
-      ? `這是重新出題，批次代號：${generationId}。請務必重新設計題幹與選項，避免與常見模板重複。`
+      ? `這是重新出題，批次代號：${generationId}。請重新設計題幹與選項，避免與常見模板重複，但仍維持上述三種題型順序。`
       : "首次出題請題目清楚、選項具辨析度。"
   }
 
@@ -423,7 +417,7 @@ async function handleQuizRequest(request, env) {
   ]
 }
 
-只回傳 JSON，不要其他文字。questions 必須恰好 3 筆。`;
+只回傳 JSON，不要其他文字。questions 必須恰好 3 筆，且依序對應主題、接句、詞語三題。`;
 
   try {
     const raw = await chatDeepSeek(env, systemPrompt, content, regenerate);
