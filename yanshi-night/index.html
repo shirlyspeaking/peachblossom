@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>燕市一夜</title>
+  <meta name="description" content="人在燕市這一夜。來路分頭走，兩次離開都譯懂，歌才由樂轉泣。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../shiji-clay/clay.css">
+</head>
+<body data-app="night">
+  <div id="app"></div>
+  <script src="../shiji-clay/story.js"></script>
+  <script src="../shiji-clay/engine.js"></script>
+  <script>
+    ClayEngine.mount({
+      root: document.getElementById("app"),
+      id: "night",
+      home: "tavern",
+      kicker: "燕市一夜",
+      title: "燕市一夜",
+      blurb: "人在酒肆。來路可以分頭走。榆次和邯鄲都譯懂，歌才由樂轉泣。",
+      intro: "這一夜在燕市。築還沒有響。屠狗者說：從衛走到這張桌子的那些話，你若譯不通，歌就唱不下去。",
+      chain: [],
+      required: ["wei", "court", "yewang", "yuci", "handan", "market", "deep", "tian"]
+    });
+  </script>
+</body>
+</html>

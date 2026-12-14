@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>太史行</title>
+  <meta name="description" content="史記列傳架。先開燕市這一卷，把荊軻開頭譯成自己的話。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../shiji-clay/clay.css">
+</head>
+<body data-app="hall">
+  <div id="app"></div>
+  <script src="../shiji-clay/story.js"></script>
+  <script src="../shiji-clay/engine.js"></script>
+  <script>
+    ClayEngine.mount({
+      root: document.getElementById("app"),
+      id: "hall",
+      home: "hall",
+      kicker: "史記行路",
+      title: "太史行",
+      blurb: "一架列傳。這一版先開燕市。易水、鴻門、負荊、漁父還鎖著。",
+      intro: "太史公把人寫成一卷一卷。架子上先只有燕市是開的。走進這一卷，仍是從衛走到薊。",
+      chain: ["linzi", "puyang", "yewang", "yuci", "handan", "ji"],
+      required: ["wei", "court", "yewang", "yuci", "handan", "market", "deep", "tian"]
+    });
+  </script>
+</body>
+</html>

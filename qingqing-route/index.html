@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>慶卿行路</title>
+  <meta name="description" content="地圖六站：跟著荊軻從衛走到燕，把《史記・刺客列傳》譯成自己的話。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../shiji-clay/clay.css">
+</head>
+<body data-app="route">
+  <div id="app"></div>
+  <script src="../shiji-clay/story.js"></script>
+  <script src="../shiji-clay/engine.js"></script>
+  <script>
+    ClayEngine.mount({
+      root: document.getElementById("app"),
+      id: "route",
+      home: "map",
+      kicker: "地圖六站",
+      title: "慶卿行路",
+      blurb: "人從南走到北。地圖上亮起來的地方，才走得進。",
+      intro: "秦一天天往東。你跟著一個衛國人往北走。衛人叫他慶卿，到了燕叫他荊卿。他幾乎不解釋自己。你要做的，是把《史記》的句子譯成白話。譯通了，下一處才開。",
+      chain: ["linzi", "puyang", "yewang", "yuci", "handan", "ji"],
+      required: ["wei", "court", "yewang", "yuci", "handan", "market", "deep", "tian"]
+    });
+  </script>
+</body>
+</html>

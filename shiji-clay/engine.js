@@ -1,0 +1,835 @@
+(function () {
+  const S = window.SHIJI_STORY;
+  const IMG = "../shiji-clay/images/";
+  const ORDER = ["frames", "tasks", "choice", "cloze", "mute", "wall"];
+  const SIMPLIFIED = {
+    称: "稱", 迁: "遷", 听: "聽", 于: "於", 这: "這", 个: "個", 后: "後",
+    里: "裡", 并: "並", 与: "與", 说: "說", 剑: "劍", 门: "門", 见: "見",
+    来: "來", 过: "過", 为: "為", 还: "還", 对: "對", 时: "時", 乐: "樂",
+    离: "離", 开: "開", 让: "讓", 应: "應", 欢: "歡", 实: "實", 经: "經",
+    刚: "剛", 吓: "嚇", 随: "隨", 着: "著", 从: "從", 会: "會", 东: "東",
+    战: "戰", 国: "國", 赵: "趙", 齐: "齊", 书: "書", 虽: "雖", 无: "無"
+  };
+
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+  function norm(s) {
+    return [...String(s ?? "")].map((ch) => SIMPLIFIED[ch] || ch).join("");
+  }
+  function reduceMotion() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function mount(cfg) {
+    const root = cfg.root;
+    const key = "clay-shiji:" + cfg.id + ":v1";
+    let state = load();
+    const ui = {
+      screen: state.pov ? null : "intro",
+      stationId: null,
+      step: "frames",
+      frame: 0,
+      sub: 0,
+      tries: 0,
+      draft: "",
+      draft2: "",
+      wallDraft: "",
+      feedback: "",
+      good: false,
+      showRef: false,
+      helpOpen: false,
+      helpReply: "",
+      helpCount: 0,
+      choiceResult: null,
+      crowd: false,
+      holding: false,
+      heldIds: {},
+      passage: false,
+      note: "",
+      gain: 0,
+      inVolume: false,
+      back: "map",
+      bIndex: 0,
+      bLeft: 10000,
+      bStreak: 0,
+      bLocked: false,
+      holdTimer: 0,
+      tick: 0
+    };
+    if (state.pov) goFront(false);
+
+    function fresh() {
+      return { pov: null, done: [], texts: {}, walls: {}, misses: {}, coins: 0, bonusPlayed: false, bonusCoins: 0 };
+    }
+    function load() {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fresh();
+        const s = JSON.parse(raw);
+        s.done = Array.isArray(s.done) ? s.done : [];
+        s.texts = s.texts || {};
+        s.walls = s.walls || {};
+        s.misses = s.misses || {};
+        s.coins = Number(s.coins) || 0;
+        s.bonusCoins = Number(s.bonusCoins) || 0;
+        s.bonusPlayed = !!s.bonusPlayed;
+        return s;
+      } catch (e) {
+        return fresh();
+      }
+    }
+    function save() {
+      try { localStorage.setItem(key, JSON.stringify(state)); } catch (e) { /* private mode */ }
+    }
+    function clearTimers() {
+      clearTimeout(ui.holdTimer);
+      clearTimeout(ui.after);
+      clearInterval(ui.tick);
+    }
+    function placeById(id) {
+      return S.places.find((p) => p.id === id);
+    }
+    function station() {
+      return S.stations[ui.stationId];
+    }
+    function placeComplete(place) {
+      return place.stations.every((id) => state.done.includes(id));
+    }
+    function allRequired() {
+      return cfg.required.every((id) => state.done.includes(id));
+    }
+    function mapPlaces() {
+      if (cfg.home === "tavern") return S.places.filter((p) => p.id !== "ji");
+      return S.places;
+    }
+    function lockReason(place) {
+      if (placeComplete(place)) return "";
+      if (cfg.home === "tavern") {
+        if (place.id === "linzi" || place.id === "puyang") return "";
+        if (place.id === "yewang" && !placeComplete(placeById("puyang"))) return "先走過濮陽。";
+        if ((place.id === "yuci" || place.id === "handan") && !placeComplete(placeById("yewang"))) {
+          return "先看野王。衛被挪走之後，路才往西。";
+        }
+        return "";
+      }
+      const idx = cfg.chain.indexOf(place.id);
+      if (idx < 0) return "";
+      for (let i = 0; i < idx; i++) {
+        const prev = placeById(cfg.chain[i]);
+        if (!placeComplete(prev)) return "先走到" + prev.name + "。";
+      }
+      return "";
+    }
+    function jing() { return state.pov === "jing"; }
+    function goFront(doRender) {
+      clearTimers();
+      if (!state.pov) ui.screen = "intro";
+      else if (cfg.home === "hall" && !ui.inVolume) ui.screen = "hall";
+      else if (cfg.home === "tavern") ui.screen = "tavern";
+      else ui.screen = "map";
+      if (doRender !== false) render();
+    }
+    function snapshot() {
+      const a = root.querySelector("#answer");
+      const q = root.querySelector("#quote");
+      const w = root.querySelector("#wall");
+      if (a) ui.draft = a.value;
+      if (q) ui.draft2 = q.value;
+      if (w) ui.wallDraft = w.value;
+    }
+
+    function gradeText(raw, task) {
+      const text = norm(raw.trim());
+      if (text.length < 2) return { ok: false, reason: "先寫一句白話。" };
+      const line = norm(task.line || "").replace(/\s/g, "");
+      if (text.replace(/\s/g, "") === line) return { ok: false, reason: "這是原文。請寫成自己的白話。" };
+      for (const f of task.forbid || []) {
+        const hit = new RegExp(f.re).test(text);
+        const spared = f.unless && new RegExp(f.unless).test(text);
+        if (hit && !spared) return { ok: false, reason: f.hint };
+      }
+      const missing = (task.senses || []).filter((s) => !s.any.some((k) => text.includes(norm(k))));
+      if (missing.length) return { ok: false, reason: missing[0].hint };
+      return { ok: true };
+    }
+
+    function award(n) {
+      const gain = Number(n) || 0;
+      if (gain) state.coins += gain;
+      ui.gain = gain;
+      save();
+    }
+    function rememberMiss(task, ok) {
+      if (!task.missKey) return;
+      if (ok) delete state.misses[task.missKey];
+      else state.misses[task.missKey] = true;
+    }
+
+    function openStation(id, back) {
+      clearTimers();
+      const st = S.stations[id];
+      ui.stationId = id;
+      ui.back = back || "map";
+      ui.frame = 0;
+      ui.sub = 0;
+      ui.tries = 0;
+      ui.draft = "";
+      ui.draft2 = "";
+      ui.wallDraft = "";
+      ui.feedback = "";
+      ui.good = false;
+      ui.showRef = false;
+      ui.helpOpen = false;
+      ui.helpReply = "";
+      ui.choiceResult = null;
+      ui.crowd = false;
+      ui.holding = false;
+      ui.heldIds = {};
+      ui.gain = 0;
+      ui.pending = false;
+      ui.screen = "station";
+      ui.step = (st.order || ORDER)[0];
+      if (id === "market") pluck();
+      render();
+    }
+    function stepExists(st, step) {
+      if (step === "frames") return !!(st.frames && st.frames.length);
+      if (step === "tasks") return !!(st.tasks && st.tasks.length);
+      if (step === "choice") return !!st.choice;
+      if (step === "cloze") return !!st.cloze;
+      if (step === "mute") return !!st.mute;
+      if (step === "wall") return !!st.wall;
+      return false;
+    }
+    function goNext() {
+      const st = station();
+      const order = st.order || ORDER;
+      if (ui.step === "tasks" && st.tasks && ui.sub < st.tasks.length - 1) {
+        beginTask(ui.sub + 1);
+        return;
+      }
+      const i = order.indexOf(ui.step);
+      for (let j = i + 1; j < order.length; j++) {
+        if (stepExists(st, order[j])) {
+          ui.step = order[j];
+          ui.feedback = "";
+          ui.good = false;
+          ui.showRef = false;
+          ui.tries = 0;
+          ui.choiceResult = null;
+          ui.gain = 0;
+          if (order[j] === "tasks") beginTask(0);
+          else render();
+          return;
+        }
+      }
+      finishStation(st.id);
+    }
+    function beginTask(index) {
+      const task = station().tasks[index];
+      ui.sub = index;
+      ui.step = "tasks";
+      ui.tries = 0;
+      ui.showRef = false;
+      ui.draft = "";
+      ui.feedback = "";
+      ui.good = false;
+      ui.gain = 0;
+      if (task.holdMs && !ui.heldIds[task.id]) {
+        ui.holding = true;
+        render();
+        const ms = reduceMotion() ? 400 : task.holdMs;
+        clearTimeout(ui.holdTimer);
+        ui.holdTimer = setTimeout(() => {
+          ui.holding = false;
+          ui.heldIds[task.id] = true;
+          render();
+        }, ms);
+        return;
+      }
+      ui.holding = false;
+      render();
+    }
+    function finishStation(id) {
+      if (!state.done.includes(id)) state.done.push(id);
+      save();
+      const place = S.places.find((p) => p.stations.includes(id));
+      const next = place.stations.find((sid) => !state.done.includes(sid));
+      if (next) {
+        openStation(next, ui.back);
+        return;
+      }
+      if (allRequired() && !state.bonusPlayed) {
+        startBonus();
+        return;
+      }
+      ui.screen = ui.back === "tavern" ? "tavern" : "map";
+      ui.note = "";
+      render();
+    }
+    function currentTask() {
+      const st = station();
+      if (!st || ui.step !== "tasks") return null;
+      return st.tasks[ui.sub];
+    }
+    function submitTask() {
+      snapshot();
+      const task = currentTask();
+      const result = gradeText(ui.draft, task);
+      if (!result.ok) {
+        ui.tries += 1;
+        ui.good = false;
+        ui.feedback = result.reason;
+        rememberMiss(task, false);
+        if (ui.tries >= 2) ui.showRef = true;
+        save();
+        render();
+        return;
+      }
+      state.texts[task.id] = ui.draft.trim();
+      rememberMiss(task, true);
+      award(task.coin);
+      ui.good = true;
+      ui.feedback = "譯通了。";
+      ui.pending = true;
+      render();
+    }
+    function acceptRef(task, textId) {
+      state.texts[textId] = (ui.draft || "").trim() || "（對照參考譯法）";
+      if (task.missKey) state.misses[task.missKey] = true;
+      award(task.coinAfterRef ?? 1);
+      ui.showRef = false;
+      goNext();
+    }
+    function submitCloze() {
+      snapshot();
+      const c = station().cloze;
+      const quote = norm(ui.draft2).replace(/[「」『』！。，、\s]/g, "");
+      const earlier = c.wrongEarlier && quote.includes(norm(c.wrongEarlier)) && !c.quoteAny.some((k) => quote.includes(k));
+      if (!c.quoteAny.some((k) => quote.includes(k))) {
+        ui.tries += 1;
+        ui.good = false;
+        ui.feedback = earlier ? c.earlierHint : "這一句還不對。再在原文裡找找「目攝」。";
+        if (ui.tries >= 2) ui.showRef = true;
+        render();
+        return;
+      }
+      const result = gradeText(ui.draft, c);
+      if (!result.ok) {
+        ui.tries += 1;
+        ui.good = false;
+        ui.feedback = result.reason;
+        if (ui.tries >= 2) ui.showRef = true;
+        render();
+        return;
+      }
+      state.texts[c.id] = ui.draft.trim();
+      award(c.coin);
+      ui.good = true;
+      ui.feedback = "這一句找到了，也譯通了。";
+      ui.pending = true;
+      render();
+    }
+    function enterPlace(place) {
+      const reason = lockReason(place);
+      if (reason) { ui.note = reason; render(); return; }
+      if (placeComplete(place)) { ui.note = place.name + "已經走過。譯文在結算裡。"; render(); return; }
+      const next = place.stations.find((id) => !state.done.includes(id));
+      if (next) openStation(next, "map");
+    }
+    function resumeFinale() {
+      if (!(placeComplete(placeById("yuci")) && placeComplete(placeById("handan")))) return;
+      const next = ["market", "deep", "tian"].find((id) => !state.done.includes(id));
+      if (next) openStation(next, "tavern");
+      else if (!state.bonusPlayed) startBonus();
+      else { ui.screen = "end"; render(); }
+    }
+    function startBonus() {
+      clearTimers();
+      ui.screen = "bonus";
+      ui.bIndex = 0;
+      ui.bLeft = 10000;
+      ui.bStreak = 0;
+      ui.bLocked = false;
+      ui.feedback = "";
+      render();
+      armTimer();
+    }
+    function armTimer() {
+      clearInterval(ui.tick);
+      ui.tick = setInterval(() => {
+        ui.bLeft -= 100;
+        const bar = root.querySelector(".timer span");
+        const num = root.querySelector(".timer-num");
+        if (bar) bar.style.transform = "scaleX(" + Math.max(0, ui.bLeft / 10000) + ")";
+        if (num) num.textContent = String(Math.max(0, Math.ceil(ui.bLeft / 1000)));
+        if (ui.bLeft <= 0) answerBonus(-1);
+      }, 100);
+    }
+    function answerBonus(index) {
+      if (ui.bLocked) return;
+      ui.bLocked = true;
+      clearInterval(ui.tick);
+      const item = S.bonus[ui.bIndex];
+      const ok = index === item.a;
+      if (ok) {
+        ui.bStreak += 1;
+        state.coins += 1;
+        state.bonusCoins += 1;
+        ui.feedback = "＋1 金餅";
+        ui.good = true;
+      } else {
+        ui.bStreak = 0;
+        ui.feedback = "這一詞是：「" + item.options[item.a] + "」。";
+        ui.good = false;
+      }
+      if (ui.bStreak === 4) {
+        state.coins += 2;
+        state.bonusCoins += 2;
+        ui.feedback += " 連續四題，再加 2。";
+      }
+      save();
+      render();
+      ui.after = setTimeout(() => {
+        ui.bIndex += 1;
+        ui.feedback = "";
+        ui.bLocked = false;
+        if (ui.bIndex >= S.bonus.length) {
+          state.bonusPlayed = true;
+          save();
+          ui.screen = "end";
+          render();
+          return;
+        }
+        ui.bLeft = 10000;
+        render();
+        armTimer();
+      }, ok ? 500 : 900);
+    }
+    function pluck() {
+      try {
+        const ctx = new AudioContext();
+        [392, 494, 587].forEach((freq, i) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = "triangle";
+          o.frequency.value = freq;
+          const t = ctx.currentTime + i * 0.18;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.06, t + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+          o.connect(g).connect(ctx.destination);
+          o.start(t);
+          o.stop(t + 0.6);
+        });
+      } catch (e) { /* autoplay or missing audio */ }
+    }
+    function segment(line, helps) {
+      const dict = Object.assign({}, S.GLOSS, helps || {});
+      const keys = Object.keys(dict).sort((a, b) => b.length - a.length);
+      const out = [];
+      let i = 0;
+      while (i < line.length) {
+        const hit = keys.find((k) => line.startsWith(k, i));
+        if (hit) {
+          out.push({ t: hit, g: dict[hit] });
+          i += hit.length;
+        } else {
+          let j = i + 1;
+          while (j < line.length && !keys.some((k) => line.startsWith(k, j))) j += 1;
+          out.push({ t: line.slice(i, j), g: null });
+          i = j;
+        }
+      }
+      return out;
+    }
+
+    function coins() {
+      const n = Math.min(8, state.coins);
+      const beads = Array.from({ length: n }, () => '<i class="bead"></i>').join("");
+      return '<div class="coin" aria-label="金餅 ' + state.coins + '"><span class="beads">' + beads + '</span><b>' + state.coins + '</b></div>';
+    }
+    function header() {
+      return (
+        '<header class="top"><button class="brand" type="button" data-act="front">' +
+        '<p class="kicker">' + esc(cfg.kicker) + '</p><h1>' + esc(cfg.title) + '</h1></button>' +
+        '<div class="top-actions"><button class="btn ghost" type="button" data-act="passage">原文</button>' +
+        coins() + "</div></header>"
+      );
+    }
+    function siblings() {
+      const items = [
+        ["route", "慶卿行路", "../qingqing-route/"],
+        ["night", "燕市一夜", "../yanshi-night/"],
+        ["hall", "太史行", "../taishi-road/"]
+      ];
+      return '<nav class="siblings" aria-label="另外兩種走法">' + items.map((it) => {
+        const here = it[0] === cfg.id ? ' aria-current="page"' : "";
+        return '<a href="' + it[2] + '"' + here + ">" + it[1] + "</a>";
+      }).join("") + "</nav>";
+    }
+    function passageLayer() {
+      if (!ui.passage) return "";
+      return '<div class="passage" role="dialog" aria-modal="true" aria-label="刺客列傳這一段"><article class="panel"><p class="tiny">《史記・刺客列傳》</p><p>' +
+        esc(S.passage) + '</p><div class="row"><button class="btn primary" type="button" data-act="close-passage">闔上</button></div></article></div>';
+    }
+    function svgMap() {
+      const dong = state.done.includes("yewang");
+      return (
+        '<svg class="map-svg" viewBox="0 0 100 100" role="img" aria-label="戰國末年形勢簡圖，北在上">' +
+        '<rect width="100" height="100" fill="#e7d3b0"/>' +
+        '<ellipse cx="16" cy="64" rx="13" ry="16" fill="#c46a4a" opacity="0.33"/>' +
+        '<text x="11" y="66" font-size="4.2" fill="#6a2e22" font-family="Noto Serif TC, serif">秦</text>' +
+        '<path d="M6 78 Q 34 68 52 80 T 96 74" fill="none" stroke="#7ea8bb" stroke-width="1.3"/>' +
+        '<text x="78" y="84" font-size="2.6" fill="#3e6474" font-family="Noto Serif TC, serif">河</text>' +
+        '<path d="M24 24 L 38 48 L 30 74" fill="none" stroke="#9a7b52" stroke-width="1.8" stroke-linecap="round"/>' +
+        '<text x="18" y="22" font-size="2.8" fill="#6b5132" font-family="Noto Serif TC, serif">太行</text>' +
+        '<text x="4" y="8" font-size="3" fill="#5c4030" font-family="Noto Serif TC, serif">北・燕</text>' +
+        '<text x="78" y="8" font-size="3" fill="#5c4030" font-family="Noto Serif TC, serif">東・齊</text>' +
+        (dong ? '<ellipse cx="70" cy="64" rx="9" ry="6" fill="#c46a4a" opacity="0.28"/><text x="74" y="74" font-size="2.7" fill="#6a2e22" font-family="Noto Serif TC, serif">東郡</text>' : "") +
+        '<polyline points="68,58 30,34 54,44 58,14" fill="none" stroke="#8d5a2b" stroke-width="0.7" stroke-dasharray="1.1 0.9"/>' +
+        "</svg>"
+      );
+    }
+    function pins(places) {
+      return places.map((p) => {
+        const reason = lockReason(p);
+        const done = placeComplete(p);
+        const open = !reason && !done;
+        const cls = "pin" + (done ? " done" : "") + (open ? " open" : "");
+        return '<button class="' + cls + '" type="button" style="left:' + p.x + "%;top:" + p.y + '%" data-place="' + p.id + '"' +
+          (reason ? " disabled" : "") + '><span class="dot"></span><span class="pname">' + esc(p.name) +
+          '</span><small>' + esc(p.stateName) + "</small></button>";
+      }).join("");
+    }
+    function legend(places) {
+      const lis = places.map((p) => {
+        const reason = lockReason(p);
+        const done = placeComplete(p);
+        const label = done ? "已走過" : (reason || "可進入");
+        return '<li><button type="button" data-place="' + p.id + '"' + (reason ? " disabled" : "") + ">" +
+          esc(p.name) + "・" + esc(p.stateName) + "<small>" + esc(p.today) + "　" + esc(p.note) + '</small><span class="status">' + esc(label) + "</span></button></li>";
+      }).join("");
+      let extra = "";
+      if (allRequired() && !state.bonusPlayed) extra = '<button class="btn primary" type="button" data-act="bonus">限時字詞</button>';
+      else if (state.bonusPlayed) extra = '<button class="btn" type="button" data-act="end">看譯卷</button>';
+      return '<aside class="panel"><h2>六處</h2><p class="hint">簡圖只為看出方位：秦在西，燕在北，榆次在邯鄲西邊。不是測繪圖。路線先往西，再折回邯鄲，再北上薊。</p>' +
+        (ui.note ? '<p class="feedback">' + esc(ui.note) + "</p>" : "") +
+        '<ol class="place-list">' + lis + "</ol>" + extra +
+        '<div class="row"><button class="btn ghost" type="button" data-act="reset">重走</button></div></aside>';
+    }
+    function mapScreen() {
+      const places = mapPlaces();
+      const shelf = cfg.home === "hall" ? '<div class="row"><button class="btn ghost" type="button" data-act="shelf">回到書架</button></div>' : "";
+      const backTown = cfg.home === "tavern" ? '<div class="row"><button class="btn ghost" type="button" data-act="tavern">回到酒肆</button></div>' : "";
+      return header() + '<div class="home-grid"><div><div class="map-wrap">' + svgMap() + pins(places) + "</div>" + shelf + backTown +
+        '</div>' + legend(places) + "</div>" + siblings();
+    }
+    function tavernLine() {
+      const yuci = placeComplete(placeById("yuci"));
+      const handan = placeComplete(placeById("handan"));
+      if (state.done.includes("tian")) return jing() ? "田光說你不是普通人。譯卷可以交出來了。" : "田光說他不是普通人。譯卷可以交出來了。";
+      if (state.done.includes("market")) return "你聽見了嗎。樂完，不久就哭了。";
+      if (yuci && handan) return jing() ? "兩次你都走了。這一夜可以唱了。" : "兩次他都走了。這一夜可以唱了。";
+      if (placeComplete(placeById("puyang"))) return "衛國那兩句譯通了。榆次和邯鄲，是兩次離開的地方。";
+      return jing()
+        ? "築先別響。你從衛走到這張桌子。那些話譯通了，歌才唱得下去。"
+        : "築先別響。從衛走到這張桌子的那些話，譯通了，歌才唱得下去。";
+    }
+    function tavernScreen() {
+      const ready = placeComplete(placeById("yuci")) && placeComplete(placeById("handan"));
+      const sung = state.done.includes("market");
+      const img = sung ? "market-weep.jpg" : "market-joy.jpg";
+      let action = '<button class="btn" type="button" data-act="map">查來路</button>';
+      if (ready && !state.bonusPlayed) {
+        const label = !state.done.includes("market") ? "聽這一夜" : "繼續這一夜";
+        action += '<button class="btn primary" type="button" data-act="finale">' + label + "</button>";
+      } else if (state.bonusPlayed) {
+        action += '<button class="btn primary" type="button" data-act="end">看譯卷</button>';
+      }
+      return header() + '<div class="layout split"><figure class="stage' + (sung ? "" : " silent") + '"><img src="' + IMG + img +
+        '" alt="燕市夜裡，屠狗者、高漸離和荊軻"></figure><section class="plaque"><p class="who">薊・燕市　北京西南</p><h2>這一夜</h2><p class="lede">' +
+        esc(tavernLine()) + '</p><p class="hint">' + esc(cfg.blurb) + '</p><div class="row">' + action +
+        '</div><button class="btn ghost" type="button" data-act="reset">重走</button></section></div>' + siblings();
+    }
+    function hallScreen() {
+      const cards = S.volumes.map((v) => {
+        const done = v.open && allRequired() && state.bonusPlayed;
+        const mid = v.open && state.done.length && !done;
+        const status = !v.open ? "未開卷" : done ? "已交出譯卷" : mid ? "走到一半" : "可開卷";
+        const lines = v.lines ? '<ol class="lines">' + v.lines.map((line) => "<li>" + esc(line) + "</li>").join("") + "</ol>" : "<p>" + esc(v.teaser) + "</p>";
+        const btn = v.open ? '<button class="btn primary" type="button" data-act="volume">走進這一卷</button>' : '<button class="btn" type="button" disabled>還鎖著</button>';
+        return '<article class="drawer' + (v.open ? "" : " locked") + '"><p class="from">' + esc(v.from) + '</p><h2>' + esc(v.title) +
+          '</h2><p class="tiny">' + status + "</p>" + lines + btn + "</article>";
+      }).join("");
+      return header() + '<section class="plaque"><h2>列傳架</h2><p class="lede">' + esc(cfg.blurb) +
+        '</p></section><div class="shelf" style="margin-top:.8rem">' + cards + "</div>" +
+        '<div class="row"><button class="btn ghost" type="button" data-act="reset">重走燕市</button></div>' + siblings();
+    }
+    function introScreen() {
+      return '<section class="layout split"><figure class="stage"><img src="' + IMG + 'yuci-shop.jpg" alt="黏土定格：少年與鑄劍的老人在兵器鋪"></figure>' +
+        '<section class="plaque"><p class="kicker">' + esc(cfg.kicker) + '</p><h1>' + esc(cfg.title) + '</h1><p class="lede">' +
+        esc(cfg.intro) + '</p><p class="hint">材料只到田光說「知其非庸人也」。易水還不在這一版。</p><div class="row"><button class="btn primary" type="button" data-act="start">開始</button></div></section></section>';
+    }
+    function povScreen() {
+      return header() + '<section class="plaque"><h2>你站在哪裡</h2><p class="lede">故事和原文不變。變的是鏡頭，還有牆上那一句問法。</p><div class="shelf"><article class="drawer"><h2>我跟著他走</h2><p>你是抄書的青簡。他不是《史記》裡的人。荊軻的事你看得見，也評得了。</p><button class="btn primary" type="button" data-pov="follow">選這個</button></article>' +
+        '<article class="drawer"><h2>我就是荊軻</h2><p>史書仍寫「荊軻」。你把那句譯成白話。瞪視打在自己身上。</p><button class="btn primary" type="button" data-pov="jing">選這個</button></article></div></section>';
+    }
+    function helpBlock(line, helps) {
+      if (!ui.helpOpen) return '<div class="row"><button class="btn ghost" type="button" data-act="help">問青簡</button></div>';
+      const bits = segment(line, helps).map((part) => part.g
+        ? '<button class="word" type="button" data-gloss="' + esc(part.g) + '">' + esc(part.t) + "</button>"
+        : '<span class="plain">' + esc(part.t) + "</span>").join("");
+      return '<div class="help"><img src="' + IMG + 'qingjian.jpg" alt=""><div><p class="who">青簡</p><p class="tiny">我不是書裡的人。一次只解一個詞。</p><div class="words">' +
+        bits + '</div><p>' + esc(ui.helpReply || "點原文裡一個詞。") + "</p></div></div>";
+    }
+    function taskBlock(task) {
+      if (ui.holding) {
+        return '<p class="canon">' + esc(task.holdText || "已而。") + '</p><p class="hint">這一拍先不要跳。原文用「已而」把樂和泣接在一起。</p>';
+      }
+      const who = task.voice === "speech" ? task.speaker + "說" : "史記";
+      let body = '<p class="who">' + esc(who) + '</p><p class="canon"><span class="seal">史記</span>' + esc(task.line) + "</p><p>" + esc(task.prompt) + "</p>";
+      body += '<label class="hint" for="answer">你的白話</label><textarea id="answer">' + esc(ui.draft) + "</textarea>";
+      if (ui.feedback) body += '<p class="feedback' + (ui.good ? " good" : "") + '" tabindex="-1">' + esc(ui.feedback) + (ui.gain ? ' <span class="gain">＋' + ui.gain + " 金餅</span>" : "") + "</p>";
+      if (ui.showRef) body += '<div class="ref"><p class="tiny">參考譯法</p><p>' + esc(task.ref) + "</p></div>";
+      body += '<div class="row">';
+      if (ui.pending) body += '<button class="btn primary" type="button" data-act="next">繼續</button>';
+      else body += '<button class="btn primary" type="button" data-act="submit">送出</button>';
+      if (ui.showRef) body += '<button class="btn" type="button" data-act="ref">對照後繼續</button>';
+      body += "</div>";
+      body += helpBlock(task.line, task.helps);
+      return body;
+    }
+    function frameScreen(st) {
+      const frame = st.frames[ui.frame];
+      const last = ui.frame >= st.frames.length - 1;
+      const cap = jing() && frame.capJing ? frame.capJing : frame.cap;
+      let visual;
+      if (frame.map) {
+        visual = '<div class="map-wrap" style="min-height:320px">' + svgMap() + '<span class="mover" id="mover"></span></div>';
+      } else {
+        const cls = "stage" + (frame.eyes ? " eyes" : "") + (frame.grade === "dusk" ? " dusk" : "");
+        visual = '<figure class="' + cls + '"><img src="' + IMG + frame.img + '" alt=""><figcaption>' + esc(cap) + "</figcaption></figure>";
+      }
+      const label = last ? (st.tasks ? "聽他說" : "繼續") : "下一幕";
+      const skip = st.canSkip ? '<button class="btn ghost" type="button" data-act="skip">先往前走</button>' : "";
+      return visual + '<section class="panel">' + (frame.map ? "<p>" + esc(cap) + "</p>" : "") +
+        '<div class="row"><button class="btn primary" type="button" data-act="frame">' + label + "</button>" + skip +
+        '<button class="btn ghost" type="button" data-act="leave">離開這一站</button></div></section>';
+    }
+    function choiceScreen(st) {
+      const c = st.choice;
+      if (ui.choiceResult) {
+        const opt = ui.choiceResult;
+        const img = opt.image ? '<figure class="stage"><img src="' + IMG + opt.image + '" alt=""><figcaption>' + esc(opt.result) + "</figcaption></figure>" : "";
+        return img + '<section class="panel"><p class="stamp' + (opt.fake ? "" : " real") + '">' + (opt.fake ? "非原文" : "原文的做法") +
+          '</p><p>' + esc(opt.result) + "</p>" + (ui.gain ? '<p class="gain">＋' + ui.gain + " 金餅</p>" : "") +
+          '<div class="row">' + (opt.fake
+            ? '<button class="btn primary" type="button" data-act="rechoose">再選</button>'
+            : '<button class="btn primary" type="button" data-act="next">繼續</button>') + "</div></section>";
+      }
+      const opts = c.options.map((opt, i) => '<button class="chip" type="button" data-choice="' + i + '">' + esc(opt.text) + "</button>").join("");
+      return '<section class="panel"><p class="who">這時要回應</p><p class="canon"><span class="seal">史記</span>' + esc(c.lead) +
+        "</p><p>" + esc(c.prompt) + '</p><div class="row" style="flex-direction:column;align-items:stretch">' + opts +
+        '</div><p class="tiny">沒有印的是這一夜可以試的做法。選完會標明哪一個才是原文。</p></section>';
+    }
+    function clozeScreen(st) {
+      const c = st.cloze;
+      let body = '<p class="who">蓋聶說</p><p>' + esc(c.prompt) + "</p>";
+      body += '<label class="hint" for="quote">原文那一句</label><input id="quote" type="text" value="' + esc(ui.draft2) + '">';
+      body += '<label class="hint" for="answer">白話</label><textarea id="answer">' + esc(ui.draft) + "</textarea>";
+      if (ui.feedback) body += '<p class="feedback' + (ui.good ? " good" : "") + '">' + esc(ui.feedback) + (ui.gain ? ' <span class="gain">＋' + ui.gain + " 金餅</span>" : "") + "</p>";
+      if (ui.showRef) body += '<div class="ref"><p class="tiny">原文</p><p>' + esc(c.refQuote) + '</p><p class="tiny">參考譯法</p><p>' + esc(c.ref) + "</p></div>";
+      body += '<div class="row">';
+      if (ui.pending) body += '<button class="btn primary" type="button" data-act="next">繼續</button>';
+      else body += '<button class="btn primary" type="button" data-act="cloze">送出</button>';
+      if (ui.showRef) body += '<button class="btn" type="button" data-act="ref-cloze">對照後繼續</button>';
+      body += "</div>";
+      body += helpBlock(c.refQuote, c.helps);
+      return '<section class="panel">' + body + "</section>";
+    }
+    function muteScreen() {
+      const said = ui.crowd ? "<p>嘴在動，沒有聲音。屠狗者和高漸離還在。</p>" : "<p>街上還有人。</p>";
+      const btn = ui.crowd
+        ? '<button class="btn primary" type="button" data-act="next">繼續</button>'
+        : '<button class="btn primary" type="button" data-act="crowd">點路人</button>';
+      return '<figure class="stage"><img src="' + IMG + 'market-weep.jpg" alt=""><figcaption>旁若無人</figcaption></figure><section class="panel">' + said + '<div class="row">' + btn + "</div></section>";
+    }
+    function wallScreen(st) {
+      const prompt = jing() ? st.wall.jing : st.wall.follow;
+      const seeds = st.wall.seeds.map((s) => '<p class="carved old">' + esc(s) + "</p>").join("");
+      return '<section class="panel"><p class="tiny">到此一言・前人題壁，不是《史記》</p><div class="wall-face">' + seeds +
+        '<label class="tiny" for="wall">' + esc(prompt) + '</label><textarea id="wall" maxlength="40">' + esc(ui.wallDraft) + "</textarea></div>" +
+        (ui.feedback ? '<p class="feedback">' + esc(ui.feedback) + "</p>" : "") +
+        '<div class="row"><button class="btn primary" type="button" data-act="carve">刻下</button></div></section>';
+    }
+    function lastImg(st) {
+      if (!st.frames) return "";
+      const frame = [...st.frames].reverse().find((f) => f.img);
+      return frame ? frame.img : "";
+    }
+    function stationScreen() {
+      const st = station();
+      const place = S.places.find((p) => p.stations.includes(st.id));
+      let main = "";
+      let visual = "";
+      if (ui.step === "frames") main = frameScreen(st);
+      else if (ui.step === "tasks") {
+        const task = st.tasks[ui.sub];
+        const img = task.image || lastImg(st);
+        if (img) visual = '<figure class="stage' + (ui.holding ? " hold" : "") + '"><img src="' + IMG + img + '" alt=""></figure>';
+        const warn = st.warn && state.misses.mu ? '<p class="feedback">' + esc(st.warn) + "</p>" : "";
+        const skip = st.canSkip ? '<button class="btn ghost" type="button" data-act="skip">先往前走</button>' : "";
+        main = '<section class="panel"><p class="tiny">' + esc(place.name) + "</p>" + warn + taskBlock(task) +
+          '<div class="row">' + skip + '<button class="btn ghost" type="button" data-act="leave">離開這一站</button></div></section>';
+      } else if (ui.step === "choice") {
+        if (!(ui.choiceResult && ui.choiceResult.image) && lastImg(st)) {
+          visual = '<figure class="stage"><img src="' + IMG + lastImg(st) + '" alt=""></figure>';
+        }
+        main = choiceScreen(st);
+      } else if (ui.step === "cloze" || ui.step === "wall") {
+        if (lastImg(st)) visual = '<figure class="stage"><img src="' + IMG + lastImg(st) + '" alt=""></figure>';
+        main = ui.step === "cloze" ? clozeScreen(st) : wallScreen(st);
+      } else if (ui.step === "mute") main = muteScreen();
+      const split = !!visual;
+      return header() + '<div class="layout' + (split ? " split" : "") + '">' + visual + main + "</div>";
+    }
+    function bonusScreen() {
+      const item = S.bonus[ui.bIndex];
+      if (!item) return header();
+      const opts = item.options.map((op, i) => '<button class="chip" type="button" data-bonus="' + i + '"' + (ui.bLocked ? " disabled" : "") + ">" + esc(op) + "</button>").join("");
+      return header() + '<section class="plaque"><p class="kicker">限時字詞</p><h2>第 ' + (ui.bIndex + 1) + " / " + S.bonus.length + '</h2><p class="lede">' +
+        esc(item.ask) + '</p><div class="timer" aria-hidden="true"><span style="transform:scaleX(' + (ui.bLeft / 10000) + ')"></span></div><p class="timer-num">' +
+        Math.ceil(ui.bLeft / 1000) + '</p><div class="row" style="flex-direction:column;align-items:stretch">' + opts + "</div>" +
+        (ui.feedback ? '<p class="feedback' + (ui.good ? " good" : "") + '">' + esc(ui.feedback) + "</p>" : "") +
+        '<button class="btn ghost" type="button" data-act="skip-bonus">跳過，去結算</button></section>';
+    }
+    function endScreen() {
+      const lines = S.recap.map((r) => "<li><b>" + esc(r.label) + "</b>　" + esc(state.texts[r.id] || "（這一句還沒留下）") + "</li>").join("");
+      const walls = Object.keys(state.walls).map((id) => "<li>" + esc(state.walls[id]) + "</li>").join("");
+      return header() + '<section class="plaque"><p class="kicker">譯卷</p><h2>這一夜留下的</h2><p>金餅 ' + state.coins + "，其中限時字詞 " + (state.bonusCoins || 0) +
+        '。</p><ol class="end-list">' + lines + "</ol>" + (walls ? "<h2>到此一言</h2><ul>" + walls + "</ul>" : "") +
+        "<p>易水以後的風，是下一卷。在太史行的架子上，那一卷還沒開。</p>" +
+        '<div class="row"><button class="btn ghost" type="button" data-act="front">回到這一版的開頭</button><button class="btn ghost" type="button" data-act="reset">重走</button></div></section>' +
+        siblings();
+    }
+
+    function render() {
+      const screen = ui.screen;
+      let html = "";
+      if (screen === "intro") html = introScreen();
+      else if (screen === "pov") html = povScreen();
+      else if (screen === "hall") html = hallScreen();
+      else if (screen === "tavern") html = tavernScreen();
+      else if (screen === "map") html = mapScreen();
+      else if (screen === "station") html = stationScreen();
+      else if (screen === "bonus") html = bonusScreen();
+      else if (screen === "end") html = endScreen();
+      root.innerHTML = html + passageLayer();
+      const mover = root.querySelector("#mover");
+      if (mover) requestAnimationFrame(() => requestAnimationFrame(() => mover.classList.add("go")));
+      const live = root.querySelector(".feedback");
+      if (live) live.focus();
+      bind();
+    }
+    function bind() {
+      root.querySelectorAll("[data-act]").forEach((el) => el.addEventListener("click", onAct));
+      root.querySelectorAll("[data-pov]").forEach((el) => el.addEventListener("click", () => {
+        state.pov = el.getAttribute("data-pov");
+        save();
+        goFront(true);
+      }));
+      root.querySelectorAll("[data-place]").forEach((el) => el.addEventListener("click", () => {
+        const place = placeById(el.getAttribute("data-place"));
+        if (place) enterPlace(place);
+      }));
+      root.querySelectorAll("[data-choice]").forEach((el) => el.addEventListener("click", () => {
+        const opt = station().choice.options[Number(el.getAttribute("data-choice"))];
+        ui.choiceResult = opt;
+        ui.gain = 0;
+        if (!opt.fake) award(station().choice.coin);
+        render();
+      }));
+      root.querySelectorAll("[data-bonus]").forEach((el) => el.addEventListener("click", () => {
+        answerBonus(Number(el.getAttribute("data-bonus")));
+      }));
+      root.querySelectorAll("[data-gloss]").forEach((el) => el.addEventListener("click", () => {
+        ui.helpCount += 1;
+        const prefix = ui.helpCount > 3 ? "先在心裡猜過了？ " : "";
+        ui.helpReply = prefix + el.getAttribute("data-gloss");
+        snapshot();
+        render();
+      }));
+    }
+    function onAct(ev) {
+      const act = ev.currentTarget.getAttribute("data-act");
+      if (act === "passage") { ui.passage = true; snapshot(); render(); return; }
+      if (act === "close-passage") { ui.passage = false; render(); return; }
+      if (act === "front") { ui.inVolume = false; goFront(true); return; }
+      if (act === "start") { ui.screen = state.pov ? null : "pov"; if (state.pov) goFront(true); else render(); return; }
+      if (act === "map") { ui.screen = "map"; ui.note = ""; render(); return; }
+      if (act === "tavern") { ui.screen = "tavern"; render(); return; }
+      if (act === "shelf") { ui.inVolume = false; ui.screen = "hall"; render(); return; }
+      if (act === "volume") { ui.inVolume = true; ui.screen = "map"; render(); return; }
+      if (act === "finale") { resumeFinale(); return; }
+      if (act === "bonus") { startBonus(); return; }
+      if (act === "end") { ui.screen = "end"; render(); return; }
+      if (act === "reset") {
+        if (!window.confirm("重走會清掉這一版的金餅、譯文和題壁。")) return;
+        clearTimers();
+        state = fresh();
+        save();
+        ui.inVolume = false;
+        ui.screen = "intro";
+        render();
+        return;
+      }
+      if (act === "leave") {
+        clearTimers();
+        ui.screen = ui.back === "tavern" ? "tavern" : "map";
+        render();
+        return;
+      }
+      if (act === "skip") { finishStation(station().id); return; }
+      if (act === "frame") {
+        const st = station();
+        if (ui.frame < st.frames.length - 1) { ui.frame += 1; render(); }
+        else goNext();
+        return;
+      }
+      if (act === "help") { snapshot(); ui.helpOpen = !ui.helpOpen; render(); return; }
+      if (act === "submit") { ui.pending = false; submitTask(); return; }
+      if (act === "cloze") { ui.pending = false; submitCloze(); return; }
+      if (act === "next") { ui.pending = false; goNext(); return; }
+      if (act === "ref") { acceptRef(currentTask(), currentTask().id); return; }
+      if (act === "ref-cloze") { acceptRef(station().cloze, station().cloze.id); return; }
+      if (act === "rechoose") { ui.choiceResult = null; render(); return; }
+      if (act === "crowd") { ui.crowd = true; render(); return; }
+      if (act === "carve") {
+        snapshot();
+        const text = ui.wallDraft.trim();
+        if (!text) { ui.feedback = "先刻一個字。"; render(); return; }
+        state.walls[station().id] = text;
+        award(1);
+        goNext();
+        return;
+      }
+      if (act === "skip-bonus") {
+        clearTimers();
+        state.bonusPlayed = true;
+        save();
+        ui.screen = "end";
+        render();
+      }
+    }
+
+    window.ClayEngine = window.ClayEngine || {};
+    window.ClayEngine.gradeText = gradeText;
+    render();
+  }
+
+  window.ClayEngine = { mount };
+})();
