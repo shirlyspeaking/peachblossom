@@ -103,6 +103,10 @@
     });
   }
 
+  function syncProgress(summary) {
+    return request("/wall/" + APP + "/progress", summary).then(function (d) { return { ok: !!d.ok }; });
+  }
+
   function loginFormHtml(msg) {
     return (
       '<div class="login-box">' +
@@ -147,7 +151,7 @@
   function openWall(modalRoot, opts) {
     var data = opts.data;
     var getLocal = opts.getLocal;
-    var state = { pid: opts.pid || data.order[0], group: null, info: null, view: null, busy: false };
+    var state = { pid: opts.pid || data.order[0], group: null, info: null, view: null, busy: false, stats: null };
 
     modalRoot.innerHTML =
       '<div class="modal" role="dialog" aria-modal="true" aria-label="譯牆"><article>' +
@@ -174,7 +178,13 @@
           return;
         }
         state.info = d;
-        if (state.group === null) state.group = d.group;
+        if (state.group === null) {
+          state.group = d.group;
+          if (d.me.isTeacher && !d.group && d.groups && d.groups.length) {
+            state.group = d.groups[0];
+            return load();
+          }
+        }
         loadPassage();
       });
     }
@@ -211,7 +221,12 @@
           '<button class="btn btn-sm' + (view.phase === "submit" ? " btn-seal" : "") + '" data-phase="submit">封牆投稿</button>' +
           '<button class="btn btn-sm' + (view.phase === "vote" ? " btn-seal" : "") + '" data-phase="vote">開牆互評</button>' +
           '<button class="btn btn-sm' + (view.phase === "final" ? " btn-seal" : "") + '" data-phase="final">公布定本</button>' +
-          '<button class="btn btn-sm btn-teal" data-export>匯出 CSV</button></div>';
+          '<button class="btn btn-sm btn-teal" data-export>匯出 CSV</button>' +
+          '<button class="btn btn-sm' + (state.stats ? " btn-seal" : "") + '" data-stats>全班統計</button></div>';
+        if (state.stats) {
+          bodyEl.innerHTML = html + statsHtml(state.stats);
+          return;
+        }
       }
       html += '<div class="wall-tabs">' + data.stations.map(function (s) {
         var n = info.passages[s.id] ? info.passages[s.id].count : 0;
@@ -250,6 +265,41 @@
           "<dt>判分要點</dt><dd>" + esc(st.keypoints) + "</dd></dl>";
       }
       bodyEl.innerHTML = html;
+    }
+
+    function statsHtml(d) {
+      var n = data.stations.length;
+      var rows = d.students.map(function (st) {
+        var done = st.passed.length;
+        return "<tr><td>" + esc(st.name) + "</td>" +
+          '<td><span class="bar"><i style="width:' + (done / n) * 100 + '%"></i></span> ' + done + "/" + n + "</td>" +
+          "<td>" + (st.coins == null ? "—" : st.coins) + "</td>" +
+          "<td>" + (st.bonusBest == null ? "—" : st.bonusBest) + "</td>" +
+          "<td>" + (st.mistakes == null ? "—" : st.mistakes) + "</td>" +
+          "<td>" + st.pushed + "</td><td>" + st.notes + "</td>" +
+          "<td>" + (st.updatedAt ? new Date(st.updatedAt * 1000).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "未登入玩過") + "</td></tr>";
+      }).join("");
+      var perStation = data.stations.map(function (s) {
+        var cnt = d.students.filter(function (x) { return x.passed.indexOf(s.id) !== -1; }).length;
+        var ns = d.notes.filter(function (x) { return x.pid === s.id; });
+        return '<details class="stats-station"><summary>' + esc(s.order + "・" + s.name) + "：譯通 " + cnt + "/" + d.students.length + " 人・到此一言 " + ns.length + " 則</summary>" +
+          (ns.length ? "<ul>" + ns.map(function (x) {
+            return '<li class="' + (x.hidden ? "is-hidden" : "") + '">' + esc(x.text) + " <small>—— " + esc(x.author) + "</small> " +
+              '<button class="btn btn-sm btn-text" data-note-hide="' + x.id + '" data-hidden="' + (x.hidden ? "0" : "1") + '">' + (x.hidden ? "取消隱藏" : "隱藏") + "</button></li>";
+          }).join("") + "</ul>" : '<p class="empty">還沒有人留言。</p>') + "</details>";
+      }).join("");
+      return '<p class="empty">金餅由學生的遊戲回報，只供課堂參考。學生要登入後玩，這裡才看得到進度。</p>' +
+        '<div class="stats-wrap"><table class="kw-table stats"><thead><tr><th>學生</th><th>譯通</th><th>金餅</th><th>搶答最佳</th><th>錯題</th><th>上譯牆</th><th>到此一言</th><th>最後更新</th></tr></thead><tbody>' +
+        (rows || '<tr><td colspan="8">這一班還沒有學生帳號。</td></tr>') + "</tbody></table></div>" +
+        "<h4>各站進度與到此一言</h4>" + perStation;
+    }
+
+    function loadStats() {
+      request("/wall/" + APP + "/teacher/stats?group=" + encodeURIComponent(state.group || "")).then(function (d) {
+        if (!d.ok) { bodyEl.insertAdjacentHTML("afterbegin", '<p class="err">' + esc(errText(d.error)) + "</p>"); return; }
+        state.stats = d;
+        render();
+      });
     }
 
     function cardHtml(c) {
@@ -296,6 +346,16 @@
       if (state.busy) return;
       var t = e.target.closest("button");
       if (!t) return;
+      if (t.hasAttribute("data-stats")) {
+        if (state.stats) { state.stats = null; render(); } else loadStats();
+        return;
+      }
+      if (t.hasAttribute("data-note-hide")) {
+        state.busy = true;
+        request("/wall/" + APP + "/teacher/note-hide", { noteId: t.getAttribute("data-note-hide"), hidden: t.getAttribute("data-hidden") === "1" })
+          .then(function () { state.busy = false; loadStats(); });
+        return;
+      }
       if (t.hasAttribute("data-pid")) { state.pid = t.getAttribute("data-pid"); loadPassage(); return; }
       if (t.hasAttribute("data-logout")) { logout().then(function () { state.info = null; state.group = null; load(); }); return; }
       if (t.hasAttribute("data-push")) {
@@ -340,6 +400,7 @@
     bodyEl.addEventListener("change", function (e) {
       if (e.target.hasAttribute("data-group")) {
         state.group = e.target.value;
+        if (state.stats) { state.stats = null; load(); loadStats(); return; }
         load();
       }
     });
@@ -356,6 +417,7 @@
     push: push,
     notes: notes,
     postNote: postNote,
+    syncProgress: syncProgress,
     openLogin: openLogin,
     openWall: openWall
   };

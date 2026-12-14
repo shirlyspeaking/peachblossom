@@ -286,6 +286,23 @@ export async function tryWall(
     return json({ ok: true }, 200, corsOrigin);
   }
 
+  if (sub === "/progress" && method === "POST") {
+    const passedIds = Array.isArray(body.passed) ? (body.passed as unknown[]).map(String).filter((p) => app.passages[p]) : [];
+    const coins = Math.max(0, Math.min(999, Math.floor(Number(body.coins) || 0)));
+    const best = body.bonusBest == null ? null : Math.max(0, Math.min(99, Math.floor(Number(body.bonusBest) || 0)));
+    const mistakes = Math.max(0, Math.min(999, Math.floor(Number(body.mistakes) || 0)));
+    await env.DB.prepare(
+      `INSERT INTO wall_progress (app_id, user_id, group_name, coins, passed_json, bonus_best, mistakes, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(app_id, user_id) DO UPDATE SET group_name = excluded.group_name, coins = excluded.coins,
+         passed_json = excluded.passed_json, bonus_best = excluded.bonus_best, mistakes = excluded.mistakes,
+         updated_at = excluded.updated_at`
+    )
+      .bind(appId, v.user.id, v.group, coins, JSON.stringify(passedIds), best, mistakes, now)
+      .run();
+    return json({ ok: true }, 200, corsOrigin);
+  }
+
   if (sub.startsWith("/teacher/")) {
     if (!v.isTeacher) return json({ ok: false, error: "forbidden" }, 403, corsOrigin);
     const group = String(body.group ?? url.searchParams.get("group") ?? "");
@@ -330,6 +347,52 @@ export async function tryWall(
         .bind(body.hidden ? 1 : 0, tid, appId)
         .run();
       return json({ ok: true }, 200, corsOrigin);
+    }
+
+    if (sub === "/teacher/stats" && method === "GET") {
+      const students = await env.DB.prepare(
+        `SELECT pa.user_id, pa.display_name, pr.coins, pr.passed_json, pr.bonus_best, pr.mistakes, pr.updated_at,
+                (SELECT COUNT(*) FROM wall_translations t WHERE t.app_id = ? AND t.user_id = pa.user_id) AS pushed,
+                (SELECT COUNT(*) FROM wall_notes n WHERE n.app_id = ? AND n.user_id = pa.user_id) AS notes
+         FROM password_accounts pa
+         LEFT JOIN wall_progress pr ON pr.app_id = ? AND pr.user_id = pa.user_id
+         WHERE pa.group_name = ? AND pa.role = 'student' AND pa.disabled_at IS NULL
+         ORDER BY pa.display_name`
+      )
+        .bind(appId, appId, appId, group)
+        .all<{
+          user_id: string; display_name: string; coins: number | null; passed_json: string | null;
+          bonus_best: number | null; mistakes: number | null; updated_at: number | null; pushed: number; notes: number;
+        }>();
+      const notes = await env.DB.prepare(
+        `SELECT n.id, n.passage_id, n.body, n.hidden, COALESCE(pa.display_name, u.name, '') AS author
+         FROM wall_notes n
+         JOIN users u ON u.id = n.user_id
+         LEFT JOIN password_accounts pa ON pa.user_id = n.user_id
+         WHERE n.app_id = ? AND n.group_name = ?
+         ORDER BY n.updated_at DESC`
+      )
+        .bind(appId, group)
+        .all<{ id: string; passage_id: string; body: string; hidden: number; author: string }>();
+      return json(
+        {
+          ok: true,
+          group,
+          students: (students.results || []).map((r) => ({
+            name: r.display_name,
+            coins: r.coins,
+            passed: r.passed_json ? (JSON.parse(r.passed_json) as string[]) : [],
+            bonusBest: r.bonus_best,
+            mistakes: r.mistakes,
+            updatedAt: r.updated_at,
+            pushed: r.pushed,
+            notes: r.notes,
+          })),
+          notes: (notes.results || []).map((r) => ({ id: r.id, pid: r.passage_id, text: r.body, hidden: !!r.hidden, author: r.author })),
+        },
+        200,
+        corsOrigin
+      );
     }
 
     if (sub === "/teacher/note-hide" && method === "POST") {
