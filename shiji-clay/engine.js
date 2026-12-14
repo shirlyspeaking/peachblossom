@@ -460,6 +460,9 @@
         coins() + "</div></header>"
       );
     }
+    function homeBlossom() {
+      return '<a class="home-blossom" href="../index.html" aria-label="回到桃花源"><img src="' + IMG + 'home-blossom.png" alt=""></a>';
+    }
     function siblings() {
       const items = [
         ["route", "慶卿行路", "../qingqing-route/"],
@@ -739,7 +742,7 @@
       else if (screen === "station") html = stationScreen();
       else if (screen === "bonus") html = bonusScreen();
       else if (screen === "end") html = endScreen();
-      root.innerHTML = html + passageLayer();
+      root.innerHTML = homeBlossom() + html + passageLayer();
       const mover = root.querySelector("#mover");
       if (mover) {
         requestAnimationFrame(() => requestAnimationFrame(() => {

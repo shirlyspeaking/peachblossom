@@ -36,7 +36,11 @@ button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 img { max-width: 100%; display: block; }
 
-.app { width: min(1080px, calc(100% - 1.25rem)); margin: 0 auto; padding: 0.85rem 0 2.5rem; }
+#app {
+  width: min(1080px, calc(100% - 1.25rem));
+  margin: 0 auto;
+  padding: 0.85rem 0 2.5rem;
+}
 .top {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem;
   margin-bottom: 0.85rem;
@@ -269,6 +273,14 @@ textarea { min-height: 6.2rem; resize: vertical; line-height: 1.6; }
 .timer span { display: block; height: 100%; width: 100%; background: var(--gold); transform-origin: left center; }
 .siblings { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1rem; }
 .siblings a { color: var(--gold); }
+.home-blossom {
+  position: fixed; z-index: 4; right: 0; bottom: 0;
+  width: 76px; line-height: 0; padding: 0; border: 0;
+  background: none; box-shadow: none; text-decoration: none;
+}
+.home-blossom img { width: 100%; height: auto; background: transparent; }
+.home-blossom:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (max-width: 640px) { .home-blossom { width: 64px; } }
 .passage {
   position: fixed; inset: 0; background: rgba(16, 8, 6, 0.72);
   display: grid; place-items: center; padding: 1rem; z-index: 5;
