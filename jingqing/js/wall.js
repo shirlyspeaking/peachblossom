@@ -18,7 +18,13 @@
     not_voting: "現在不是投票階段。",
     reason_required: "投票時要選一個理由。",
     other_group: "只能投自己班上的譯文。",
-    wrong_password: "密碼不對，請再看一次。",
+    wrong_password: "文牒號或口令不對，請再看一次。",
+    name_required: "請填名字。",
+    already_applied: "這個名字和班級已經申請過。請向老師領取上次的文牒。",
+    apply_too_often: "申請太多次了，請一小時後再試。",
+    apply_daily_full: "今天的文牒發完了，請明天再申請。",
+    mail_failed: "文牒沒寄出去，請稍後再試。",
+    mail_not_configured: "寄信還沒設定好，請先告訴老師。",
     too_many_attempts: "錯太多次了，請十五分鐘後再試。",
     note_too_long: "到此一言最多 60 字。",
     network: "連不上登入服務。遊戲照樣能玩，譯牆要等連上才能用。"
@@ -72,8 +78,8 @@
     });
   }
 
-  function login(password) {
-    return request("/auth/password/login", { password: password }).then(function (d) {
+  function login(pass, token) {
+    return request("/auth/password/login", { pass: pass, token: token }).then(function (d) {
       if (!d.ok) return { ok: false, error: errText(d.error) };
       return refreshSession().then(function () { return { ok: true }; });
     });
@@ -110,30 +116,56 @@
   function loginFormHtml(msg) {
     return (
       '<div class="login-box">' +
-      '<p>輸入老師或站長發給你的密碼，例如 <b>ABCD-EFGH-JKMN</b>。大小寫和連字號都不影響。</p>' +
+      "<p>填老師發給你的<b>文牒號</b>和<b>口令</b>。大小寫和連字號都不影響，同一套可以一直用。</p>" +
       (msg ? '<p class="empty">' + esc(msg) + "</p>" : "") +
-      '<input id="wall-pw" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX">' +
-      '<div class="row"><button class="btn btn-seal" id="wall-login">登入</button></div>' +
-      '<div class="err" id="wall-err" role="alert"></div></div>'
+      '<div class="row"><input id="wall-pass" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="文牒號 ABCD" maxlength="14">' +
+      '<input id="wall-token" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="口令 EFGH-JKMN" maxlength="20"></div>' +
+      '<div class="row"><button class="btn btn-seal" id="wall-login">憑牒登入</button></div>' +
+      '<div class="err" id="wall-err" role="alert"></div>' +
+      '<hr style="border:0;border-top:1px dashed var(--line);margin:.8rem 0">' +
+      "<p>第一次來？填名字和班級，文牒會寄到老師信箱。</p>" +
+      '<div class="row"><input id="wall-name" type="text" maxlength="20" placeholder="名字">' +
+      '<input id="wall-group" type="text" maxlength="20" placeholder="班級"></div>' +
+      '<div class="row"><button class="btn" id="wall-apply">申請通關文牒</button></div>' +
+      '<div class="err" id="wall-aerr" role="alert"></div>' +
+      '<p class="empty" id="wall-aok"></p></div>'
     );
   }
 
   function bindLogin(container, onDone) {
-    var input = container.querySelector("#wall-pw");
+    var pass = container.querySelector("#wall-pass");
+    var token = container.querySelector("#wall-token");
     var btn = container.querySelector("#wall-login");
     var err = container.querySelector("#wall-err");
     function go() {
       err.textContent = "";
       btn.disabled = true;
-      login(input.value).then(function (r) {
+      login(pass.value, token.value).then(function (r) {
         btn.disabled = false;
         if (r.ok) onDone();
         else err.textContent = r.error;
       });
     }
     btn.addEventListener("click", go);
-    input.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
-    setTimeout(function () { input.focus(); }, 30);
+    token.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
+    var apply = container.querySelector("#wall-apply");
+    apply.addEventListener("click", function () {
+      var aerr = container.querySelector("#wall-aerr");
+      var aok = container.querySelector("#wall-aok");
+      aerr.textContent = "";
+      aok.textContent = "";
+      apply.disabled = true;
+      request("/auth/pass/apply", {
+        name: container.querySelector("#wall-name").value,
+        group: container.querySelector("#wall-group").value,
+        appName: "荊卿十年"
+      }).then(function (d) {
+        apply.disabled = false;
+        if (d.ok) aok.textContent = "已寄到老師信箱（" + (d.sentTo || "") + "）。請向老師領取文牒號和口令，之後用同一套登入。";
+        else aerr.textContent = errText(d.error);
+      });
+    });
+    setTimeout(function () { pass.focus(); }, 30);
   }
 
   function openLogin(modalRoot, onDone) {

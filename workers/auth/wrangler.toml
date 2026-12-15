@@ -1,4 +1,4 @@
-# 桃花源中央登入 Worker（站長發放個人密碼）與譯牆
+# 桃花源中央登入 Worker（通關文牒＋口令）與譯牆
 # 站長密碼用 wrangler secret put ADMIN_PASSWORD，勿寫入 git
 
 name = "peachblossom-auth"
@@ -22,6 +22,11 @@ database_id = "03e6ae07-db56-417f-bd2f-d998565082c6"
 binding = "OAUTH_KV"
 id = "c8ccb845f0c84d60ad9cc44de97cf50a"
 
+# 申請通關文牒只能寄到這個信箱。寄件網域 peachspring.cc 須先在 Cloudflare Email Service 啟用寄信
+[[send_email]]
+name = "EMAIL"
+destination_address = "xlzhang@isf.edu.hk"
+
 # 非機密；ADMIN_PASSWORD 使用 wrangler secret
 [vars]
 COOKIE_DOMAIN = ".peachspring.cc"
@@ -30,3 +35,5 @@ ALLOWED_ORIGINS = "https://peachspring.cc,https://www.peachspring.cc,https://tao
 ALLOWED_RETURN_PREFIXES = "https://auth.peachspring.cc,https://peachspring.cc,https://www.peachspring.cc,https://taoyuan-wanxiang-monopoly.pages.dev"
 # 第一個信箱是站長帳號（ADMIN_PASSWORD 登入後的身分），可存取 font-admin
 AUTH_ADMIN_EMAILS = "shirlyspeaking@hotmail.com"
+PASS_NOTIFY_EMAIL = "xlzhang@isf.edu.hk"
+PASS_FROM_EMAIL = "pass@peachspring.cc"

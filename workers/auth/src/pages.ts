@@ -35,39 +35,83 @@ export function loginPageHtml(appId: string, returnTo: string): string {
   const appName = APP_NAMES[appId] || "桃花源";
   return `<!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>登入・${esc(appName)}</title>
+<title>通關文牒・${esc(appName)}</title>
 <style>${BASE_CSS}
 main{min-height:100vh;display:grid;place-items:center;padding:1.2rem}
-.card{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:2rem 1.6rem;box-shadow:0 18px 40px -24px rgba(80,40,30,.45)}
-.pw{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.25rem;letter-spacing:.12em;text-transform:uppercase;text-align:center}
-form{display:grid;gap:.8rem;margin-top:1.2rem}
+.card{width:min(440px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:2rem 1.6rem;box-shadow:0 18px 40px -24px rgba(80,40,30,.45)}
+.pw{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.2rem;letter-spacing:.12em;text-transform:uppercase;text-align:center}
+form{display:grid;gap:.7rem;margin-top:1rem}
+.pair{display:grid;grid-template-columns:1fr 1.4fr;gap:.6rem}
+@media (max-width:480px){.pair{grid-template-columns:1fr}}
+label small{display:block;color:var(--muted);font-size:.82rem;margin-bottom:.25rem}
+hr{border:0;border-top:1px dashed var(--line);margin:1.2rem 0}
 .seal{display:inline-block;background:var(--peach);color:#fff;border-radius:6px;padding:.1rem .45rem;font-family:"Noto Serif TC",serif;font-size:.85rem;margin-left:.4rem;vertical-align:middle}
+.ok{color:#2f6b4f;font-size:.95rem;line-height:1.7}
 </style></head>
 <body><main><div class="card">
-<h1>登入 ${esc(appName)}<span class="seal">桃源</span></h1>
-<p class="muted">輸入老師或站長發給你的密碼，格式像 <strong>ABCD-EFGH-JKMN</strong>。大小寫和連字號都不影響。</p>
+<h1>通關文牒<span class="seal">${esc(appName)}</span></h1>
+<p class="muted">有文牒的人填文牒號和口令。第一次來的人在下面申請，文牒會寄到老師信箱，領到之後就用同一套一直登入。</p>
 <form id="f" autocomplete="off">
-<input class="pw" id="pw" name="password" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" required autofocus>
-<button class="btn" id="go" type="submit">登入</button>
+<div class="pair">
+<label><small>文牒號</small><input class="pw" id="pass" type="text" maxlength="14" autocapitalize="characters" spellcheck="false" placeholder="ABCD" required autofocus></label>
+<label><small>口令</small><input class="pw" id="token" type="text" maxlength="20" autocapitalize="characters" spellcheck="false" placeholder="EFGH-JKMN" required></label>
+</div>
+<button class="btn" id="go" type="submit">憑牒登入</button>
 <div class="err" id="err" role="alert"></div>
 </form>
-<p class="muted">沒有密碼？請向老師或站長索取。</p>
+<hr>
+<form id="af">
+<p class="muted" style="margin-top:0">第一次來？填你的名字和班級，按「申請通關文牒」。</p>
+<div class="pair">
+<label><small>名字</small><input id="aname" type="text" maxlength="20" placeholder="王小明" required></label>
+<label><small>班級</small><input id="agroup" type="text" maxlength="20" placeholder="八年一班"></label>
+</div>
+<button class="btn btn-ghost" id="apply" type="submit">申請通關文牒</button>
+<div class="err" id="aerr" role="alert"></div>
+<p class="ok" id="aok"></p>
+</form>
 </div></main>
 <script>
 (function(){
   var returnTo = ${JSON.stringify(returnTo)};
-  var f = document.getElementById("f"), pw = document.getElementById("pw"), err = document.getElementById("err"), go = document.getElementById("go");
-  var MSG = { wrong_password: "密碼不對，請再看一次。", too_many_attempts: "錯太多次了，請十五分鐘後再試。", password_required: "請輸入密碼。" };
-  f.addEventListener("submit", function(e){
-    e.preventDefault(); err.textContent = ""; go.disabled = true;
+  var appName = ${JSON.stringify(appName)};
+  var MSG = {
+    wrong_password: "文牒號或口令不對，請再看一次老師給你的那組。",
+    too_many_attempts: "錯太多次了，請十五分鐘後再試。",
+    password_required: "請填文牒號和口令。",
+    name_required: "請填名字。",
+    already_applied: "這個名字和班級已經申請過。請向老師領取上次的文牒，不必再申請。",
+    apply_too_often: "申請太多次了，請一小時後再試，或直接問老師。",
+    apply_daily_full: "今天的文牒發完了，請明天再申請，或請老師在管理頁建立。",
+    mail_failed: "文牒沒寄出去，請稍後再試。",
+    mail_not_configured: "寄信還沒設定好，請先告訴老師。"
+  };
+  document.getElementById("f").addEventListener("submit", function(e){
+    e.preventDefault();
+    var err = document.getElementById("err"), go = document.getElementById("go");
+    err.textContent = ""; go.disabled = true;
     fetch("/auth/password/login", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: pw.value }) })
+      body: JSON.stringify({ pass: document.getElementById("pass").value, token: document.getElementById("token").value }) })
       .then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); })
       .then(function(x){
         if (x.ok && x.d.ok) { location.href = returnTo; return; }
         err.textContent = MSG[x.d.error] || "登入失敗（" + (x.d.error || "未知") + "）"; go.disabled = false;
       })
       .catch(function(){ err.textContent = "連不上登入服務，請稍後再試。"; go.disabled = false; });
+  });
+  document.getElementById("af").addEventListener("submit", function(e){
+    e.preventDefault();
+    var err = document.getElementById("aerr"), ok = document.getElementById("aok"), btn = document.getElementById("apply");
+    err.textContent = ""; ok.textContent = ""; btn.disabled = true;
+    fetch("/auth/pass/apply", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: document.getElementById("aname").value, group: document.getElementById("agroup").value, appName: appName }) })
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        btn.disabled = false;
+        if (d.ok) ok.textContent = "申請已送到老師信箱（" + (d.sentTo || "") + "）。請向老師領取文牒號和口令，之後用同一套登入，不用再申請。";
+        else err.textContent = MSG[d.error] || "申請失敗（" + (d.error || "未知") + "）";
+      })
+      .catch(function(){ btn.disabled = false; err.textContent = "連不上登入服務，請稍後再試。"; });
   });
 })();
 </script></body></html>`;
@@ -76,7 +120,7 @@ form{display:grid;gap:.8rem;margin-top:1.2rem}
 export function adminPageHtml(): string {
   return `<!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>桃花源・發密碼</title>
+<title>桃花源・通關文牒</title>
 <style>${BASE_CSS}
 main{width:min(1040px,100%);margin:0 auto;padding:1.6rem 1.1rem 4rem}
 section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1.2rem;margin-top:1rem}
@@ -98,8 +142,8 @@ td.code,.pwd{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.0
 .notice{background:#fff4e8;border:1px solid #f0cfa8;border-radius:8px;padding:.7rem .9rem;margin-top:.8rem}
 </style></head>
 <body><main>
-<h1>桃花源・發密碼</h1>
-<p class="muted">替學生和老師建立個人密碼。密碼只在建立或重設時顯示一次，請當場複製或下載，再私下發給本人。系統只存雜湊，之後查不回原密碼。</p>
+<h1>桃花源・通關文牒</h1>
+<p class="muted">學生也可以在登入頁自己按「申請通關文牒」，文牒號和口令會寄到老師信箱。這裡仍可手動建立、重設或停用。文牒只在建立或重設時顯示一次，系統只存雜湊。</p>
 
 <section id="login" class="hidden">
 <h2>站長登入</h2>

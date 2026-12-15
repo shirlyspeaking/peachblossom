@@ -11,6 +11,20 @@ export interface Env {
   ALLOWED_RETURN_PREFIXES: string;
   /** 逗號分隔；第一個信箱是站長帳號，可存取 font-admin */
   AUTH_ADMIN_EMAILS?: string;
+  /** 「申請通關文牒」寄信用；wrangler.toml 的 send_email 綁定已鎖定只能寄給 PASS_NOTIFY_EMAIL */
+  EMAIL?: SendEmailBinding;
+  PASS_NOTIFY_EMAIL?: string;
+  PASS_FROM_EMAIL?: string;
+}
+
+export interface SendEmailBinding {
+  send(message: {
+    to: string | { email: string; name: string };
+    from: string | { email: string; name: string };
+    subject: string;
+    text?: string;
+    html?: string;
+  }): Promise<{ messageId: string }>;
 }
 
 export type UserRow = {

@@ -16,7 +16,7 @@
   var LOGIN_BTN_LABEL =
     typeof window.PEACHBLOSSOM_AUTH_LOGIN_LABEL === "string" && window.PEACHBLOSSOM_AUTH_LOGIN_LABEL.trim()
       ? window.PEACHBLOSSOM_AUTH_LOGIN_LABEL.trim()
-      : "密碼登入桃花源";
+      : "通關文牒登入";
 
   function getAuthBase() {
     if (typeof window.PEACHBLOSSOM_AUTH_BASE === "string" && window.PEACHBLOSSOM_AUTH_BASE.trim()) {

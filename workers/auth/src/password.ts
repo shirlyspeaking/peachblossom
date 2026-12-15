@@ -214,7 +214,9 @@ export async function handlePasswordLogin(request: Request, env: Env): Promise<R
   const corsOrigin = corsAllowOrigin(request, parseCommaList(env.ALLOWED_ORIGINS));
   const isJson = (request.headers.get("Content-Type") || "").includes("application/json");
   const body = await readBody(request);
-  const raw = String(body.password ?? "").trim();
+  const pass = String(body.pass ?? "").trim();
+  const token = String(body.token ?? "").trim();
+  const raw = pass || token ? `${pass}${token}` : String(body.password ?? "").trim();
   const returnTo = String(body.returnTo ?? "");
   const ip = clientIp(request);
 
@@ -225,7 +227,7 @@ export async function handlePasswordLogin(request: Request, env: Env): Promise<R
 
   const now = Math.floor(Date.now() / 1000);
   let userId: string | null = null;
-  if (env.ADMIN_PASSWORD && timingSafeEqual(raw, env.ADMIN_PASSWORD)) {
+  if (env.ADMIN_PASSWORD && (timingSafeEqual(raw, env.ADMIN_PASSWORD) || timingSafeEqual(token, env.ADMIN_PASSWORD))) {
     userId = (await ensureOwnerUser(env, now)).id;
   } else {
     const hit = await verifyAccountPassword(env, normalizePassword(raw), now);
@@ -250,6 +252,90 @@ export async function handlePasswordLogin(request: Request, env: Env): Promise<R
     return new Response(null, { status: 302, headers: { Location: returnTo, "Set-Cookie": cookie } });
   }
   return json({ ok: true, token: sessionId }, 200, corsOrigin, { "Set-Cookie": cookie });
+}
+
+const APPLY_PER_IP = 5;
+const APPLY_IP_WINDOW_SEC = 60 * 60;
+const APPLY_PER_DAY = 150;
+
+function maskEmail(email: string): string {
+  const [user = "", domain = ""] = email.split("@");
+  return `${user.slice(0, 3)}${"*".repeat(Math.max(1, user.length - 3))}@${domain}`;
+}
+
+async function bumpCounter(env: Env, key: string, ttl: number): Promise<number> {
+  const n = Number((await env.OAUTH_KV.get(key)) || "0") + 1;
+  await env.OAUTH_KV.put(key, String(n), { expirationTtl: ttl });
+  return n;
+}
+
+function passMail(name: string, group: string, code: string, token: string, appName: string): { subject: string; text: string; html: string } {
+  const who = group ? `${name}（${group}）` : name;
+  const subject = `【通關文牒】${who}・文牒 ${code}`;
+  const text = [
+    `${who} 剛剛在「${appName}」申請了通關文牒。請把下面兩項交給本人：`,
+    "",
+    `文牒號：${code}`,
+    `口令：${token}`,
+    "",
+    "登入時填文牒號和口令即可，之後一直用同一套，不必再申請。",
+    "若不是你班上的學生，可到 https://auth.peachspring.cc/auth/admin 停用或刪除這個文牒。",
+  ].join("\n");
+  const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  const html = `<div style="font-family:'Noto Serif TC',serif;max-width:480px;margin:auto;border:3px double #b23a2b;padding:20px;background:#f6efe4;color:#2f2a26">
+<h2 style="margin:0 0 8px;color:#b23a2b;letter-spacing:.2em">通關文牒</h2>
+<p style="margin:0 0 12px">${esc(who)} 剛剛在「${esc(appName)}」申請了文牒。請交給本人：</p>
+<table style="font-size:18px;border-collapse:collapse"><tr><td style="padding:4px 12px 4px 0">文牒號</td><td style="font-family:monospace;font-size:22px;font-weight:700;letter-spacing:.15em">${esc(code)}</td></tr>
+<tr><td style="padding:4px 12px 4px 0">口令</td><td style="font-family:monospace;font-size:22px;font-weight:700;letter-spacing:.15em;color:#b23a2b">${esc(token)}</td></tr></table>
+<p style="font-size:14px;color:#7c6f63;margin:14px 0 0">登入時填文牒號和口令，之後一直用同一套，不必再申請。若不是你班上的學生，可到 <a href="https://auth.peachspring.cc/auth/admin">文牒管理頁</a> 停用或刪除。</p></div>`;
+  return { subject, text, html };
+}
+
+/** 學生自己申請：建立帳號，把文牒號與口令寄到老師信箱（不回傳給申請者） */
+export async function handlePassApply(request: Request, env: Env): Promise<Response> {
+  const corsOrigin = corsAllowOrigin(request, parseCommaList(env.ALLOWED_ORIGINS));
+  if (!requireJsonPost(request)) return json({ ok: false, error: "json_required" }, 415, corsOrigin);
+  const body = await readBody(request);
+  const name = String(body.name ?? "").trim().replace(/\s+/g, " ").slice(0, 20);
+  const group = String(body.group ?? "").trim().replace(/\s+/g, " ").slice(0, 20);
+  const appName = String(body.appName ?? "桃花源").slice(0, 20);
+  if (!name) return json({ ok: false, error: "name_required" }, 400, corsOrigin);
+  if (!env.EMAIL || !env.PASS_NOTIFY_EMAIL) return json({ ok: false, error: "mail_not_configured" }, 503, corsOrigin);
+
+  const ip = clientIp(request);
+  const day = new Date().toISOString().slice(0, 10);
+  if (Number((await env.OAUTH_KV.get(`apply:${ip}`)) || "0") >= APPLY_PER_IP) {
+    return json({ ok: false, error: "apply_too_often" }, 429, corsOrigin);
+  }
+  if (Number((await env.OAUTH_KV.get(`apply-day:${day}`)) || "0") >= APPLY_PER_DAY) {
+    return json({ ok: false, error: "apply_daily_full" }, 429, corsOrigin);
+  }
+  const dup = await env.DB.prepare(
+    `SELECT 1 FROM password_accounts WHERE display_name = ? AND group_name = ? AND disabled_at IS NULL`
+  )
+    .bind(name, group)
+    .first();
+  if (dup) return json({ ok: false, error: "already_applied" }, 409, corsOrigin);
+
+  const now = Math.floor(Date.now() / 1000);
+  const acc = await createAccount(env, name, group, "student", now);
+  const token = acc.password.slice(CODE_LEN + 1);
+  const mail = passMail(name, group, acc.code, token, appName);
+  try {
+    await env.EMAIL.send({
+      to: env.PASS_NOTIFY_EMAIL,
+      from: { email: env.PASS_FROM_EMAIL || "pass@peachspring.cc", name: "桃花源・通關文牒" },
+      ...mail,
+    });
+  } catch (e) {
+    console.error("pass mail failed", (e as { code?: string }).code, (e as Error).message);
+    const row = await env.DB.prepare(`SELECT user_id FROM password_accounts WHERE code = ?`).bind(acc.code).first<{ user_id: string }>();
+    if (row) await env.DB.prepare(`DELETE FROM users WHERE id = ?`).bind(row.user_id).run();
+    return json({ ok: false, error: "mail_failed" }, 502, corsOrigin);
+  }
+  await bumpCounter(env, `apply:${ip}`, APPLY_IP_WINDOW_SEC);
+  await bumpCounter(env, `apply-day:${day}`, 26 * 60 * 60);
+  return json({ ok: true, sentTo: maskEmail(env.PASS_NOTIFY_EMAIL) }, 200, corsOrigin);
 }
 
 async function requireAdmin(request: Request, env: Env): Promise<UserRow | null> {

@@ -12,6 +12,7 @@ import {
   accountForUser,
   adminEmails,
   handleLoginPage,
+  handlePassApply,
   handlePasswordLogin,
   isGlobalAdmin,
   tryPasswordAdmin,
@@ -103,6 +104,10 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
 
   if (path === "/auth/password/login" && method === "POST") {
     return handlePasswordLogin(request, env);
+  }
+
+  if (path === "/auth/pass/apply" && method === "POST") {
+    return handlePassApply(request, env);
   }
 
   if (path === "/auth/session" && method === "GET") {

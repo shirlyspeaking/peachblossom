@@ -261,7 +261,7 @@
         (s.user.group ? "・" + esc(s.user.group) : "") + "</button>";
     }
     if (s.offline) return '<span class="chip" title="譯牆暫時連不上；遊戲照樣能玩">離線</span>';
-    return '<button class="chip auth-chip" data-act="login">密碼登入</button>';
+    return '<button class="chip auth-chip" data-act="login">通關文牒</button>';
   }
 
   /* ---------- 封面 ---------- */
