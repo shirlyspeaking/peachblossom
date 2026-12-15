@@ -1,6 +1,11 @@
 import { corsAllowOrigin, isAllowedReturnTo, parseCommaList } from "./config";
-import { buildClearSessionCookie, isSecureRequest, readSessionCookie } from "./cookies";
-import { deleteSession, findSessionWithUser, hasFontAdminAccess } from "./db";
+import {
+  buildClearSessionCookie,
+  buildSetSessionCookie,
+  isSecureRequest,
+  readSessionToken,
+} from "./cookies";
+import { deleteSession, extendSession, findSessionWithUser, hasFontAdminAccess } from "./db";
 import { tryMonopolyRooms } from "./monopoly-rooms";
 import {
   accountForUser,
@@ -11,18 +16,20 @@ import {
   tryPasswordAdmin,
 } from "./password";
 import { tryWall } from "./wall";
+import { tryWendieAuth, WENDIE_SESSION_DAYS, wendieForUser } from "./wendie";
 import type { Env } from "./types";
 
 const APP_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 /** 僅允許已知 appId 走中央登入，避免任意字串濫用 auth 端點 */
-const LOGIN_APPS = ["font-admin", "peachspring-home", "shanhaijing-monopoly", "jingqing"];
+const LOGIN_APPS = ["font-admin", "peachspring-home", "shanhaijing-monopoly", "jingqing", "jing-qing"];
 
 function json(
   data: unknown,
   status = 200,
-  corsOrigin: string | null = null
+  corsOrigin: string | null = null,
+  extra?: HeadersInit
 ): Response {
-  const headers = new Headers();
+  const headers = new Headers(extra);
   headers.set("Content-Type", "application/json; charset=utf-8");
   if (corsOrigin) {
     headers.set("Access-Control-Allow-Origin", corsOrigin);
@@ -57,7 +64,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     const origin = corsAllowOrigin(request, parseCommaList(env.ALLOWED_ORIGINS));
     if (!origin) return new Response(null, { status: 403 });
     const allowHeaders =
-      request.headers.get("Access-Control-Request-Headers") || "Content-Type, Cookie";
+      request.headers.get("Access-Control-Request-Headers") || "Content-Type, Cookie, Authorization";
     return new Response(null, {
       status: 204,
       headers: {
@@ -83,6 +90,9 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
 
   const wallRes = await tryWall(request, env, path, method);
   if (wallRes) return wallRes;
+
+  const wendieRes = await tryWendieAuth(request, env, path, method);
+  if (wendieRes) return wendieRes;
 
   const adminRes = await tryPasswordAdmin(request, env, path, method);
   if (adminRes) return adminRes;
@@ -126,7 +136,7 @@ async function handleSession(
   env: Env,
   corsOrigin: string | null
 ): Promise<Response> {
-  const sid = readSessionCookie(request);
+  const sid = readSessionToken(request);
   if (!sid) {
     return json({ authenticated: false, user: null, roles: [] }, 200, corsOrigin);
   }
@@ -137,16 +147,35 @@ async function handleSession(
   }
   const admins = adminEmails(env);
   const account = await accountForUser(env, row.user.id);
+  const wendie = account ? null : await wendieForUser(env, row.user.id);
+  const admin = isGlobalAdmin(env, row.user, row.roles);
+
+  let extraHeaders: HeadersInit | undefined;
+  if (wendie) {
+    const maxAge = WENDIE_SESSION_DAYS * 24 * 60 * 60;
+    const renewThreshold = 60 * 24 * 60 * 60;
+    if (row.expiresAt - now < renewThreshold) {
+      await extendSession(env.DB, sid, now + maxAge);
+      extraHeaders = {
+        "Set-Cookie": buildSetSessionCookie(sid, env.COOKIE_DOMAIN, maxAge, isSecureRequest(request)),
+      };
+    }
+  }
+
   return json(
     {
       authenticated: true,
       user: {
         id: row.user.id,
         email: row.user.email,
-        name: account?.displayName || row.user.name,
+        name: wendie?.handle || account?.displayName || row.user.name,
+        handle: wendie?.handle ?? null,
+        petalStyle: wendie?.petalStyle ?? null,
+        authType: admin ? "admin" : wendie ? "wendie" : "password",
+        createdAt: wendie?.createdAt ?? row.user.created_at,
         picture: row.user.picture,
-        group: account?.groupName ?? null,
-        role: isGlobalAdmin(env, row.user, row.roles) ? "admin" : account?.role || "student",
+        group: wendie?.groupName ?? account?.groupName ?? null,
+        role: admin ? "admin" : wendie?.role || account?.role || "student",
       },
       roles: row.roles,
       appAccess: {
@@ -154,7 +183,8 @@ async function handleSession(
       },
     },
     200,
-    corsOrigin
+    corsOrigin,
+    extraHeaders
   );
 }
 
@@ -165,7 +195,7 @@ async function handleAppAccess(
   corsOrigin: string | null
 ): Promise<Response> {
   if (appId === "peachspring-home") {
-    const sid = readSessionCookie(request);
+    const sid = readSessionToken(request);
     if (!sid) {
       return json({ allowed: false, reason: "no_session" }, 200, corsOrigin);
     }
@@ -177,7 +207,7 @@ async function handleAppAccess(
     return json({ allowed: true, appId }, 200, corsOrigin);
   }
 
-  const sid = readSessionCookie(request);
+  const sid = readSessionToken(request);
   if (!sid) {
     return json({ allowed: false, reason: "no_session" }, 200, corsOrigin);
   }
@@ -193,7 +223,7 @@ async function handleAppAccess(
     return json({ allowed, appId }, 200, corsOrigin);
   }
 
-  if (appId === "shanhaijing-monopoly") {
+  if (appId === "shanhaijing-monopoly" || appId === "jingqing" || appId === "jing-qing") {
     return json({ allowed: true, appId }, 200, corsOrigin);
   }
 
@@ -234,7 +264,7 @@ async function handleLogout(
     return json({ ok: false, error: "invalid_return_to" }, 400, null);
   }
 
-  const sid = readSessionCookie(request);
+  const sid = readSessionToken(request);
   if (sid) await deleteSession(env.DB, sid);
 
   const secure = isSecureRequest(request);

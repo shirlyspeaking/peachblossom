@@ -12,6 +12,18 @@ export function readSessionCookie(request: Request): string | null {
   return null;
 }
 
+/** 優先讀 HttpOnly Cookie，若跨站或嚴格瀏覽器擋下則回退讀 Authorization: Bearer */
+export function readSessionToken(request: Request): string | null {
+  const fromCookie = readSessionCookie(request);
+  if (fromCookie) return fromCookie;
+  const auth = request.headers.get("Authorization") || "";
+  if (/^Bearer\s+/i.test(auth)) {
+    const token = auth.replace(/^Bearer\s+/i, "").trim();
+    if (token && token.length <= 256) return token;
+  }
+  return null;
+}
+
 /** 本機 `localhost` 不設定 Domain，避免瀏覽器拒絕 */
 export function buildSetSessionCookie(
   sessionId: string,

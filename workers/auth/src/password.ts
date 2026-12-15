@@ -1,6 +1,6 @@
 import { corsAllowOrigin, isAllowedReturnTo, parseCommaList, sessionDaysFromEnv } from "./config";
 import { base64UrlEncode, randomBytesUrlSafe } from "./crypto";
-import { buildSetSessionCookie, isSecureRequest, readSessionCookie } from "./cookies";
+import { buildSetSessionCookie, isSecureRequest, readSessionToken } from "./cookies";
 import { createSession, findSessionWithUser } from "./db";
 import { adminPageHtml, loginPageHtml } from "./pages";
 import type { Env, UserRow } from "./types";
@@ -62,7 +62,7 @@ function normalizePassword(raw: string): string {
   return raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
-async function hashSecret(secret: string, saltB64: string): Promise<string> {
+export async function hashSecret(secret: string, saltB64: string): Promise<string> {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), "PBKDF2", false, [
     "deriveBits",
   ]);
@@ -75,7 +75,7 @@ async function hashSecret(secret: string, saltB64: string): Promise<string> {
   return base64UrlEncode(new Uint8Array(bits));
 }
 
-function newSalt(): string {
+export function newSalt(): string {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
   let binary = "";
@@ -83,7 +83,7 @@ function newSalt(): string {
   return btoa(binary);
 }
 
-function timingSafeEqual(a: string, b: string): boolean {
+export function timingSafeEqual(a: string, b: string): boolean {
   const ea = new TextEncoder().encode(a);
   const eb = new TextEncoder().encode(b);
   let diff = ea.length ^ eb.length;
@@ -92,7 +92,7 @@ function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-function clientIp(request: Request): string {
+export function clientIp(request: Request): string {
   return request.headers.get("CF-Connecting-IP") || "local";
 }
 
@@ -166,7 +166,7 @@ export async function currentUser(
   request: Request,
   env: Env
 ): Promise<{ user: UserRow; roles: { role: string; app_id: string }[] } | null> {
-  const sid = readSessionCookie(request);
+  const sid = readSessionToken(request);
   if (!sid) return null;
   return findSessionWithUser(env.DB, sid, Math.floor(Date.now() / 1000));
 }
@@ -249,7 +249,7 @@ export async function handlePasswordLogin(request: Request, env: Env): Promise<R
     }
     return new Response(null, { status: 302, headers: { Location: returnTo, "Set-Cookie": cookie } });
   }
-  return json({ ok: true }, 200, corsOrigin, { "Set-Cookie": cookie });
+  return json({ ok: true, token: sessionId }, 200, corsOrigin, { "Set-Cookie": cookie });
 }
 
 async function requireAdmin(request: Request, env: Env): Promise<UserRow | null> {

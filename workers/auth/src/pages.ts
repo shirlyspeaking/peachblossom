@@ -3,6 +3,7 @@ const APP_NAMES: Record<string, string> = {
   "font-admin": "字體後台",
   "shanhaijing-monopoly": "山海經大富翁",
   jingqing: "荊卿十年",
+  "jing-qing": "荊卿",
 };
 
 function esc(s: string): string {
@@ -124,16 +125,24 @@ td.code,.pwd{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.0
 </section>
 
 <section>
-<h2>所有帳號</h2>
+<h2>所有密碼帳號</h2>
 <div class="actions" style="margin-top:0"><label>篩選班級 <select id="filter"><option value="">全部</option></select></label><span class="muted" id="count"></span></div>
 <table><thead><tr><th>名字</th><th>班級</th><th>身分</th><th>代碼</th><th>最近登入</th><th></th></tr></thead><tbody id="list"></tbody></table>
+</section>
+
+<section>
+<h2>花瓣文牒帳號（參與者自行領取）</h2>
+<p class="muted">在「荊卿」自行以文牒名號與口令立牒的參與者，不必事先發放密碼。這裡可協助改班、設為老師、重設口令或停用。</p>
+<div class="actions" style="margin-top:0"><label>篩選班級 <select id="wfilter"><option value="">全部</option></select></label><span class="muted" id="wcount"></span></div>
+<table><thead><tr><th>文牒名號</th><th>班級／雅集</th><th>花色</th><th>身分</th><th>最近登入</th><th></th></tr></thead><tbody id="wlist"></tbody></table>
 </section>
 </div>
 </main>
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
-  var accounts = [], fresh = [];
+  var accounts = [], wendies = [], fresh = [];
+  var PETAL_NAMES = { peach: "灼桃", cinnabar: "絳英", ivory: "玉蘭", gold: "金桂", jade: "青蘋" };
   function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","'":"&#39;"}[c]; }); }
   function api(path, body){
     var opt = { credentials: "include", headers: {} };
@@ -146,6 +155,10 @@ td.code,.pwd{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.0
       if (d._status === 403){ $("login").classList.remove("hidden"); $("app").classList.add("hidden"); return; }
       $("login").classList.add("hidden"); $("app").classList.remove("hidden");
       accounts = d.accounts || []; renderFilter(); render();
+      api("/auth/admin/wendie").then(function(wd){
+        wendies = (wd && wd.ok && wd.accounts) ? wd.accounts : [];
+        renderWFilter(); renderWendies();
+      });
     });
   }
   function renderFilter(){
@@ -154,6 +167,13 @@ td.code,.pwd{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.0
     $("filter").innerHTML = '<option value="">全部</option>' + Object.keys(groups).sort().map(function(g){
       return '<option value="'+esc(g)+'">'+esc(g || "（未分班）")+'</option>'; }).join("");
     $("filter").value = cur;
+  }
+  function renderWFilter(){
+    var cur = $("wfilter").value, groups = {};
+    wendies.forEach(function(a){ groups[a.group_name] = 1; });
+    $("wfilter").innerHTML = '<option value="">全部</option>' + Object.keys(groups).sort().map(function(g){
+      return '<option value="'+esc(g)+'">'+esc(g || "（桃源同遊）")+'</option>'; }).join("");
+    $("wfilter").value = cur;
   }
   function render(){
     var g = $("filter").value;
@@ -166,6 +186,18 @@ td.code,.pwd{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.0
         (a.disabled_at ? '<button class="mini" data-act="enable" data-code="'+a.code+'">恢復</button>' : '<button class="mini" data-act="disable" data-code="'+a.code+'">停用</button>')+
         '<button class="mini" data-act="delete" data-code="'+a.code+'">刪除</button></td></tr>';
     }).join("");
+  }
+  function renderWendies(){
+    var g = $("wfilter").value;
+    var rows = wendies.filter(function(a){ return !g || a.group_name === g; });
+    $("wcount").textContent = "共 " + rows.length + " 位";
+    $("wlist").innerHTML = rows.length ? rows.map(function(a){
+      return '<tr class="'+(a.disabled_at ? "off" : "")+'"><td>'+esc(a.handle)+'</td><td>'+esc(a.group_name || "桃源同遊")+'</td><td>'+esc(PETAL_NAMES[a.petal_style] || a.petal_style)+'</td><td><span class="tag">'+(a.role === "teacher" ? "老師" : "學生")+'</span></td><td>'+when(a.last_login_at)+'</td><td>'+
+        '<button class="mini" data-wact="reset" data-id="'+a.id+'">重設口令</button>'+
+        '<button class="mini" data-wact="edit" data-id="'+a.id+'">換班／身分</button>'+
+        (a.disabled_at ? '<button class="mini" data-wact="enable" data-id="'+a.id+'">恢復</button>' : '<button class="mini" data-wact="disable" data-id="'+a.id+'">停用</button>')+
+        '<button class="mini" data-wact="delete" data-id="'+a.id+'">刪除</button></td></tr>';
+    }).join("") : '<tr><td colspan="6" class="muted">目前尚無人領取花瓣文牒。</td></tr>';
   }
   function showFresh(){
     $("fresh").classList.toggle("hidden", !fresh.length);
@@ -195,6 +227,7 @@ td.code,.pwd{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.0
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "桃花源密碼.csv"; a.click();
   });
   $("filter").addEventListener("change", render);
+  $("wfilter").addEventListener("change", renderWendies);
   $("list").addEventListener("click", function(e){
     var b = e.target.closest("button[data-act]"); if (!b) return;
     var code = b.getAttribute("data-code"), act = b.getAttribute("data-act");
@@ -213,6 +246,28 @@ td.code,.pwd{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.0
       api("/auth/admin/accounts/" + code + "/delete", {}).then(load);
     } else {
       api("/auth/admin/accounts/" + code + "/" + act, {}).then(load);
+    }
+  });
+  $("wlist").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-wact]"); if (!b) return;
+    var id = b.getAttribute("data-id"), act = b.getAttribute("data-wact");
+    var acc = wendies.filter(function(a){ return a.id === id; })[0];
+    if (!acc) return;
+    if (act === "reset"){
+      var np = prompt("替「" + acc.handle + "」設定新口令（至少 4 字）：");
+      if (!np) return;
+      api("/auth/admin/wendie/" + id + "/reset", { passphrase: np }).then(function(d){
+        if (!d.ok) alert("重設失敗：" + d.error); else alert("已更新口令。");
+      });
+    } else if (act === "edit"){
+      var group = prompt("班級／雅集（留空表桃源同遊）", acc.group_name); if (group === null) return;
+      var isT = confirm("是否設為老師（可管理譯牆）？按「確定」為老師，按「取消」為學生。");
+      api("/auth/admin/wendie/" + id + "/update", { group: group, role: isT ? "teacher" : "student" }).then(load);
+    } else if (act === "delete"){
+      if (!confirm("刪除文牒「" + acc.handle + "」？其譯文與投票會一併刪除。")) return;
+      api("/auth/admin/wendie/" + id + "/delete", {}).then(load);
+    } else {
+      api("/auth/admin/wendie/" + id + "/" + act, {}).then(load);
     }
   });
   load();

@@ -4,10 +4,10 @@ export async function findSessionWithUser(
   db: D1Database,
   sessionId: string,
   nowSec: number
-): Promise<{ user: UserRow; roles: RoleRow[] } | null> {
+): Promise<{ user: UserRow; roles: RoleRow[]; expiresAt: number } | null> {
   const row = await db
     .prepare(
-      `SELECT u.id as uid, u.email, u.name, u.picture, u.created_at
+      `SELECT u.id as uid, u.email, u.name, u.picture, u.created_at, s.expires_at
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.id = ? AND s.expires_at > ?`
@@ -19,6 +19,7 @@ export async function findSessionWithUser(
       name: string | null;
       picture: string | null;
       created_at: number;
+      expires_at: number;
     }>();
 
   if (!row) return null;
@@ -36,7 +37,18 @@ export async function findSessionWithUser(
     .bind(user.id)
     .all<RoleRow>();
 
-  return { user, roles: rolesRes.results || [] };
+  return { user, roles: rolesRes.results || [], expiresAt: row.expires_at };
+}
+
+export async function extendSession(
+  db: D1Database,
+  sessionId: string,
+  newExpiresAtSec: number
+): Promise<void> {
+  await db
+    .prepare(`UPDATE sessions SET expires_at = ? WHERE id = ?`)
+    .bind(newExpiresAtSec, sessionId)
+    .run();
 }
 
 export async function deleteSession(db: D1Database, sessionId: string): Promise<void> {

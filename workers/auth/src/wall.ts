@@ -1,11 +1,14 @@
 import { corsAllowOrigin, parseCommaList } from "./config";
 import { accountForUser, currentUser, isGlobalAdmin } from "./password";
+import { wendieForUser } from "./wendie";
 import type { Env, UserRow } from "./types";
 import JingqingData from "../../../jingqing/js/data.js";
+import JingQingNewData from "../../../jing-qing/js/data.js";
 import JingqingGrade from "../../../jingqing/js/grade.js";
 
 const APPS: Record<string, { passages: Record<string, unknown>; order: string[] }> = {
   jingqing: { passages: JingqingData.byId, order: JingqingData.order },
+  "jing-qing": { passages: JingQingNewData.byId, order: JingQingNewData.order },
 };
 const PHASES = ["submit", "vote", "final"] as const;
 type Phase = (typeof PHASES)[number];
@@ -19,6 +22,7 @@ type Viewer = {
   user: UserRow;
   name: string;
   group: string;
+  petalStyle: string | null;
   isTeacher: boolean;
 };
 
@@ -38,12 +42,14 @@ async function viewer(request: Request, env: Env): Promise<Viewer | null> {
   const row = await currentUser(request, env);
   if (!row) return null;
   const acc = await accountForUser(env, row.user.id);
+  const wendie = acc ? null : await wendieForUser(env, row.user.id);
   const admin = isGlobalAdmin(env, row.user, row.roles);
   return {
     user: row.user,
-    name: acc?.displayName || row.user.name || "站長",
-    group: acc?.groupName ?? "",
-    isTeacher: admin || acc?.role === "teacher",
+    name: wendie?.handle || acc?.displayName || row.user.name || "站長",
+    group: wendie?.groupName ?? acc?.groupName ?? "",
+    petalStyle: wendie?.petalStyle ?? null,
+    isTeacher: admin || acc?.role === "teacher" || wendie?.role === "teacher",
   };
 }
 
@@ -60,10 +66,21 @@ function targetGroup(v: Viewer, url: URL): string {
   return v.group;
 }
 
-async function listGroups(env: Env): Promise<string[]> {
+async function listGroups(env: Env, appId: string): Promise<string[]> {
   const res = await env.DB.prepare(
-    `SELECT DISTINCT group_name FROM password_accounts WHERE role = 'student' ORDER BY group_name`
-  ).all<{ group_name: string }>();
+    `SELECT group_name FROM password_accounts WHERE role = 'student' AND disabled_at IS NULL
+     UNION
+     SELECT group_name FROM wendie_accounts WHERE role = 'student' AND disabled_at IS NULL
+     UNION
+     SELECT group_name FROM wall_translations WHERE app_id = ?
+     UNION
+     SELECT group_name FROM wall_notes WHERE app_id = ?
+     UNION
+     SELECT group_name FROM wall_progress WHERE app_id = ?
+     ORDER BY group_name`
+  )
+    .bind(appId, appId, appId)
+    .all<{ group_name: string }>();
   return (res.results || []).map((r) => r.group_name);
 }
 
@@ -112,11 +129,11 @@ export async function tryWall(
     return json(
       {
         ok: true,
-        me: { id: v.user.id, name: v.name, group: v.group, isTeacher: v.isTeacher },
+        me: { id: v.user.id, name: v.name, group: v.group, petalStyle: v.petalStyle, isTeacher: v.isTeacher },
         group,
         phase,
         passages,
-        groups: v.isTeacher ? await listGroups(env) : undefined,
+        groups: v.isTeacher ? await listGroups(env, appId) : undefined,
       },
       200,
       corsOrigin
@@ -129,15 +146,26 @@ export async function tryWall(
     const group = targetGroup(v, url);
     const phase = await phaseOf(env, appId, group);
     const rows = await env.DB.prepare(
-      `SELECT t.id, t.user_id, t.body, t.hidden, t.updated_at, COALESCE(pa.display_name, u.name, '') AS author
+      `SELECT t.id, t.user_id, t.body, t.hidden, t.updated_at,
+              COALESCE(wa.handle, pa.display_name, u.name, '') AS author,
+              wa.petal_style AS petal_style
        FROM wall_translations t
        JOIN users u ON u.id = t.user_id
        LEFT JOIN password_accounts pa ON pa.user_id = t.user_id
+       LEFT JOIN wendie_accounts wa ON wa.user_id = t.user_id
        WHERE t.app_id = ? AND t.group_name = ? AND t.passage_id = ?
        ORDER BY t.created_at`
     )
       .bind(appId, group, pid)
-      .all<{ id: string; user_id: string; body: string; hidden: number; updated_at: number; author: string }>();
+      .all<{
+        id: string;
+        user_id: string;
+        body: string;
+        hidden: number;
+        updated_at: number;
+        author: string;
+        petal_style: string | null;
+      }>();
     const votes = await env.DB.prepare(
       `SELECT translation_id, voter_id, reason FROM wall_votes WHERE app_id = ? AND group_name = ? AND passage_id = ?`
     )
@@ -165,6 +193,7 @@ export async function tryWall(
       .map((r) => ({
         id: r.id,
         author: r.author,
+        petalStyle: r.petal_style || null,
         text: r.body,
         mine: r.user_id === v.user.id,
         hidden: !!r.hidden,
@@ -253,18 +282,35 @@ export async function tryWall(
     if (!app.passages[pid]) return json({ ok: false, error: "unknown_passage" }, 400, corsOrigin);
     const group = targetGroup(v, url);
     const rows = await env.DB.prepare(
-      `SELECT n.id, n.user_id, n.body, n.hidden, COALESCE(pa.display_name, u.name, '') AS author
+      `SELECT n.id, n.user_id, n.body, n.hidden,
+              COALESCE(wa.handle, pa.display_name, u.name, '') AS author,
+              wa.petal_style AS petal_style
        FROM wall_notes n
        JOIN users u ON u.id = n.user_id
        LEFT JOIN password_accounts pa ON pa.user_id = n.user_id
+       LEFT JOIN wendie_accounts wa ON wa.user_id = n.user_id
        WHERE n.app_id = ? AND n.group_name = ? AND n.passage_id = ?
        ORDER BY n.updated_at DESC LIMIT 200`
     )
       .bind(appId, group, pid)
-      .all<{ id: string; user_id: string; body: string; hidden: number; author: string }>();
+      .all<{
+        id: string;
+        user_id: string;
+        body: string;
+        hidden: number;
+        author: string;
+        petal_style: string | null;
+      }>();
     const notes = (rows.results || [])
       .filter((r) => v.isTeacher || !r.hidden || r.user_id === v.user.id)
-      .map((r) => ({ id: r.id, author: r.author, text: r.body, mine: r.user_id === v.user.id, hidden: !!r.hidden }));
+      .map((r) => ({
+        id: r.id,
+        author: r.author,
+        petalStyle: r.petal_style || null,
+        text: r.body,
+        mine: r.user_id === v.user.id,
+        hidden: !!r.hidden,
+      }));
     return json({ ok: true, pid, group, notes }, 200, corsOrigin);
   }
 
@@ -351,24 +397,44 @@ export async function tryWall(
 
     if (sub === "/teacher/stats" && method === "GET") {
       const students = await env.DB.prepare(
-        `SELECT pa.user_id, pa.display_name, pr.coins, pr.passed_json, pr.bonus_best, pr.mistakes, pr.updated_at,
-                (SELECT COUNT(*) FROM wall_translations t WHERE t.app_id = ? AND t.user_id = pa.user_id) AS pushed,
-                (SELECT COUNT(*) FROM wall_notes n WHERE n.app_id = ? AND n.user_id = pa.user_id) AS notes
-         FROM password_accounts pa
-         LEFT JOIN wall_progress pr ON pr.app_id = ? AND pr.user_id = pa.user_id
-         WHERE pa.group_name = ? AND pa.role = 'student' AND pa.disabled_at IS NULL
-         ORDER BY pa.display_name`
+        `WITH members AS (
+           SELECT pa.user_id, pa.display_name AS name, 'password' AS auth_type, NULL AS petal_style
+           FROM password_accounts pa
+           WHERE pa.group_name = ? AND pa.role = 'student' AND pa.disabled_at IS NULL
+           UNION
+           SELECT wa.user_id, wa.handle AS name, 'wendie' AS auth_type, wa.petal_style AS petal_style
+           FROM wendie_accounts wa
+           WHERE wa.group_name = ? AND wa.role = 'student' AND wa.disabled_at IS NULL
+         )
+         SELECT m.user_id, m.name AS display_name, m.auth_type, m.petal_style,
+                pr.coins, pr.passed_json, pr.bonus_best, pr.mistakes, pr.updated_at,
+                (SELECT COUNT(*) FROM wall_translations t WHERE t.app_id = ? AND t.user_id = m.user_id) AS pushed,
+                (SELECT COUNT(*) FROM wall_notes n WHERE n.app_id = ? AND n.user_id = m.user_id) AS notes
+         FROM members m
+         LEFT JOIN wall_progress pr ON pr.app_id = ? AND pr.user_id = m.user_id
+         ORDER BY m.name`
       )
-        .bind(appId, appId, appId, group)
+        .bind(group, group, appId, appId, appId)
         .all<{
-          user_id: string; display_name: string; coins: number | null; passed_json: string | null;
-          bonus_best: number | null; mistakes: number | null; updated_at: number | null; pushed: number; notes: number;
+          user_id: string;
+          display_name: string;
+          auth_type: string;
+          petal_style: string | null;
+          coins: number | null;
+          passed_json: string | null;
+          bonus_best: number | null;
+          mistakes: number | null;
+          updated_at: number | null;
+          pushed: number;
+          notes: number;
         }>();
       const notes = await env.DB.prepare(
-        `SELECT n.id, n.passage_id, n.body, n.hidden, COALESCE(pa.display_name, u.name, '') AS author
+        `SELECT n.id, n.passage_id, n.body, n.hidden,
+                COALESCE(wa.handle, pa.display_name, u.name, '') AS author
          FROM wall_notes n
          JOIN users u ON u.id = n.user_id
          LEFT JOIN password_accounts pa ON pa.user_id = n.user_id
+         LEFT JOIN wendie_accounts wa ON wa.user_id = n.user_id
          WHERE n.app_id = ? AND n.group_name = ?
          ORDER BY n.updated_at DESC`
       )
@@ -380,6 +446,8 @@ export async function tryWall(
           group,
           students: (students.results || []).map((r) => ({
             name: r.display_name,
+            authType: r.auth_type,
+            petalStyle: r.petal_style,
             coins: r.coins,
             passed: r.passed_json ? (JSON.parse(r.passed_json) as string[]) : [],
             bonusBest: r.bonus_best,
@@ -404,12 +472,13 @@ export async function tryWall(
 
     if (sub === "/teacher/export" && method === "GET") {
       const res = await env.DB.prepare(
-        `SELECT t.passage_id, COALESCE(pa.display_name, u.name, '') AS author, t.body, t.hidden,
+        `SELECT t.passage_id, COALESCE(wa.handle, pa.display_name, u.name, '') AS author, t.body, t.hidden,
                 (SELECT COUNT(*) FROM wall_votes v WHERE v.translation_id = t.id) AS votes,
                 CASE WHEN f.translation_id = t.id THEN 1 ELSE 0 END AS is_final
          FROM wall_translations t
          JOIN users u ON u.id = t.user_id
          LEFT JOIN password_accounts pa ON pa.user_id = t.user_id
+         LEFT JOIN wendie_accounts wa ON wa.user_id = t.user_id
          LEFT JOIN wall_finals f ON f.app_id = t.app_id AND f.group_name = t.group_name AND f.passage_id = t.passage_id
          WHERE t.app_id = ? AND t.group_name = ?
          ORDER BY t.passage_id, votes DESC`
