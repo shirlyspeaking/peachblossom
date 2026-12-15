@@ -16,6 +16,7 @@ declare module "*/jing-qing/js/data.js" {
 
 declare module "*/jingqing/js/grade.js" {
   const grade: {
+    norm(value: string): string;
     grade(passage: unknown, text: string): { ok: boolean; reason: string; score?: number };
   };
   export default grade;
