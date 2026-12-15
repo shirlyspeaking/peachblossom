@@ -83,6 +83,13 @@ async function handleRequest(request, env) {
     return handleRushiAsk(request, env);
   }
 
+  if (path === "/jing-qing/judge") {
+    if (request.method !== "POST") {
+      return jsonErr(request, "Method Not Allowed", 405);
+    }
+    return handleJingQingJudge(request, env);
+  }
+
   if (path === "/" || path === "") {
     if (request.method !== "POST") {
       return jsonErr(request, "Method Not Allowed", 405);
@@ -317,6 +324,51 @@ async function handleRushiJudge(request, env) {
       score,
       ok: score >= 80,
       reply: reply || (score >= 80 ? "這句意思對上了。" : "還差一點，再看一個詞。"),
+    });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return jsonErr(request, msg, 502);
+  }
+}
+
+async function handleJingQingJudge(request, env) {
+  if (!env.DEEPSEEK_API_KEY) {
+    return jsonErr(request, "Worker 未設定 DEEPSEEK_API_KEY", 503);
+  }
+  let body;
+  try {
+    body = await request.json();
+  } catch (_) {
+    return jsonErr(request, "Invalid JSON", 400);
+  }
+  const original = clipPlain(body.original, 100);
+  const reference = clipPlain(body.reference, 140);
+  const keypoints = clipPlain(body.keypoints, 80);
+  const comicSetup = clipPlain(body.comicSetup, 140);
+  const answer = clipPlain(body.answer, 200);
+  if (!original || !answer) return jsonErr(request, "需要原文和譯文", 400);
+
+  const systemPrompt =
+    "你是中學生《史記》漫畫填空的評閱老師。學生先找到對應原文，再把白話翻譯填進漫畫對話或旁白框。" +
+    "判定只分「通過」(pass: true) 與「不通過」(pass: false)。" +
+    "判定原則：只要主要字詞的意思有翻出來、整句符合故事情節且合理通順，即判通過；不要求逐字對應或照抄參考譯文，可接受白話改寫或角色口吻。" +
+    "只有直接照抄原文、意思相反、漏掉主要字詞核心意思或明顯不合故事時，才判不通過。" +
+    "hint 用繁體中文：通過時給一句 14 字內簡短肯定（不可貼出標準譯文）；不通過時只用 22 字內點出漏掉或誤解的一個關鍵字詞，嚴禁寫出整句正確答案。" +
+    '只回 JSON：{"pass":true,"hint":"..."}';
+  try {
+    const raw = await chatDeepSeekShort(
+      env,
+      systemPrompt,
+      `漫畫情境：${comicSetup || "（史記刺客列傳）"}\n原文：${original}\n主要字詞要點：${keypoints || "（依原文核心詞義）"}\n參考譯法（僅供參考，勿複述）：${reference}\n學生填入漫畫的翻譯：${answer}`
+    );
+    const parsed = extractJson(raw);
+    const pass = Boolean(parsed.pass);
+    const hint = clipChars(typeof parsed.hint === "string" ? parsed.hint : "", 28);
+    return jsonOk(request, {
+      ok: true,
+      pass,
+      verdict: pass ? "通過" : "不通過",
+      hint: hint || (pass ? "主要意思到位，放進漫畫很貼切！" : "還有關鍵字詞沒翻出來，再看一次原文。"),
     });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

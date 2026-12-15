@@ -228,8 +228,17 @@ export async function tryWall(
     if (BLOCKED.test(text)) return json({ ok: false, error: "blocked_words" }, 400, corsOrigin);
     const phase = await phaseOf(env, appId, v.group);
     if (phase !== "submit") return json({ ok: false, error: "wall_closed", phase }, 409, corsOrigin);
-    const result = JingqingGrade.grade(passage, text) as { ok: boolean; score?: number; reason: string };
-    if (!result.ok) return json({ ok: false, error: "not_passed", reason: result.reason }, 422, corsOrigin);
+    let score = 100;
+    if (appId === "jing-qing") {
+      const origNorm = JingqingGrade.norm((passage as { original?: string }).original || "");
+      if (origNorm && JingqingGrade.norm(text).includes(origNorm)) {
+        return json({ ok: false, error: "not_passed", reason: "copy" }, 422, corsOrigin);
+      }
+    } else {
+      const result = JingqingGrade.grade(passage, text) as { ok: boolean; score?: number; reason: string };
+      if (!result.ok) return json({ ok: false, error: "not_passed", reason: result.reason }, 422, corsOrigin);
+      score = result.score ?? 0;
+    }
     const id = crypto.randomUUID();
     await env.DB.prepare(
       `INSERT INTO wall_translations (id, app_id, group_name, passage_id, user_id, body, score, hidden, created_at, updated_at)
@@ -237,7 +246,7 @@ export async function tryWall(
        ON CONFLICT(app_id, passage_id, user_id) DO UPDATE SET body = excluded.body, score = excluded.score,
          group_name = excluded.group_name, updated_at = excluded.updated_at`
     )
-      .bind(id, appId, v.group, pid, v.user.id, text, result.score ?? 0, now, now)
+      .bind(id, appId, v.group, pid, v.user.id, text, score, now, now)
       .run();
     return json({ ok: true }, 200, corsOrigin);
   }

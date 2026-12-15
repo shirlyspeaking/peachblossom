@@ -61,6 +61,26 @@
       afterNote: "不用他的那個衛，後來連宗族都被秦遷到野王。這條路回不去了。",
       cards: ["shu", "shui", "yong"],
       glow: [["術", "shu"], ["說", "shui"], ["不用", "yong"]],
+      comic: {
+        chapter: "第一格・衛宮進言",
+        narration: "濮陽衛宮大殿。荊軻捧簡佩劍進見，衛元君卻轉身別過臉去。",
+        sfx: "揮袖不納！",
+        bubbleSpeaker: "旁白",
+        bubbleType: "narration",
+        bubblePos: "pos-tr",
+        afterCaption: "大殿空空，竹簡散落。衛元君轉身入屏，這條仕途關上了。",
+        findPrompt: "這格漫畫對應《史記》哪一句？先從原卷點出原句！",
+        fillPrompt: "把找到的原句翻成白話，填進這格漫畫旁白！",
+        placeholder: "填入漫畫白話翻譯（例：他憑著本領去勸說衛元君……）",
+        clauses: [
+          "荊軻者，衛人也",
+          "其先乃齊人，徙於衛",
+          "衛人謂之慶卿",
+          "以術說衛元君，衛元君不用"
+        ],
+        answer: 3,
+        wrongHint: "看看畫面：荊軻正在大殿上遊說國君，對方沒有用他。找寫到「衛元君」的那一句！"
+      },
       game: {
         type: "pitch",
         prompt: "替荊軻挑一套說詞，去見衛元君。",
@@ -118,6 +138,26 @@
       cards: ["nang", "chen", "mu"],
       bonusCard: "mushe",
       glow: [["曩者", "nang"], ["稱", "chen"], ["目", "mu"]],
+      comic: {
+        chapter: "第二格・榆次怒目",
+        narration: "太行山以西，榆次劍室。論劍未畢，蓋聶雙目如電逼視荊軻。",
+        sfx: "怒目相逼！",
+        bubbleSpeaker: "蓋聶",
+        bubbleType: "shout",
+        bubblePos: "pos-tr",
+        afterCaption: "待使者再尋，人已登車遠去，只餘車塵滾滾。",
+        findPrompt: "蓋聶事後冷冷開口解釋——從原卷找出他自己說的那一句！",
+        fillPrompt: "替蓋聶填上這句冷笑台詞的白話翻譯！",
+        placeholder: "填入蓋聶的漫畫台詞（例：剛才我跟他談論劍術……）",
+        clauses: [
+          "荊軻嘗游過榆次",
+          "與蓋聶論劍，蓋聶怒而目之",
+          "荊軻出，人或言復召荊卿",
+          "曩者吾與論劍有不稱者，吾目之"
+        ],
+        answer: 3,
+        wrongHint: "這格是蓋聶「自己開口說的話」，找帶著「吾」字的那一句！"
+      },
       game: { type: "stare", prompt: "蓋聶怒而目之。按住「迎著他的眼睛」，別先移開。" },
       choice: {
         pin: "荊軻出。",
@@ -175,6 +215,26 @@
       afterNote: "通關的不是一句妙語，是沉默地離開。",
       cards: ["mo", "sui", "fu", "hui"],
       glow: [["嘿", "mo"], ["遂", "sui"], ["復", "fu"], ["會", "hui"]],
+      comic: {
+        chapter: "第三格・博局拂衣",
+        narration: "趙都邯鄲博舍。棋路相爭，魯句踐拍案怒叱，全街圍觀。",
+        sfx: "拍案大叱！",
+        bubbleSpeaker: "旁白",
+        bubbleType: "narration",
+        bubblePos: "pos-tr",
+        afterCaption: "空凳殘局留在博舍，巷口揚塵裡早已不見荊軻身影。",
+        findPrompt: "當眾被罵，荊軻怎麼反應？先從原卷找出對應原句！",
+        fillPrompt: "替這格漫畫填上荊軻退場的白話旁白！",
+        placeholder: "填入漫畫白話翻譯（例：荊軻不出聲就走了……）",
+        clauses: [
+          "荊軻游於邯鄲",
+          "魯句踐與荊軻博，爭道",
+          "魯句踐怒而叱之",
+          "荊軻嘿而逃去，遂不復會"
+        ],
+        answer: 3,
+        wrongHint: "畫面重點是「荊軻被罵之後怎麼離開」，找寫荊軻反應的那一句！"
+      },
       choiceFirst: true,
       choice: {
         pin: "魯句踐怒而叱之。",
@@ -230,6 +290,26 @@
       afterNote: "慶、荊古音相近。不是兩個人，是同一個名字在兩地的叫法。",
       cards: ["zhi", "weizhi", "qing"],
       glow: [["之", "zhi"], ["謂之", "weizhi"], ["卿", "qing"]],
+      comic: {
+        chapter: "第四格・北上入燕",
+        narration: "渡過易水，風雪北行至燕都薊城。城門口燕人揮手相迎。",
+        sfx: "城門相喚！",
+        bubbleSpeaker: "燕人",
+        bubbleType: "speech",
+        bubblePos: "pos-tr",
+        afterCaption: "在衛稱慶卿，入燕喚荊卿——名字隨風土換了一個音。",
+        findPrompt: "他到了哪裡、城門口的人怎麼叫他？從原卷點出原句！",
+        fillPrompt: "把城門口這格漫畫的白話內容填上！",
+        placeholder: "填入漫畫白話翻譯（例：後來他到了燕國，燕國人稱他……）",
+        clauses: [
+          "其先乃齊人，徙於衛",
+          "衛人謂之慶卿",
+          "而之燕，燕人謂之荊卿",
+          "荊軻既至燕，愛燕之狗屠"
+        ],
+        answer: 2,
+        wrongHint: "看看畫面在「燕國城門」，人們換了新稱呼叫他，找同時有「燕」和「荊卿」那句！"
+      },
       game: {
         type: "quiz",
         prompt: "城門口的燕人一面招手一面喊。他們喊的是哪個名字？",
@@ -296,6 +376,26 @@
       afterNote: "同一支歌，先樂後泣。中間只隔「已而」。",
       cards: ["yier", "xiang", "pang"],
       glow: [["已而", "yier"], ["相", "xiang"], ["旁若無人", "pang"]],
+      comic: {
+        chapter: "第五格・市中和歌",
+        narration: "燕市酒肆。方才擊筑高歌、相樂大笑，轉眼燈影驟暗……",
+        sfx: "筑聲轉悲！",
+        bubbleSpeaker: "旁白",
+        bubbleType: "emotion",
+        bubblePos: "pos-tr",
+        afterCaption: "同一首歌，前刻大笑，後刻相泣；市集喧鬧彷彿瞬間遠去。",
+        findPrompt: "歡樂忽然轉悲——從原卷點出寫兩人落淚的那一句！",
+        fillPrompt: "替這格由樂轉悲的漫畫填上白話旁白！",
+        placeholder: "填入漫畫白話翻譯（例：過了一會兒，兩人相對哭泣……）",
+        clauses: [
+          "荊軻嗜酒，日與狗屠及高漸離飲於燕市",
+          "酒酣以往，高漸離擊築",
+          "荊軻和而歌於市中，相樂也",
+          "已而相泣，旁若無人者"
+        ],
+        answer: 3,
+        wrongHint: "畫面已經從喝酒高歌轉成對泣，找寫到「哭泣」與「旁人」那一句！"
+      },
       game: { type: "zhu", prompt: "高漸離擊築。拍子落到朱印上時按「和」，替荊軻和歌。" },
       fill: {
         asker: "酒客",
@@ -355,6 +455,26 @@
       afterNote: "「然」一丟，他就只是酒徒。",
       cards: ["suiran", "jiuren", "chenshen", "haoshu"],
       glow: [["雖", "suiran"], ["然", "suiran"], ["酒人", "jiuren"], ["沈深", "chenshen"], ["好書", "haoshu"]],
+      comic: {
+        chapter: "第六格・酒散讀書",
+        narration: "夜深酒散，市集書肆一盞孤燈。荊軻褪去醉態，靜展竹簡。",
+        sfx: "孤燈展卷",
+        bubbleSpeaker: "太史公",
+        bubbleType: "thought",
+        bubblePos: "pos-tr",
+        afterCaption: "市人只見酒杯，史官卻看見孤燈下那雙深沉愛書的眼。",
+        findPrompt: "外人看他是酒徒，太史公卻寫出他的另一面——點出原句！",
+        fillPrompt: "替這格對比鮮明的漫畫填上白話解說！",
+        placeholder: "填入漫畫白話翻譯（例：荊軻雖然常跟酒徒來往，但是……）",
+        clauses: [
+          "日與狗屠及高漸離飲於燕市",
+          "荊軻雖游於酒人乎，然其為人沈深好書",
+          "其所游諸侯，盡與其賢豪長者相結",
+          "燕之處士田光先生亦善待之"
+        ],
+        answer: 1,
+        wrongHint: "找同時寫到「酒人」與「讀書」、中間用「雖……然」轉彎的那一句！"
+      },
       game: {
         type: "turn",
         prompt: "這句話有一個轉彎。點出把「酒人」和「這個人」分開的兩個字。",
@@ -420,6 +540,26 @@
       afterNote: "易水以後的風，是下一卷。",
       cards: ["zhidao", "qi", "yongren"],
       glow: [["知", "zhidao"], ["其", "qi"], ["庸人", "yongren"]],
+      comic: {
+        chapter: "第七格・深夜識才",
+        narration: "燕都城東，深夜宅門大開。處士田光提燈長揖，靜靜打量荊軻。",
+        sfx: "長揖相迎！",
+        bubbleSpeaker: "田光",
+        bubbleType: "thought",
+        bubblePos: "pos-tr",
+        afterCaption: "十年行路，終於有人隔著風塵，一眼認出他不是凡人。",
+        findPrompt: "田光為何深夜開門善待荊軻？從原卷點出他心中看出的那一句！",
+        fillPrompt: "把田光內心框裡的這句話翻成白話填上去！",
+        placeholder: "填入田光心中的漫畫台詞（例：知道他不是平凡的人）",
+        clauses: [
+          "其所游諸侯，盡與其賢豪長者相結",
+          "其之燕，燕之處士田光先生亦善待之",
+          "知其非庸人也",
+          "會燕太子丹質秦亡歸燕"
+        ],
+        answer: 2,
+        wrongHint: "找最短、卻直接寫出田光「看出他不是普通人」的那一句！"
+      },
       game: { type: "ledger", prompt: "田光先生翻開你的譯簿。" },
       hints: [
         "「庸人」是普通人。「知」是看出、知道。",

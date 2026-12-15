@@ -17,43 +17,45 @@
   var HELPER = "小司馬";
   var HELPER_IMG = "images/helper-sima.webp";
   var NARR = "史記";
+  var JUDGE_PAGES_URL = "/api/jing-qing/judge";
+  var JUDGE_WORKER_BASE = "https://peachblossom-enjoyread-quiz.shirlyspeaking.workers.dev";
 
   var app = document.getElementById("app");
   var modalRoot = document.getElementById("modal-root");
 
   var INTRO = {
     wei: [
-      [HELPER, "我是司馬遷，就是後來寫《史記》的人。二十歲那年，我背著錦囊走遍天下，到處打聽荊軻的故事。第一站：他的故鄉，衛國濮陽。"],
+      [HELPER, "我是司馬遷，後來寫《史記》的人。第一站：衛國濮陽，荊軻快三十歲，帶著竹簡和劍走進衛宮。"],
       [NARR, "@context"],
-      [HELPER, "那年荊軻快三十，帶著一卷竹簡、一把劍，去見衛國的國君衛元君。"]
+      [HELPER, "看看這幅漫畫：衛元君正別過臉去。我們先找到對應的《史記》原句，再替漫畫填上白話內容！"]
     ],
     yuci: [
-      [HELPER, "兩年後，荊軻換上短褐、背著斗笠，往西翻過太行山，游到榆次。"],
+      [HELPER, "兩年後，荊軻換上短褐、背著斗笠翻過太行山，來到趙國榆次。"],
       [NARR, "@context"],
-      [HELPER, "論劍論到一半，蓋聶不說話了。他只是瞪著荊軻。"]
+      [HELPER, "論劍論到一半，蓋聶不說話了，只用眼睛死死瞪過來！"]
     ],
     handan: [
-      [HELPER, "又過兩年，荊軻往東出了太行山，到趙國都城邯鄲。他留起短鬚，袍子也舊了。"],
+      [HELPER, "又過兩年，荊軻來到趙都邯鄲。他留起短鬚，袍子也舊了。"],
       [NARR, "@context"],
-      [HELPER, "博局上兩枚棋子擠在同一條路上。魯句踐拍桌站起來。"]
+      [HELPER, "博局上兩枚棋子爭同一條路，魯句踐拍案大罵！"]
     ],
     gate: [
-      [HELPER, "邯鄲之後一路往北，渡過易水，就是燕國都城薊。荊軻已經三十好幾，披著北地的厚斗篷。"],
+      [HELPER, "邯鄲之後一路向北，渡過易水來到燕國都城薊。荊軻披著厚斗篷站在城門口。"],
       [NARR, "@context"],
-      [HELPER, "城門口的人在喊他。聽聽他們喊什麼。"]
+      [HELPER, "城門口的人朝他招手，喊著一個新的稱呼。"]
     ],
     tavern: [
-      [HELPER, "在燕住久了，荊軻有了兩個朋友：一個殺狗的，一個擊筑的。"],
+      [HELPER, "在燕住久了，荊軻結識了狗屠與善擊筑的高漸離，天天在燕市喝酒唱歌。"],
       [NARR, "@context"],
-      ["高漸離", "來，喝了這碗，我擊筑，你來和。"]
+      ["高漸離", "來，喝了這碗！我擊筑，你來和。"]
     ],
     books: [
-      [HELPER, "市上的人只看見他喝酒。可是酒散了，他常常一個人走到書攤前。"],
-      ["書販", "客人又來了？還是那一卷？"],
+      [HELPER, "市集上人人只見他喝酒。可酒散夜深，他總會一個人坐到書攤孤燈下。"],
+      ["書販", "客人又來了？還是那一卷竹簡？"],
       [NARR, "@context"]
     ],
     tian: [
-      [HELPER, "夜深了。荊軻快四十，鬢角見白。燕國的處士田光先生，門開著。"],
+      [HELPER, "夜深了。荊軻快四十歲，鬢角見白。燕國處士田光先生，深夜為他敞開大門。"],
       [NARR, "@context"],
       ["田光", "這些年你走過的路，我都聽說了。"]
     ]
@@ -245,6 +247,7 @@
       '<span class="spacer"></span>' +
       '<button class="btn btn-sm" data-act="book">譯簿 ' + passedCount() + "/" + D.stations.length + "</button>" +
       '<button class="btn btn-sm btn-teal" data-act="wall">譯牆</button>' +
+      (view === "scene" ? '<a class="btn btn-sm btn-text" href="../index.html" style="text-decoration:none">桃花源</a>' : "") +
       authChipHtml() +
       "</header>"
     );
@@ -271,21 +274,26 @@
     );
   }
 
+  function syncBodyView() {
+    document.body.classList.toggle("is-scene", view === "scene");
+  }
+
   /* ---------- 封面 ---------- */
 
   var view = "cover";
 
   function renderCover() {
     view = "cover";
+    syncBodyView();
     stopWalking();
     var ages = D.stations.map(function (s) { return '<img src="' + s.portrait + '" alt="' + esc(s.ageLabel) + '的荊軻">'; }).join("");
     var cont = S.started && !allPassed();
     var u = W.session.user;
     app.innerHTML =
       '<section class="cover" style="background-image:url(images/keyart.webp)"><div class="cover-inner">' +
-      '<div class="cover-kicker">史記・刺客列傳　花瓣文牒・譯文行路</div>' +
+      '<div class="cover-kicker">史記・刺客列傳　古風漫畫填空・花瓣文牒</div>' +
       "<h1>荊卿</h1>" +
-      "<p>跟著年輕的司馬遷，從衛國濮陽走到燕國都城薊。七個地方，七句原文，荊軻從快三十歲走到快四十歲。親手把《史記》原文譯成白話，答對得「金餅」，七站走完還有限時字詞搶答。領一張寫在桃花瓣上的「文牒」，以名號與口令自行入園，不必等人發密碼；之後再來自動持牒同行，譯文推上譯牆，每站皆可刻一句「到此一言」。</p>" +
+      "<p>跟著年輕的司馬遷，從衛國濮陽走到燕國都城薊。七格主要情節大畫面漫畫：先看畫面從《史記》原卷找出對應原句，再把你的白話翻譯親手填進漫畫對話與旁白框！由 DeepSeek 判讀，只要主要字詞意思到位、句子合情合理即刻「通過」。領一張花瓣文牒即可自動持牒同行，將作品推上譯牆。</p>" +
       '<div class="cover-actions">' +
       '<button class="btn btn-seal" data-act="start">' + (cont ? "繼續上路" : allPassed() ? "再看一次地圖" : "跟司馬遷上路") + "</button>" +
       (S.started ? '<button class="btn" data-act="reset">從頭再來</button>' : "") +
@@ -306,6 +314,7 @@
 
   function renderMap() {
     view = "map";
+    syncBodyView();
     var hero = heroStation();
     var nxt = nextStation();
     var markers = D.stations.map(function (st) {
@@ -325,7 +334,7 @@
       var done = passed(st.id);
       var isNext = nxt && st.id === nxt.id;
       return '<li><button data-go="' + st.id + '"><span class="' + (done ? "is-done" : isNext ? "is-next" : "") + '">' +
-        st.order + "・" + esc(st.name) + '</span><span class="meta">' + (done ? "已譯通" : esc(st.region)) + "</span></button></li>";
+        st.order + "・" + esc(st.name) + '</span><span class="meta">' + (done ? "已通過" : esc(st.region)) + "</span></button></li>";
     }).join("");
     var held = S.cards.length
       ? '<div class="card-row">' + S.cards.map(function (c) { return '<span class="wcard">' + esc(D.CARDS[c].w) + "<small>" + esc(D.CARDS[c].mean) + "</small></span>"; }).join("") + "</div>"
@@ -340,12 +349,12 @@
       '<div class="avatar" id="avatar"><img src="' + hero.portrait + '" alt="' + esc(hero.ageLabel) + '的荊軻"></div>' +
       '<div class="prompt hidden" id="prompt"></div>' +
       "</div>" +
-      '<p class="map-help">地圖照戰國時的方位畫：上北下南。榆次在太行山西邊，邯鄲在山東邊，濮陽靠黃河，燕都薊在易水以北（約今北京）。點地面讓荊軻走過去，或用方向鍵、WASD；走近發光的圓圈按「進入」或 Enter。</p>' +
+      '<p class="map-help">地圖照戰國時的方位畫：上北下南。點地面讓荊軻走過去，或用方向鍵、WASD；走近發光的圓圈按「進入」或 Enter。</p>' +
       "</div>" +
       '<aside class="side">' +
       '<section class="panel"><h3>荊軻</h3><div class="hero-card"><img src="' + hero.portrait + '" alt="">' +
       '<div><div class="hero-age">' + esc(hero.ageLabel) + "</div>" +
-      '<div class="hero-meta">' + esc(hero.outfit) + "<br>" + (nxt ? "往 " + esc(nxt.region) + "・" + esc(nxt.name) : "七站都走完了") + "</div></div></div>" +
+      '<div class="hero-meta">' + esc(hero.outfit) + "<br>" + (nxt ? "往 " + esc(nxt.region) + "・" + esc(nxt.name) : "七格漫畫都完成了") + "</div></div></div>" +
       '<div class="timeline">' + timeline + "</div></section>" +
       '<section class="panel helper-panel"><img class="helper-face" src="' + HELPER_IMG + '" alt="小司馬">' +
       "<div><h3>" + esc(guide[0]) + '說</h3><p class="helper-say">' + esc(guide[1]) + "</p></div></section>" +
@@ -369,10 +378,10 @@
     var nxt = nextStation();
     if (!nxt) {
       return [HELPER, S.bonusBest == null
-        ? "七句都譯通了！按上面的「限時搶答」挑戰重要字詞，再打開譯卷看看你寫的荊軻小傳。"
-        : "七句都譯通了。可以再挑戰一次限時搶答，或把譯文推上譯牆。"];
+        ? "七格漫畫都通過了！按上面的「限時搶答」挑戰重要字詞，再打開譯卷看看你寫的荊軻小傳。"
+        : "七格漫畫都通過了。可以再挑戰一次限時搶答，或把譯文推上譯牆。"];
     }
-    if (!S.started || passedCount() === 0) return [HELPER, "跟我走：先到黃河邊的衛國濮陽，就是地圖下方那座宮城。"];
+    if (!S.started || passedCount() === 0) return [HELPER, "跟我走：先到黃河邊的衛國濮陽，打開第一格「衛宮」漫畫！"];
     return [HELPER, "下一站：" + nxt.region + "・" + nxt.name + "（" + nxt.today + "）。走過去吧。"];
   }
 
@@ -556,7 +565,7 @@
     modalRoot.querySelector("[data-close]").addEventListener("click", function () { modalRoot.innerHTML = ""; });
   }
 
-  /* ---------- 場景 ---------- */
+  /* ---------- 漫畫填空場景 ---------- */
 
   var sc = null;
 
@@ -567,7 +576,6 @@
     if (st.choice && st.choiceFirst) steps.push("choice");
     steps.push("translate");
     if (st.choice && !st.choiceFirst) steps.push("choice");
-    if (st.fill) steps.push("fill");
     steps.push("done");
     return steps;
   }
@@ -575,6 +583,8 @@
   function openScene(id, review) {
     stopWalking();
     view = "scene";
+    syncBodyView();
+    var p = prog(id);
     sc = {
       id: id,
       steps: stepsFor(D.byId[id], review),
@@ -583,13 +593,17 @@
       asks: 0,
       guessCredit: false,
       gloss: null,
-      feedback: null,
+      verdict: null, // { pass: true/false, hint: "..." }
+      judging: false,
+      foundOrig: review && p.passed,
+      wrongClauses: [],
       g: {},
       typed: true,
       bg2: false,
       fx: "enter",
       review: review,
-      notes: null
+      notes: null,
+      pushMsg: ""
     };
     renderScene();
   }
@@ -598,8 +612,15 @@
   function advance() {
     sc.i = Math.min(sc.steps.length - 1, sc.i + 1);
     sc.g = {};
-    sc.feedback = null;
     sc.gloss = null;
+    if (step() === "translate") {
+      sc.verdict = null;
+      sc.judging = false;
+      if (!sc.review) {
+        sc.foundOrig = false;
+        sc.wrongClauses = [];
+      }
+    }
     sc.typed = true;
     renderScene();
   }
@@ -613,51 +634,6 @@
       (narr ? '<span class="quote">' + esc(text) + "</span>" : esc(text)) + "</div>";
   }
 
-  function renderScene() {
-    var st = D.byId[sc.id];
-    var s = step();
-    var bg2 = sc.bg2 || (s === "done" && st.scene2);
-    var stageCls = "stage";
-    if (st.id === "books" || st.id === "tavern") {
-      if (S.wine >= WINE_LOCK) stageCls += " sway-hard";
-      else if (S.wine >= 2) stageCls += " sway";
-    }
-    var pov = isPov(st, s);
-    if (pov) stageCls += " pov";
-    if (sc.fx) stageCls += " fx-" + sc.fx;
-    sc.fx = null;
-    var stage =
-      '<div class="' + stageCls + '" id="stage">' +
-      '<div class="bg kb" style="background-image:url(' + st.scene + ')"></div>' +
-      (st.scene2 ? '<div class="bg kb next' + (bg2 ? " show" : "") + '" id="bg2" style="background-image:url(' + st.scene2 + ')"></div>' : "") +
-      '<div class="speed" id="speed"></div>' +
-      '<img class="portrait" src="' + st.portrait + '" alt="' + esc(st.ageLabel) + '的荊軻">' +
-      '<div class="nameplate"><b>荊軻</b><span>' + esc(st.ageLabel) + "</span></div>" +
-      '<div class="placeplate">' + esc(st.name) + "</div>" +
-      (s === "done" && !sc.review ? '<div class="stamp">譯通</div>' : "") +
-      (pov ? '<div class="pov-banner">第一人稱・此刻，你就是荊軻</div><div class="pov-vignette"></div>' : "") +
-      '<button class="jinnang" data-act="jinnang" title="打開錦囊問小司馬"><img src="' + HELPER_IMG + '" alt=""><span>錦囊</span></button>' +
-      '<div class="dim" id="dim"></div></div>';
-
-    var panel = "";
-    if (s === "intro") panel = introPanel(st);
-    else if (s === "game") panel = gamePanel(st);
-    else if (s === "choice") panel = choicePanel(st);
-    else if (s === "translate") panel = translatePanel(st);
-    else if (s === "fill") panel = fillPanel(st);
-    else panel = donePanel(st);
-    if (pov) panel = '<div class="line pov-line"><span class="who">荊軻（你）</span>' + esc(st.pov.text) + "</div>" + panel;
-
-    app.innerHTML =
-      topbarHtml() +
-      '<main class="scene-wrap"><div>' + stage +
-      '<p class="map-help">' + esc(st.region) + "（" + esc(st.today) + "）・荊軻" + esc(st.ageLabel) + "：" + esc(st.outfit) + "</p></div>" +
-      '<div class="dialog">' + panel +
-      '<div class="row"><button class="btn btn-text" data-act="map">← 回地圖</button></div></div></main>';
-    if (s === "game") mountGame(st);
-    if (s === "done") loadNotes(st);
-  }
-
   function isPov(st, s) {
     if (!st.pov || st.pov.step !== s || sc.review) return false;
     if (s === "game") return !sc.g.done;
@@ -666,36 +642,6 @@
       return !(sc.g.picked && sc.g.picked[real.t]);
     }
     return true;
-  }
-
-  function introPanel(st) {
-    var lines = INTRO[st.id].map(function (l) { return [l[0], l[1] === "@context" ? st.context : l[1]]; });
-    var shown = lines.slice(0, sc.lineIdx + 1);
-    var more = sc.lineIdx < lines.length - 1;
-    var extra = "";
-    if (st.id === "tavern" && !more) {
-      extra = '<button class="btn" data-act="drink">再喝一碗（酒意 +1）</button>';
-    }
-    return shown.map(function (l) { return lineHtml(l[0], l[1]); }).join("") +
-      '<div class="row">' + (more ? '<button class="btn btn-seal" data-act="line">繼續</button>' : '<button class="btn btn-seal" data-act="next">繼續</button>') + extra + "</div>";
-  }
-
-  function choicePanel(st) {
-    var c = st.choice;
-    var picked = sc.g.picked || {};
-    var real = c.options.filter(function (o) { return o.real; })[0];
-    var gotReal = picked[real.t];
-    var html = lineHtml(NARR, c.pin) + '<div class="task"><h4>' + esc(c.prompt) + '</h4><div class="choices">' +
-      c.options.map(function (o, i) {
-        var cls = "choice" + (picked[o.t] ? (o.real ? " real" : " fake") : "");
-        return '<button class="' + cls + '" data-choice="' + i + '"' + (gotReal ? " disabled" : "") + ">" + esc(o.t) + "</button>";
-      }).join("") + "</div>";
-    if (sc.g.last != null) {
-      var o = c.options[sc.g.last];
-      html += lineHtml(o.real ? NARR : HELPER, o.real ? o.r : o.r + "　這不是史書寫的。再選一次。", o.real ? "ok" : "warn");
-    }
-    if (gotReal) html += '<div class="row"><button class="btn btn-seal" data-act="next">繼續</button></div>';
-    return html + "</div>";
   }
 
   function originalHtml(st) {
@@ -718,56 +664,275 @@
     return out;
   }
 
-  function answerBoxHtml(value, placeholder) {
-    return '<textarea class="answer" id="answer" maxlength="80" placeholder="' + esc(placeholder) + '" autocomplete="off" spellcheck="false">' + esc(value) + "</textarea>" +
-      '<p class="typed-flag' + (sc.typed ? "" : " bad") + '" id="typed-flag">' +
-      (sc.typed ? "✍ 親手一字一字打，答對才拿得到金餅。" : "✋ 偵測到貼上：這次譯對也不計金餅。把框清空、自己重打就能恢復。") + "</p>";
-  }
-
-  function translatePanel(st) {
+  function comicBubbleHtml(st, s) {
+    var c = st.comic;
     var p = prog(st.id);
+    var typeCls = "comic-bubble btype-" + (c.bubbleType || "narration") + " " + (c.bubblePos || "pos-tr");
+    if (s === "done") {
+      return (
+        '<div class="' + typeCls + ' is-filled">' +
+        '<div class="cb-head"><span class="cb-speaker">' + esc(c.bubbleSpeaker) + '</span>' +
+        '<span class="cb-tag pass">漫畫已填入</span></div>' +
+        '<div class="cb-orig-mini">' + esc(st.original) + speakBtn(st.reading || st.original, "原文") + "</div>" +
+        '<div class="cb-fill-text">' + esc(p.text || "") + "</div>" +
+        "</div>"
+      );
+    }
+
+    if (s !== "translate") return "";
+
     if (st.id === "tavern" && S.wine >= WINE_LOCK) {
-      return lineHtml(HELPER, "酒意太濃了，字都在晃。回地圖去易水茶棚喝碗熱茶，醒了再回來譯。", "warn") +
-        '<div class="row"><button class="btn btn-seal" data-act="map">去茶棚</button></div>';
+      return (
+        '<div class="' + typeCls + ' is-warn">' +
+        '<div class="cb-head"><span class="cb-speaker">' + esc(HELPER) + "</span></div>" +
+        '<div class="cb-fill-text">酒意太濃，字都在晃！先回地圖去「易水茶棚」喝碗熱茶醒酒再來填漫畫。</div>' +
+        '<div class="row" style="margin-top:.6rem"><button class="btn btn-seal" data-act="map">去易水茶棚</button></div>' +
+        "</div>"
+      );
     }
-    var html = lineHtml(st.speaker === "燕人" || st.speaker === "書販" || st.speaker === "衛元君" ? NARR : st.speaker, st.original);
-    html += '<div class="task"><h4>用你自己的話譯出這一句（可得 ' + st.coins + ' 枚金餅，一次就對再加 1）</h4><div class="original">' + originalHtml(st) + speakBtn(st.reading || st.original, "原文") + "</div>" +
-      '<p class="empty" style="margin:0">發光的字可以點：有字卡就直接看；沒有就打開錦囊問小司馬（這一站前 ' + FREE_ASKS + " 次免費，之後一次 1 枚金餅；已問 " + sc.asks + " 次）。</p>";
-    if (sc.gloss) html += '<div class="gloss">' + sc.gloss + "</div>";
-    html += answerBoxHtml(sc.g.draft != null ? sc.g.draft : p.passed ? p.text : "", "例如：他……") +
-      '<div class="row"><button class="btn btn-seal" data-act="submit">送出譯文</button><span class="grow"></span>' +
-      (p.misses >= 3 && !sc.review ? '<button class="btn btn-sm btn-text" data-act="peek">看官方對照（這句記為「對照過」，不得金餅、不能推上譯牆）</button>' : "") +
-      "</div></div>";
-    if (sc.feedback) html += lineHtml(sc.feedback[0], sc.feedback[1], "warn");
-    if (p.misses > 0 && !sc.review) {
-      var hint = st.hints[Math.min(p.misses - 1, st.hints.length - 1)];
-      html += lineHtml(HELPER, "提示：" + hint);
+
+    if (!sc.foundOrig) {
+      return (
+        '<div class="' + typeCls + ' is-finding">' +
+        '<div class="cb-head"><span class="cb-speaker">' + esc(c.bubbleSpeaker) + '</span><span class="cb-tag step">步驟一・找原句</span></div>' +
+        '<div class="cb-blank-prompt">' + esc(c.findPrompt) + "</div>" +
+        '<div class="cb-blank-slot">「　？　＿＿＿＿＿＿＿＿＿　」</div>' +
+        "</div>"
+      );
     }
-    return html;
+
+    var draft = sc.g.draft != null ? sc.g.draft : (p.passed && sc.review ? p.text : "");
+    var hasDraft = Boolean(draft && draft.trim());
+    return (
+      '<div class="' + typeCls + (sc.judging ? " is-judging" : "") + (hasDraft ? " has-draft" : "") + '">' +
+      '<div class="cb-head">' +
+      '<span class="cb-speaker">' + esc(c.bubbleSpeaker) + "</span>" +
+      '<span class="cb-tag step">步驟二・填白話翻譯</span>' +
+      '<button class="cb-mini-btn" data-act="refind" title="重新練習找原句">重選原句</button>' +
+      "</div>" +
+      '<div class="cb-orig">' + originalHtml(st) + speakBtn(st.reading || st.original, "原文") + "</div>" +
+      '<div class="cb-word-tip">點發光的字可問小司馬（免費剩 ' + Math.max(0, FREE_ASKS - sc.asks) + " 次）</div>" +
+      (sc.gloss ? '<div class="cb-gloss">' + sc.gloss + "</div>" : "") +
+      '<div class="cb-fill-box' + (hasDraft ? " live" : "") + '">' +
+      '<span class="cb-fill-label">' + (sc.judging ? "DeepSeek 判讀中……" : "漫畫內容預覽") + "</span>" +
+      '<div class="cb-fill-text" id="comic-live-text">' +
+      (hasDraft ? esc(draft) : '<span class="cb-placeholder">' + esc(c.fillPrompt) + "</span>") +
+      "</div></div>" +
+      "</div>"
+    );
   }
 
-  function fillPanel(st) {
-    var f = st.fill;
-    var html = lineHtml(f.asker, f.ask);
-    html += '<div class="task"><h4>荊軻要回答。先從原文裡點出回答的那一句</h4><div class="clauses">' +
-      f.passage.map(function (c, i) {
-        var cls = "clause" + (sc.g.picked === i ? " real" : sc.g.wrong && sc.g.wrong.indexOf(i) !== -1 ? " fake" : "");
-        return '<button class="' + cls + '" data-clause="' + i + '"' + (sc.g.picked != null ? " disabled" : "") + ">" + esc(c) + "</button>";
-      }).join('<span class="punc">，</span>') + '<span class="punc">。</span></div>';
-    if (sc.g.wrong && sc.g.picked == null) html += lineHtml(HELPER, f.wrong, "warn");
-    if (sc.g.picked != null) {
-      html += lineHtml("荊軻", f.original + "。", "ok");
-      if (sc.g.fillDone) {
-        html += '<dl class="ref"><dt>你的譯文</dt><dd>' + esc(sc.g.fillText) + "</dd><dt>參考譯文</dt><dd>" + esc(f.reference) + "</dd></dl>" +
-          '<div class="row"><button class="btn btn-seal" data-act="next">繼續</button></div>';
-      } else {
-        html += "<h4>再把這一句譯成白話（答對得 1 枚金餅）</h4>" +
-          answerBoxHtml(sc.g.draft || "", "荊軻的回答是……") +
-          '<div class="row"><button class="btn btn-seal" data-act="fillsubmit">送出</button>' +
-          ((sc.g.fillMiss || 0) >= 2 ? '<button class="btn btn-sm btn-text" data-act="fillpeek">看參考譯文</button>' : "") + "</div>";
-        if (sc.feedback) html += lineHtml(sc.feedback[0], sc.feedback[1], "warn");
+  function comicVerdictHtml(st, s) {
+    if (s === "done" && sc.verdict && sc.verdict.pass) {
+      return (
+        '<div class="verdict-stamp is-pass">通過</div>' +
+        '<div class="verdict-banner is-pass">' +
+        '<img src="' + HELPER_IMG + '" alt="小司馬">' +
+        '<div><b>通過！</b><span>' + esc(sc.verdict.hint || "主要字詞意思到位，故事句子很合理！") + "</span></div>" +
+        "</div>"
+      );
+    }
+    if (s === "done" && !sc.review) {
+      return '<div class="verdict-stamp is-pass">通過</div>';
+    }
+    if (s === "translate" && sc.verdict && !sc.verdict.pass) {
+      return (
+        '<div class="verdict-stamp is-fail">不通過</div>' +
+        '<div class="verdict-banner is-fail">' +
+        '<img src="' + HELPER_IMG + '" alt="小司馬">' +
+        '<div><b>不通過</b><span>' + esc(sc.verdict.hint || "還有主要字詞的意思沒翻出來，再對照原句修一下！") + "</span></div>" +
+        "</div>"
+      );
+    }
+    return "";
+  }
+
+  function overlayStripHtml(st, s, pov) {
+    var povHtml = pov ? '<div class="comic-pov-line"><b>荊軻（你）</b>：' + esc(st.pov.text) + "</div>" : "";
+    if (s === "intro") {
+      return '<div class="comic-overlay-strip">' + povHtml + introPanel(st) + "</div>";
+    }
+    if (s === "game") {
+      return '<div class="comic-overlay-strip">' + povHtml + gamePanel(st) + "</div>";
+    }
+    if (s === "choice") {
+      return '<div class="comic-overlay-strip">' + povHtml + choicePanel(st) + "</div>";
+    }
+    if (s === "translate" && !sc.foundOrig && !(st.id === "tavern" && S.wine >= WINE_LOCK)) {
+      return '<div class="comic-overlay-strip is-find">' + findOriginalPanel(st) + "</div>";
+    }
+    return "";
+  }
+
+  function findOriginalPanel(st) {
+    var c = st.comic;
+    var wrong = sc.wrongClauses || [];
+    var buttons = c.clauses.map(function (clause, idx) {
+      var cls = "comic-clause" + (wrong.indexOf(idx) !== -1 ? " is-wrong" : "");
+      return '<button class="' + cls + '" data-orig-clause="' + idx + '">' +
+        '<span class="clause-num">' + cnNum(idx + 1) + "</span>" +
+        '<span class="clause-txt">' + esc(clause) + "。</span></button>";
+    }).join("");
+    return (
+      '<div class="find-head">' +
+      '<h4>📜 從《史記・刺客列傳》原卷中，點出對應這格漫畫的原句</h4>' +
+      (wrong.length ? '<p class="find-hint">' + esc(HELPER) + "提示：" + esc(c.wrongHint) + "</p>" : "") +
+      "</div>" +
+      '<div class="comic-clauses">' + buttons + "</div>"
+    );
+  }
+
+  function bottomDockHtml(st, s) {
+    var p = prog(st.id);
+    if (s === "translate" && sc.foundOrig && !(st.id === "tavern" && S.wine >= WINE_LOCK)) {
+      var draft = sc.g.draft != null ? sc.g.draft : (p.passed && sc.review ? p.text : "");
+      return (
+        '<div class="comic-dock is-input">' +
+        '<div class="dock-inner">' +
+        '<div class="dock-meta">' +
+        '<span class="dock-badge">填入漫畫</span>' +
+        '<span class="typed-pill' + (sc.typed ? "" : " bad") + '" id="typed-flag" title="' +
+        (sc.typed ? "親手輸入答對得金餅" : "偵測到貼上，清空重打即可恢復金餅") + '">' +
+        (sc.typed ? "✍ 親手輸入" : "✋ 貼上不計金餅") + "</span>" +
+        (p.misses >= 3 && !sc.review ? '<button class="btn btn-sm btn-text dock-peek" data-act="peek">看對照</button>' : "") +
+        "</div>" +
+        '<input type="text" class="comic-input" id="answer" maxlength="90" value="' + esc(draft) +
+        '" placeholder="' + esc(st.comic.placeholder || "輸入這格漫畫的白話翻譯……") +
+        '" autocomplete="off" spellcheck="false"' + (sc.judging ? " disabled" : "") + ">" +
+        '<button class="btn btn-seal dock-submit" data-act="submit"' + (sc.judging ? " disabled" : "") + ">" +
+        (sc.judging ? "判讀中…" : "填入並判讀") + "</button>" +
+        "</div></div>"
+      );
+    }
+
+    if (s === "done") {
+      var u = W.session.user;
+      return (
+        '<div class="comic-dock is-done">' +
+        '<div class="dock-inner dock-actions">' +
+        '<button class="btn" data-act="detail">📖 關鍵詞與官方對照</button>' +
+        '<button class="btn" data-act="carve">🧱 到此一言</button>' +
+        (!p.peeked
+          ? (u
+            ? '<button class="btn btn-teal" data-act="push">🏮 推上譯牆</button>'
+            : '<button class="btn btn-teal" data-act="wendie">🌸 持花瓣文牒推上譯牆</button>')
+          : "") +
+        '<button class="btn" data-act="retranslate">✎ 重填這格</button>' +
+        '<span class="dock-msg" id="push-msg">' + esc(sc.pushMsg || "") + "</span>" +
+        '<span class="spacer"></span>' +
+        (st.id === "tian"
+          ? '<button class="btn btn-seal" data-act="bonus">限時搶答</button><button class="btn" data-act="scroll">打開譯卷</button>'
+          : '<button class="btn btn-seal dock-next" data-act="map">回地圖・往下一格 →</button>') +
+        "</div></div>"
+      );
+    }
+
+    var stepLabel = s === "intro" ? "① 進入漫畫情節"
+      : s === "game" ? "② 情節互動"
+        : s === "choice" ? "② 歷史抉擇"
+          : "③ 先從上方《史記》原卷點出對應原句，再於此處填入漫畫翻譯";
+    return (
+      '<div class="comic-dock is-guide">' +
+      '<div class="dock-inner">' +
+      '<button class="btn btn-sm" data-act="map">← 回地圖</button>' +
+      '<span class="dock-guide-txt">' + esc(st.region) + "（" + esc(st.today) + "）・" + esc(stepLabel) + "</span>" +
+      '<span class="spacer"></span>' +
+      '<button class="btn btn-sm" data-act="jinnang">小司馬錦囊</button>' +
+      "</div></div>"
+    );
+  }
+
+  function renderScene() {
+    var st = D.byId[sc.id];
+    var s = step();
+    var c = st.comic;
+    var bg2 = sc.bg2 || (s === "done" && st.scene2);
+    var stageCls = "stage comic-stage";
+    if (st.id === "books" || st.id === "tavern") {
+      if (S.wine >= WINE_LOCK) stageCls += " sway-hard";
+      else if (S.wine >= 2) stageCls += " sway";
+    }
+    var pov = isPov(st, s);
+    if (pov) stageCls += " pov";
+    if (s === "done") stageCls += " is-passed";
+    if (sc.fx) stageCls += " fx-" + sc.fx;
+    sc.fx = null;
+
+    var captionText = (s === "done" && c.afterCaption) ? c.afterCaption : c.narration;
+
+    var stage =
+      '<div class="' + stageCls + '" id="stage">' +
+      '<div class="bg kb" style="background-image:url(' + st.scene + ')"></div>' +
+      (st.scene2 ? '<div class="bg kb next' + (bg2 ? " show" : "") + '" id="bg2" style="background-image:url(' + st.scene2 + ')"></div>' : "") +
+      '<div class="speed" id="speed"></div>' +
+      '<img class="portrait" src="' + st.portrait + '" alt="' + esc(st.ageLabel) + '的荊軻">' +
+      '<div class="comic-caption-box">' +
+      '<div class="comic-chapter-tag">' + esc(c.chapter) + '<span>' + esc(st.ageLabel) + "</span></div>" +
+      '<p class="comic-narration">' + esc(captionText) + "</p>" +
+      "</div>" +
+      '<div class="placeplate">' + esc(st.name) + "</div>" +
+      (c.sfx && s !== "done" ? '<div class="comic-sfx">' + esc(c.sfx) + "</div>" : "") +
+      comicBubbleHtml(st, s) +
+      comicVerdictHtml(st, s) +
+      (pov ? '<div class="pov-banner">第一人稱・此刻，你就是荊軻</div><div class="pov-vignette"></div>' : "") +
+      '<button class="jinnang" data-act="jinnang" title="打開錦囊問小司馬"><img src="' + HELPER_IMG + '" alt=""><span>錦囊</span></button>' +
+      overlayStripHtml(st, s, pov) +
+      '<div class="dim" id="dim"></div>' +
+      "</div>";
+
+    app.innerHTML =
+      topbarHtml('<button class="btn btn-sm" data-act="map">← 回地圖</button>') +
+      '<main class="comic-page">' +
+      '<div class="comic-canvas-shell">' + stage + "</div>" +
+      bottomDockHtml(st, s) +
+      "</main>";
+
+    if (s === "game") mountGame(st);
+    if (s === "translate" && sc.foundOrig && !sc.judging) {
+      var input = document.getElementById("answer");
+      if (input && !modalRoot.firstChild) {
+        input.focus();
+        var len = input.value.length;
+        try { input.setSelectionRange(len, len); } catch (e) { /* ignore */ }
       }
     }
+  }
+
+  function introPanel(st) {
+    var lines = INTRO[st.id].map(function (l) { return [l[0], l[1] === "@context" ? st.context : l[1]]; });
+    var shown = lines.slice(0, sc.lineIdx + 1);
+    var last = shown[shown.length - 1];
+    var more = sc.lineIdx < lines.length - 1;
+    var extra = "";
+    if (st.id === "tavern" && !more) {
+      extra = '<button class="btn" data-act="drink">再喝一碗（酒意 +1）</button>';
+    }
+    return (
+      '<div class="overlay-dialog-row">' +
+      '<div class="overlay-line-wrap">' + lineHtml(last[0], last[1]) + "</div>" +
+      '<div class="overlay-actions">' +
+      (more ? '<button class="btn btn-seal" data-act="line">繼續 ▶</button>' : '<button class="btn btn-seal" data-act="next">開始漫畫挑戰 ▶</button>') +
+      extra +
+      '<button class="btn btn-sm btn-text" data-act="skiptocomic">直接填空 →</button>' +
+      "</div></div>"
+    );
+  }
+
+  function choicePanel(st) {
+    var c = st.choice;
+    var picked = sc.g.picked || {};
+    var real = c.options.filter(function (o) { return o.real; })[0];
+    var gotReal = picked[real.t];
+    var html = '<div class="overlay-task"><h4>' + esc(c.pin) + "　" + esc(c.prompt) + '</h4><div class="choices choices-inline">' +
+      c.options.map(function (o, i) {
+        var cls = "choice" + (picked[o.t] ? (o.real ? " real" : " fake") : "");
+        return '<button class="' + cls + '" data-choice="' + i + '"' + (gotReal ? " disabled" : "") + ">" + esc(o.t) + "</button>";
+      }).join("") + "</div>";
+    if (sc.g.last != null) {
+      var o = c.options[sc.g.last];
+      html += lineHtml(o.real ? NARR : HELPER, o.real ? o.r : o.r + "　這不是史書寫的。再選一次。", o.real ? "ok" : "warn");
+    }
+    if (gotReal) html += '<div class="row"><button class="btn btn-seal" data-act="next">進入下一幕 ▶</button></div>';
     return html + "</div>";
   }
 
@@ -780,31 +945,23 @@
       }).join("") + "</tbody></table>";
   }
 
-  function donePanel(st) {
+  function openDetailModal(st) {
     var p = prog(st.id);
-    var u = W.session.user;
-    var html = "";
-    if (st.after) html += lineHtml(NARR, st.after);
-    if (st.afterNote) html += lineHtml(HELPER, st.afterNote);
-    html += '<dl class="ref"><dt>你的譯文' + (p.peeked ? "（對照過）" : "") + "</dt><dd>" + esc(p.text) + "</dd>" +
-      "<dt>官方對照</dt><dd>" + esc(st.reference) + "</dd>" +
-      "<dt>判分要點（意思到了約八成就過）</dt><dd>" + esc(st.keypoints) + "</dd></dl>";
-    html += '<div class="task"><h4>關鍵詞卡</h4>' + keywordTable(st) + "</div>";
-    html += '<div class="row">';
-    if (!p.peeked) {
-      html += u
-        ? '<button class="btn btn-teal" data-act="push">推上譯牆</button>'
-        : '<button class="btn btn-teal" data-act="wendie">持花瓣文牒推上譯牆</button>';
-    }
-    html += '<button class="btn" data-act="retranslate">重譯這一句</button>';
-    if (st.id === "tian") html += '<button class="btn btn-seal" data-act="bonus">限時搶答</button><button class="btn" data-act="scroll">打開譯卷</button>';
-    else html += '<button class="btn btn-seal" data-act="map">回地圖・往下一站</button>';
-    html += '</div><p class="empty" id="push-msg"></p>';
-    html += notesHtml(st);
-    return html;
+    modalRoot.innerHTML =
+      '<div class="modal" role="dialog" aria-modal="true" aria-label="關鍵詞與官方對照"><article>' +
+      '<header><h2>' + esc(st.comic.chapter) + '・關鍵詞與對照</h2><button class="btn btn-text" data-close>關閉</button></header>' +
+      (st.after ? lineHtml(NARR, st.after) : "") +
+      (st.afterNote ? lineHtml(HELPER, st.afterNote) : "") +
+      '<dl class="ref"><dt>《史記》原句</dt><dd>' + esc(st.original) + speakBtn(st.reading || st.original, "原文") + "</dd>" +
+      '<dt>你填入漫畫的翻譯' + (p.peeked ? "（對照過）" : "") + "</dt><dd>" + esc(p.text) + "</dd>" +
+      "<dt>參考譯法</dt><dd>" + esc(st.reference) + "</dd>" +
+      "<dt>主要字詞要點</dt><dd>" + esc(st.keypoints) + "</dd></dl>" +
+      '<div class="task" style="margin-top:.8rem"><h4>關鍵詞卡</h4>' + keywordTable(st) + "</div>" +
+      "</article></div>";
+    bindClose();
   }
 
-  /* ---------- 到此一言 ---------- */
+  /* ---------- 到此一言（彈窗不壓縮大漫畫） ---------- */
 
   function notesHtml(st) {
     var mat = NOTE_MATERIAL[st.id];
@@ -828,13 +985,30 @@
         : '<p class="empty">' + (u && list === null ? "讀取牆上的刻字……" : "牆上還沒有字。") + "</p>") + "</div></section>";
   }
 
+  function openCarveModal(st) {
+    modalRoot.innerHTML =
+      '<div class="modal" role="dialog" aria-modal="true" aria-label="到此一言"><article>' +
+      '<header><h2>到此一言・' + esc(st.name) + '</h2><button class="btn btn-text" data-close>關閉</button></header>' +
+      notesHtml(st) +
+      "</article></div>";
+    bindClose();
+    var m = modalRoot.firstChild;
+    m.addEventListener("click", function (e) {
+      if (e.target.closest('[data-act="note"]')) saveNote();
+    });
+    m.addEventListener("keydown", function (e) {
+      if (e.target && e.target.id === "note-input" && e.key === "Enter" && !e.isComposing) saveNote();
+    });
+    loadNotes(st);
+  }
+
   function loadNotes(st) {
     if (!W.session.user || sc.notes !== null) return;
     var id = sc.id;
     W.notes(st.id).then(function (r) {
-      if (!sc || sc.id !== id || step() !== "done") return;
+      if (!sc || sc.id !== id) return;
       sc.notes = r.ok ? r.notes : [];
-      var wall = app.querySelector(".carve-wall");
+      var wall = modalRoot.querySelector(".carve-wall");
       if (wall) wall.outerHTML = notesHtml(st);
     });
   }
@@ -842,31 +1016,32 @@
   function saveNote() {
     var st = D.byId[sc.id];
     var input = document.getElementById("note-input");
+    if (!input) return;
     var text = input.value.trim();
     var msg = document.getElementById("note-msg");
-    if (!text) { msg.textContent = "先寫一句再刻。"; return; }
+    if (!text) { if (msg) msg.textContent = "先寫一句再刻。"; return; }
     S.notes[st.id] = text;
     save();
     if (!W.session.user) {
-      var wall = app.querySelector(".carve-wall");
+      var wall = modalRoot.querySelector(".carve-wall");
       if (wall) wall.outerHTML = notesHtml(st);
       return;
     }
-    msg.textContent = "刻字中……";
+    if (msg) msg.textContent = "刻字中……";
     W.postNote(st.id, text).then(function (r) {
-      if (!r.ok) { msg.textContent = r.error; return; }
+      if (!r.ok) { if (msg) msg.textContent = r.error; return; }
       sc.notes = null;
       loadNotes(st);
     });
   }
 
-  /* ---------- 小遊戲 ---------- */
+  /* ---------- 小遊戲（浮貼於大漫畫下方，不壓縮圖畫） ---------- */
 
   function gamePanel(st) {
     var g = st.game;
-    var html = '<div class="task"><h4>' + esc(g.prompt) + "</h4>";
+    var html = '<div class="overlay-task"><h4>' + esc(g.prompt) + "</h4>";
     if (g.type === "pitch" || g.type === "quiz") {
-      html += '<div class="choices">' + g.options.map(function (o, i) {
+      html += '<div class="choices choices-inline">' + g.options.map(function (o, i) {
         return '<button class="choice" data-pick="' + i + '"' + (sc.g.done ? " disabled" : "") + ">" + esc(o.t) + "</button>";
       }).join("") + "</div>";
       if (sc.g.last != null) {
@@ -894,12 +1069,12 @@
       html += '<div class="ledger">' + mine.map(function (s, i) {
         return '<div style="animation-delay:' + i * 0.45 + 's">' + esc(s.ageLabel) + "・" + esc(s.name) + "：" + esc(prog(s.id).text) + "</div>";
       }).join("") + "</div>" +
-        lineHtml("田光", "從衛到燕，十年。人人說你是酒徒、是被瞪走的、是不敢還口的。你自己的譯文裡，寫的不是這些。");
+        lineHtml("田光", "從衛到燕，十年。你自己的譯文裡，早已寫出他是怎樣的人。");
       sc.g.done = true;
     }
     if (sc.g.done) {
-      html += '<p class="empty">得到字卡：' + st.cards.map(function (c) { return "「" + esc(D.CARDS[c].w) + "」"; }).join("") + "</p>" +
-        '<div class="row"><button class="btn btn-seal" data-act="next">繼續</button></div>';
+      html += '<div class="row"><span class="empty">得到字卡：' + st.cards.map(function (c) { return "「" + esc(D.CARDS[c].w) + "」"; }).join("") +
+        '</span><span class="grow"></span><button class="btn btn-seal" data-act="next">進入漫畫填空 ▶</button></div>';
     }
     return html + "</div>";
   }
@@ -1037,17 +1212,33 @@
 
   function playWeepShift(st) {
     var dim = document.getElementById("dim");
-    dim.classList.add("on");
+    if (dim) dim.classList.add("on");
     setTimeout(function () {
       sc.bg2 = true;
       var bg2 = document.getElementById("bg2");
       if (bg2) bg2.classList.add("show");
-      dim.classList.remove("on");
+      if (dim) dim.classList.remove("on");
       setTimeout(function () { finishGame(st); }, 900);
-    }, 2000);
+    }, 1800);
   }
 
-  /* ---------- 翻譯 ---------- */
+  /* ---------- 步驟一：找原句 ---------- */
+
+  function pickOriginalClause(idx) {
+    var st = D.byId[sc.id];
+    if (idx === st.comic.answer) {
+      sc.foundOrig = true;
+      sc.verdict = null;
+      if (!sc.wrongClauses.length) award(st.id + ":find", 1);
+      sc.fx = "found";
+    } else {
+      if (sc.wrongClauses.indexOf(idx) === -1) sc.wrongClauses.push(idx);
+      sc.fx = "shake";
+    }
+    renderScene();
+  }
+
+  /* ---------- 步驟二：漫畫填空翻譯 ＋ DeepSeek 二元評分（通過／不通過） ---------- */
 
   function watchTyping(e) {
     if (!e.target || e.target.id !== "answer" || !sc) return;
@@ -1060,8 +1251,8 @@
     sc.typed = false;
     var flag = document.getElementById("typed-flag");
     if (flag) {
-      flag.className = "typed-flag bad";
-      flag.textContent = "✋ 偵測到貼上：這次譯對也不計金餅。把框清空、自己重打就能恢復。";
+      flag.className = "typed-pill bad";
+      flag.textContent = "✋ 貼上不計金餅";
     }
   }
   app.addEventListener("beforeinput", watchTyping);
@@ -1070,94 +1261,172 @@
   app.addEventListener("input", function (e) {
     if (!e.target || e.target.id !== "answer" || !sc) return;
     sc.g.draft = e.target.value;
+    var live = document.getElementById("comic-live-text");
+    if (live) {
+      var st = D.byId[sc.id];
+      var val = e.target.value;
+      var box = live.closest(".cb-fill-box");
+      if (val && val.trim()) {
+        live.textContent = val;
+        if (box) box.classList.add("live");
+      } else {
+        live.innerHTML = '<span class="cb-placeholder">' + esc(st.comic.fillPrompt) + "</span>";
+        if (box) box.classList.remove("live");
+      }
+    }
     if (!e.target.value.trim() && !sc.typed) {
       sc.typed = true;
       var flag = document.getElementById("typed-flag");
       if (flag) {
-        flag.className = "typed-flag";
-        flag.textContent = "✍ 親手一字一字打，答對才拿得到金餅。";
+        flag.className = "typed-pill";
+        flag.textContent = "✍ 親手輸入";
       }
     }
   });
 
+  function postJsonWithTimeout(url, body, ms) {
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 12000) : 0;
+    return fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      clearTimeout(timer);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }, function (err) {
+      clearTimeout(timer);
+      throw err;
+    });
+  }
+
+function cleanHint(text) {
+    var s = String(text || "").trim();
+    if (s.indexOf("」") !== -1 && (s.indexOf("「") === -1 || s.indexOf("」") < s.indexOf("「"))) {
+      s = "「" + s;
+    }
+    return s;
+  }
+
+  function judgeWithDeepSeek(st, answer) {
+    var payload = {
+      original: st.original,
+      reference: st.reference,
+      keypoints: st.keypoints,
+      comicSetup: st.comic.narration + "（說話者：" + st.comic.bubbleSpeaker + "）",
+      answer: answer
+    };
+
+    return postJsonWithTimeout(JUDGE_PAGES_URL, payload, 12000)
+      .then(function (d) {
+        if (!d || typeof d.pass !== "boolean") throw new Error("bad_pages_response");
+        return { pass: d.pass, hint: cleanHint(d.hint) };
+      })
+      .catch(function () {
+        return postJsonWithTimeout(JUDGE_WORKER_BASE + "/jing-qing/judge", payload, 12000)
+          .then(function (d) {
+            if (!d || typeof d.pass !== "boolean") throw new Error("bad_worker_response");
+            return { pass: d.pass, hint: cleanHint(d.hint) };
+          });
+      })
+      .catch(function () {
+        return postJsonWithTimeout(JUDGE_WORKER_BASE + "/rushi/judge", {
+          original: st.original,
+          reference: st.reference,
+          answer: answer
+        }, 12000).then(function (d) {
+          if (!d || (typeof d.ok !== "boolean" && typeof d.score !== "number")) throw new Error("bad_rushi_response");
+          var pass = Boolean(d.ok || (typeof d.score === "number" && d.score >= 75));
+          return { pass: pass, hint: cleanHint(d.reply) };
+        });
+      })
+      .catch(function () {
+        /* 僅在完全斷網時才退回本機關鍵詞判讀，仍只分通過／不通過 */
+        var r = G.grade(st, answer);
+        if (r.ok) return { pass: true, hint: "主要字詞意思到位，句子符合情節！" };
+        var reply = r.reason === "reject"
+          ? st.replies.reject
+          : (st.replies[r.senseId] || [HELPER, "主要字詞意思還差一點，再看一次發光的字！"]);
+        return { pass: false, hint: reply[1] };
+      });
+  }
+
   function submitAnswer() {
+    if (!sc || sc.judging) return;
     var st = D.byId[sc.id];
     var box = document.getElementById("answer");
+    if (!box) return;
     var text = box.value.trim();
     sc.g.draft = box.value;
-    var r = G.grade(st, text);
-    var p = prog(st.id);
-    if (r.ok) {
-      var firstTry = !p.passed && p.misses === 0;
-      p.passed = true;
-      p.text = text;
-      p.peeked = false;
-      p.misses = 0;
-      sc.feedback = null;
-      if (sc.typed) award(st.id + ":tr", st.coins + (firstTry ? 1 : 0));
-      else say(HELPER, "這句譯通了，可是是貼上的，金餅不算。");
-      save();
-      if (sc.review) {
-        sc.steps = ["done"];
-        sc.i = 0;
-        return renderScene();
-      }
-      sc.fx = "pass";
-      return advance();
-    }
-    if (!p.passed) p.misses += 1;
-    sc.guessCredit = true;
-    save();
-    var reply;
-    if (r.reason === "empty") reply = st.replies.empty;
-    else if (r.reason === "copy") reply = st.replies.copy;
-    else if (r.reason === "reject") reply = st.replies.reject;
-    else reply = st.replies[r.senseId] || [HELPER, "意思還差一點。再看看發光的字。"];
-    sc.feedback = reply;
-    sc.fx = "shake";
-    renderScene();
-  }
 
-  function submitFill() {
-    var st = D.byId[sc.id];
-    var f = st.fill;
-    var box = document.getElementById("answer");
-    var text = box.value.trim();
-    sc.g.draft = box.value;
-    var r = G.grade(f, text);
-    if (r.ok) {
-      sc.g.fillDone = true;
-      sc.g.fillText = text;
-      sc.feedback = null;
-      if (sc.typed && !sc.g.fillPeek) award(st.id + ":fill", 1);
-      sc.fx = "pass";
-      return renderScene();
-    }
-    sc.g.fillMiss = (sc.g.fillMiss || 0) + 1;
-    if (r.reason === "empty") sc.feedback = [HELPER, "荊軻還沒開口。寫一句白話。"];
-    else if (r.reason === "copy") sc.feedback = [HELPER, "這還是原文。用你自己的話說。"];
-    else sc.feedback = f.replies[r.senseId] || [HELPER, "意思還差一點。"];
-    sc.fx = "shake";
-    renderScene();
-  }
-
-  function pickClause(i) {
-    var f = D.byId[sc.id].fill;
-    if (i === f.answer) {
-      sc.g.picked = i;
-      if (!sc.g.wrong) award(sc.id + ":find", 1);
-    } else {
-      sc.g.wrong = (sc.g.wrong || []).concat([i]);
+    /* 空白與原封不動照抄原文直接即時擋下，不必浪費 API 呼叫 */
+    var normText = G.norm(text);
+    if (!normText) {
+      sc.verdict = { pass: false, hint: "漫畫框還是空的喔，先寫一句白話翻譯！" };
       sc.fx = "shake";
+      renderScene();
+      return;
     }
+    var origNorm = G.norm(st.original);
+    if (origNorm && normText.indexOf(origNorm) !== -1) {
+      sc.verdict = { pass: false, hint: "這還是文言原文，請用你自己的白話翻進漫畫！" };
+      sc.fx = "shake";
+      renderScene();
+      return;
+    }
+
+    sc.judging = true;
+    sc.verdict = null;
     renderScene();
+
+    var targetId = sc.id;
+    judgeWithDeepSeek(st, text).then(function (res) {
+      if (!sc || sc.id !== targetId || step() !== "translate") return;
+      sc.judging = false;
+      var p = prog(st.id);
+      if (res.pass) {
+        var firstTry = !p.passed && p.misses === 0;
+        p.passed = true;
+        p.text = text;
+        p.peeked = false;
+        p.misses = 0;
+        sc.verdict = {
+          pass: true,
+          hint: res.hint || "主要字詞意思到位，這格漫畫很有畫面感！"
+        };
+        if (sc.typed) award(st.id + ":tr", st.coins + (firstTry ? 1 : 0));
+        else say(HELPER, "這格漫畫通過了，可是是貼上的，金餅不算。");
+        save();
+        if (sc.review) {
+          sc.steps = ["done"];
+          sc.i = 0;
+          sc.fx = "pass";
+          return renderScene();
+        }
+        sc.fx = "pass";
+        return advance();
+      }
+
+      if (!p.passed) p.misses += 1;
+      sc.guessCredit = true;
+      save();
+      sc.verdict = {
+        pass: false,
+        hint: res.hint || st.hints[Math.min(Math.max(0, p.misses - 1), st.hints.length - 1)]
+      };
+      sc.fx = "shake";
+      renderScene();
+    });
   }
 
   /* ---------- 錦囊 ---------- */
 
   function askWord(cid) {
     var k = D.CARDS[cid];
-    sc.g.draft = (document.getElementById("answer") || {}).value;
+    var box = document.getElementById("answer");
+    if (box) sc.g.draft = box.value;
     if (hasCard(cid)) {
       if (!passed(sc.id)) addMistake(cid);
       save();
@@ -1167,7 +1436,7 @@
       sc.asks += 1;
       giveCards([cid]);
       save();
-      sc.gloss = "小司馬：「" + esc(k.w) + "」在這句是「" + esc(k.mean) + "」。只說這一個字，整句你自己來。";
+      sc.gloss = "小司馬：「" + esc(k.w) + "」在這句是「" + esc(k.mean) + "」。整句由你自己填進漫畫！";
     } else if (coins() > 0) {
       addMistake(cid);
       sc.asks += 1;
@@ -1181,9 +1450,9 @@
       sc.asks += 1;
       giveCards([cid]);
       save();
-      sc.gloss = "小司馬：你猜過了，這個我免費說：「" + esc(k.w) + "」在這句是「" + esc(k.mean) + "」。";
+      sc.gloss = "小司馬：你試過了，這個我免費說：「" + esc(k.w) + "」在這句是「" + esc(k.mean) + "」。";
     } else {
-      sc.gloss = "小司馬：你身上沒有金餅了。這個字先猜一次，送出看看；猜不中我再免費告訴你一個。";
+      sc.gloss = "小司馬：你身上沒有金餅了。先猜一次送出看看，不通過我再免費告訴你一個字！";
     }
     renderScene();
   }
@@ -1202,7 +1471,7 @@
       '<div class="jn-head"><img src="' + HELPER_IMG + '" alt=""><p>我是年輕的司馬遷。走遍天下打聽故事，錦囊裡裝著我記下的字義和背景。<br>' +
       "這一站前 " + FREE_ASKS + " 次問字免費，之後一次 1 枚金餅。你現在有 <b>" + coins() + "</b> 枚。</p></div>" +
       '<h4>當時的背景</h4><p class="jn-bg">' + esc(st.bg) + "</p>" +
-      (s === "translate" || s === "done" ? '<h4>這句的難字</h4><div class="card-row">' + words + "</div>" : "") +
+      ((s === "translate" && sc.foundOrig) || s === "done" ? '<h4>這句的難字</h4><div class="card-row">' + words + "</div>" : "") +
       '<p class="gloss" id="jn-gloss"' + (sc.gloss ? "" : " hidden") + ">" + (sc.gloss || "") + "</p>" +
       "</article></div>";
     var m = modalRoot.firstChild;
@@ -1227,7 +1496,7 @@
 
   function openBonus() {
     if (!allPassed()) {
-      say(HELPER, "七站都譯通，限時搶答才會開。");
+      say(HELPER, "七格漫畫都通過，限時搶答才會開。");
       return renderMap();
     }
     var pool = [];
@@ -1325,11 +1594,11 @@
   function openBook() {
     var items = D.stations.map(function (st) {
       var p = S.progress[st.id];
-      var status = p && p.passed ? (p.peeked ? '<span class="status peek">對照過</span>' : '<span class="status pass">已譯通</span>') : '<span class="status">未譯</span>';
+      var status = p && p.passed ? (p.peeked ? '<span class="status peek">對照過</span>' : '<span class="status pass">通過</span>') : '<span class="status">未通過</span>';
       var html = '<div class="book-item"><h4>' + st.order + "・" + esc(st.name) + " <small>" + esc(st.region) + "（" + esc(st.today) + "）・荊軻" + esc(st.ageLabel) + "</small>" + status + "</h4>" +
         '<p class="quote" style="margin:.2rem 0">' + esc(st.original) + "</p>";
       if (p && p.passed) {
-        html += '<dl class="ref"><dt>你的譯文</dt><dd>' + esc(p.text) + "</dd><dt>官方對照</dt><dd>" + esc(st.reference) + "</dd>" +
+        html += '<dl class="ref"><dt>你的漫畫翻譯</dt><dd>' + esc(p.text) + "</dd><dt>參考譯法</dt><dd>" + esc(st.reference) + "</dd>" +
           (S.notes[st.id] ? "<dt>到此一言</dt><dd>" + esc(S.notes[st.id]) + "</dd>" : "") + "</dl>" +
           '<div style="margin-top:.5rem">' + keywordTable(st) + "</div>";
       }
@@ -1337,7 +1606,7 @@
     }).join("");
     modalRoot.innerHTML =
       '<div class="modal" role="dialog" aria-modal="true" aria-label="譯簿"><article><header><h2>譯簿</h2><button class="btn btn-text" data-close>關閉</button></header>' +
-      '<p class="empty">官方對照和關鍵詞卡要等你自己譯通才打開。金餅：' + coins() + " 枚。</p>" + mistakesHtml() + items + "</article></div>";
+      '<p class="empty">參考譯法與關鍵詞卡要等你通過那一格漫畫才打開。金餅：' + coins() + " 枚。</p>" + mistakesHtml() + items + "</article></div>";
     bindClose();
   }
 
@@ -1356,7 +1625,7 @@
     var u = W.session.user;
     var lines = D.stations.map(function (st) {
       var p = S.progress[st.id];
-      return "<li>" + esc(p && p.passed ? p.text : "（還沒譯）") + '<span class="age">' + esc(st.ageLabel) + "・" + esc(st.name) + "</span>" +
+      return "<li>" + esc(p && p.passed ? p.text : "（還沒填）") + '<span class="age">' + esc(st.ageLabel) + "・" + esc(st.name) + "</span>" +
         (S.notes[st.id] ? '<div class="note-line">評：' + esc(S.notes[st.id]) + "</div>" : "") + "</li>";
     }).join("");
     modalRoot.innerHTML =
@@ -1431,7 +1700,7 @@
     }
     if (t.hasAttribute("data-enter")) return tryEnter(t.getAttribute("data-enter"));
     if (t.hasAttribute("data-word")) return askWord(t.getAttribute("data-word"));
-    if (t.hasAttribute("data-clause")) return pickClause(Number(t.getAttribute("data-clause")));
+    if (t.hasAttribute("data-orig-clause")) return pickOriginalClause(Number(t.getAttribute("data-orig-clause")));
     if (t.hasAttribute("data-pick")) {
       var st = D.byId[sc.id];
       var i = Number(t.getAttribute("data-pick"));
@@ -1493,20 +1762,33 @@
         sc.lineIdx += 1;
         return renderScene();
       case "next": return advance();
+      case "skiptocomic": {
+        var trIdx = sc.steps.indexOf("translate");
+        if (trIdx !== -1) {
+          sc.i = trIdx;
+          sc.g = {};
+          sc.gloss = null;
+          sc.verdict = null;
+          sc.foundOrig = false;
+          sc.wrongClauses = [];
+          sc.typed = true;
+          return renderScene();
+        }
+        return advance();
+      }
+      case "refind":
+        sc.foundOrig = false;
+        sc.wrongClauses = [];
+        sc.verdict = null;
+        return renderScene();
       case "drink":
         S.wine = Math.min(WINE_LOCK + 1, S.wine + 1);
         save();
         sc.lineIdx = INTRO.tavern.length - 1;
         return renderScene();
       case "submit": return submitAnswer();
-      case "fillsubmit": return submitFill();
-      case "fillpeek": {
-        sc.g.fillPeek = true;
-        sc.g.fillDone = true;
-        sc.g.fillText = "（看了參考譯文）";
-        sc.feedback = null;
-        return renderScene();
-      }
+      case "detail": return openDetailModal(D.byId[sc.id]);
+      case "carve": return openCarveModal(D.byId[sc.id]);
       case "peek": {
         var pst = D.byId[sc.id];
         var pp = prog(pst.id);
@@ -1515,13 +1797,17 @@
         pp.text = pst.reference;
         pst.cards.forEach(addMistake);
         save();
+        sc.verdict = { pass: true, hint: "已對照參考譯法（這格不計金餅，可隨時點「重填這格」自己再翻一次）。" };
         return advance();
       }
       case "retranslate":
         sc.steps = ["translate"];
         sc.i = 0;
         sc.review = true;
-        sc.g = {};
+        sc.foundOrig = true;
+        sc.verdict = null;
+        sc.judging = false;
+        sc.g = { draft: prog(sc.id).text || "" };
         sc.typed = true;
         return renderScene();
       case "note": return saveNote();
@@ -1530,7 +1816,8 @@
         t.disabled = true;
         W.push(sc.id, prog(sc.id).text).then(function (r) {
           t.disabled = false;
-          msg.textContent = r.ok ? "已推上譯牆。老師開牆之前，別人看不到。" : r.error;
+          sc.pushMsg = r.ok ? "已推上譯牆！" : r.error;
+          if (msg) msg.textContent = sc.pushMsg;
         });
         return;
       }
@@ -1539,7 +1826,10 @@
   });
 
   app.addEventListener("keydown", function (e) {
-    if (e.target && e.target.id === "note-input" && e.key === "Enter" && !e.isComposing) saveNote();
+    if (e.target && e.target.id === "answer" && e.key === "Enter" && !e.isComposing) {
+      e.preventDefault();
+      submitAnswer();
+    }
   });
 
   document.addEventListener("click", function (e) {
