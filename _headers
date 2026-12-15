@@ -108,3 +108,15 @@
 
 /jingqing/css/*
   Cache-Control: no-cache, must-revalidate
+
+/jing-qing/
+  Cache-Control: no-cache, must-revalidate
+
+/jing-qing/index.html
+  Cache-Control: no-cache, must-revalidate
+
+/jing-qing/js/*
+  Cache-Control: no-cache, must-revalidate
+
+/jing-qing/css/*
+  Cache-Control: no-cache, must-revalidate
