@@ -10,6 +10,7 @@
     }
 
     /* ---- Theme Picker ---- */
+    var appReady = false;
     var themeChips = document.querySelectorAll('.theme-chip');
     var THEMES = ['jun', 'ru', 'ding'];
     var LEGACY_THEMES = { silk: 'jun', longquan: 'ru', qinglv: 'ru', pink: 'jun', green: 'ru', blue: 'ru', silver: 'ding' };
@@ -22,6 +23,7 @@
             chip.setAttribute('aria-checked', chip.getAttribute('data-theme') === name ? 'true' : 'false');
         });
         settings.theme = name;
+        if (appReady) renderNow();
     }
 
     (function initTheme() {
@@ -791,6 +793,53 @@
         return 'cell tian';
     }
 
+    /* 與 style.css 的 --line-soft 三種濃度一致 */
+    var GUIDE_ALPHA = { standard: 0.32, hong: 0.22, lightPink: 0.16 };
+
+    function themePrimaryColor() {
+        var c = window.getComputedStyle(document.body).getPropertyValue('--primary').trim();
+        return /^#[0-9a-f]{3,8}$/i.test(c) ? c : '#A64B5A';
+    }
+
+    function svgNum(n) {
+        return String(Math.round(n * 100) / 100);
+    }
+
+    /**
+     * 格內輔助線畫成一張 SVG，每格放一個 <img>。
+     * html2canvas 畫不出 1px 的 CSS 漸層虛線，用圖片預覽與 PDF 才會一致。
+     */
+    function buildCellFrameUrl(guide, size, color, alpha) {
+        if (guide !== 'tian' && guide !== 'mi') return '';
+        var S = svgNum(size);
+        var h = svgNum(size / 2);
+        var body =
+            '<path d="M' + h + ' 0V' + S + 'M0 ' + h + 'H' + S + '" fill="none" stroke="' + color +
+            '" stroke-opacity="' + alpha + '" stroke-width="1" stroke-dasharray="4 5"/>';
+        if (guide === 'mi') {
+            body +=
+                '<path d="M0 0L' + S + ' ' + S + 'M' + S + ' 0L0 ' + S + '" fill="none" stroke="' + color +
+                '" stroke-opacity="0.34" stroke-width="' + svgNum(size * 0.012) +
+                '" stroke-dasharray="' + svgNum(size * 0.05) + ' ' + svgNum(size * 0.04) + '"/>';
+        }
+        var px = svgNum(size * 4);
+        return 'data:image/svg+xml,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="' + px + '" height="' + px +
+            '" viewBox="0 0 ' + S + ' ' + S + '">' + body + '</svg>'
+        );
+    }
+
+    function appendCellFrame(cell, url) {
+        if (!url) return;
+        var img = document.createElement('img');
+        img.className = 'cell-frame';
+        img.alt = '';
+        img.setAttribute('aria-hidden', 'true');
+        img.draggable = false;
+        img.src = url;
+        cell.appendChild(img);
+    }
+
     function render() {
         var t0 = typeof performance !== 'undefined' ? performance.now() : 0;
         var raw = textInput.value.trim() ? textInput.value : textInput.placeholder;
@@ -816,6 +865,15 @@
         var useStrokePaths = isStrokeMode();
         var verticalMode =
             !useStrokePaths && layoutDirection && layoutDirection.value === 'vertical';
+        var frameSize = useStrokePaths
+            ? (PAPER_WIDTH_PX[psize] - 93) / STROKE_CELLS_PER_LINE
+            : Math.max(Math.round(fs * lh), fs + 8);
+        var frameUrl = buildCellFrameUrl(
+            gtype,
+            frameSize,
+            themePrimaryColor(),
+            lightPinkHongMode ? GUIDE_ALPHA.lightPink : hongMode ? GUIDE_ALPHA.hong : GUIDE_ALPHA.standard
+        );
 
         var rows;
         var pages;
@@ -928,6 +986,7 @@
                         cellV.style.minHeight = cellSizeV + 'px';
                         if (col === pageRows.length - 1) cellV.classList.add('col-last');
                         if (vr === cpc - 1) cellV.classList.add('row-last');
+                        appendCellFrame(cellV, frameUrl);
                         var innerV = document.createElement('span');
                         fillCharInner(innerV, colChars[vr]);
                         cellV.appendChild(innerV);
@@ -954,6 +1013,7 @@
                         cell.className = cellClassForGrid(gtype);
                         if (sc === layoutCpl - 1) cell.classList.add('col-last');
                         if (r === pageRows.length - 1) cell.classList.add('row-last');
+                        appendCellFrame(cell, frameUrl);
 
                         var innerSp = document.createElement('span');
                         innerSp.style.fontSize = fs + 'px';
@@ -999,6 +1059,7 @@
                         var isLastRow = r === pageRows.length - 1;
                         if (isLastCol) cell2.classList.add('col-last');
                         if (isLastRow) cell2.classList.add('row-last');
+                        appendCellFrame(cell2, frameUrl);
 
                         var inner = document.createElement('span');
                         fillCharInner(inner, ch);
@@ -1814,6 +1875,7 @@
         activateMode(document.getElementById('tabStroke'), true);
         onAutoStrokeFromChars();
     }
+    appReady = true;
     renderNow();
     whenBrushFontReady(function () {
         renderNow();
