@@ -1,19 +1,11 @@
 /**
- * 擊築・七聲 — 主互動、桃花源密碼驗證、IndexedDB 錄音保存管理
+ * 擊築・七聲 — 主互動與 IndexedDB 錄音保存管理
  */
 (function (root) {
   "use strict";
 
-  var APP_ID = "ji-zhu";
   var DB_NAME = "ji-zhu-recordings-v1";
   var STORE_NAME = "takes";
-
-  var AUTH_ERRORS = {
-    wrong_password: "密碼不對，請再確認一次。",
-    too_many_attempts: "嘗試次數過多，請十五分鐘後再試。",
-    password_required: "請輸入通行密碼。",
-    network: "無法連線至桃花源登入服務（auth.peachspring.cc），請確認網路後重試。"
-  };
 
   // 古韻示範曲譜：[音階索引(0~6), 間隔毫秒, 力度]
   var DEMOS = {
@@ -53,7 +45,6 @@
   };
 
   var state = {
-    user: null,
     octave: 0,
     striker: "bamboo",
     isSweeping: false,
@@ -74,42 +65,6 @@
 
   function $(id) {
     return document.getElementById(id);
-  }
-
-  function authBase() {
-    if (typeof root.PEACHBLOSSOM_AUTH_BASE === "string" && root.PEACHBLOSSOM_AUTH_BASE.trim()) {
-      return root.PEACHBLOSSOM_AUTH_BASE.replace(/\/$/, "");
-    }
-    var h = root.location.hostname;
-    if (h === "localhost" || h === "127.0.0.1") {
-      return "http://" + h + ":8787";
-    }
-    return "https://auth.peachspring.cc";
-  }
-
-  function authRequest(path, body) {
-    var opt = { credentials: "include", cache: "no-store", headers: {} };
-    if (body !== undefined) {
-      opt.method = "POST";
-      opt.headers["Content-Type"] = "application/json";
-      opt.body = JSON.stringify(body);
-    }
-    return fetch(authBase() + path, opt).then(
-      function (res) {
-        return res.json().then(
-          function (data) {
-            data._status = res.status;
-            return data;
-          },
-          function () {
-            return { ok: false, error: "http_" + res.status, _status: res.status };
-          }
-        );
-      },
-      function () {
-        return { ok: false, error: "network", _status: 0 };
-      }
-    );
   }
 
   function escHtml(s) {
@@ -139,10 +94,6 @@
     }
   }
 
-  function ownerKey() {
-    return (state.user && (state.user.id || state.user.email || state.user.name)) || "local";
-  }
-
   /* =========================
      IndexedDB 錄音保存層
      ========================= */
@@ -169,13 +120,12 @@
     return dbPromise;
   }
 
-  function dbGetAllForOwner(owner) {
+  function dbGetAllTakes() {
     return openDb().then(function (db) {
       return new Promise(function (resolve, reject) {
         var tx = db.transaction(STORE_NAME, "readonly");
         var store = tx.objectStore(STORE_NAME);
-        var idx = store.index("owner");
-        var req = idx.getAll(owner);
+        var req = store.getAll();
         req.onsuccess = function () {
           var list = (req.result || []).slice().sort(function (a, b) {
             return b.createdAt - a.createdAt;
@@ -207,102 +157,6 @@
         tx.onerror = function () { reject(tx.error); };
       });
     });
-  }
-
-  /* =========================
-     密碼門禁流程
-     ========================= */
-  function showGateForm(errMsg) {
-    el.gateChecking.hidden = true;
-    el.gateOffline.hidden = true;
-    el.gateForm.hidden = false;
-    el.gateError.textContent = errMsg || "";
-    el.gateSubmit.disabled = false;
-    setTimeout(function () { el.gatePassword.focus(); }, 30);
-  }
-
-  function showGateOffline(msg) {
-    el.gateChecking.hidden = true;
-    el.gateForm.hidden = true;
-    el.gateOffline.hidden = false;
-    el.gateOfflineMsg.textContent = msg;
-  }
-
-  function enterStudio(user) {
-    state.user = user;
-    el.authGate.hidden = true;
-    el.studio.hidden = false;
-
-    var label = user.name || user.email || "桃源訪客";
-    if (user.group) label += " · " + user.group;
-    el.userPill.textContent = label;
-
-    loadTakes();
-    startWaveLoop();
-  }
-
-  function checkSession() {
-    el.authGate.hidden = false;
-    el.studio.hidden = true;
-    el.gateChecking.hidden = false;
-    el.gateForm.hidden = true;
-    el.gateOffline.hidden = true;
-
-    authRequest("/auth/session").then(function (d) {
-      if (d._status === 0) {
-        showGateOffline(AUTH_ERRORS.network);
-        return;
-      }
-      if (d.authenticated && d.user) {
-        enterStudio(d.user);
-      } else {
-        showGateForm("");
-      }
-    });
-  }
-
-  function handleLoginSubmit(e) {
-    e.preventDefault();
-    var pw = el.gatePassword.value.trim();
-    if (!pw) {
-      el.gateError.textContent = AUTH_ERRORS.password_required;
-      el.gatePassword.focus();
-      return;
-    }
-
-    el.gateError.textContent = "";
-    el.gateSubmit.disabled = true;
-
-    authRequest("/auth/password/login", { password: pw }).then(function (d) {
-      if (!d.ok) {
-        el.gateSubmit.disabled = false;
-        el.gateError.textContent = AUTH_ERRORS[d.error] || "登入失敗（" + (d.error || "未知錯誤") + "）";
-        el.gatePassword.select();
-        return;
-      }
-      el.gatePassword.value = "";
-      checkSession();
-    });
-  }
-
-  function handleLogout() {
-    stopDemo();
-    stopPlayback();
-    if (root.ZhuAudio.isRecording()) {
-      root.ZhuAudio.stopRecording();
-      resetRecUi();
-    }
-
-    fetch(authBase() + "/auth/apps/" + APP_ID + "/logout", {
-      method: "POST",
-      credentials: "include"
-    })
-      .catch(function () {})
-      .then(function () {
-        state.user = null;
-        state.takes = [];
-        checkSession();
-      });
   }
 
   /* =========================
@@ -405,7 +259,7 @@
 
     // 鍵盤快捷鍵（A-J 或 1-7）
     root.addEventListener("keydown", function (e) {
-      if (el.studio.hidden || !el.infoModal.hidden) return;
+      if (!el.infoModal.hidden) return;
       var tag = (e.target && e.target.tagName) || "";
       if (tag === "INPUT" || tag === "TEXTAREA" || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.repeat) return;
@@ -579,7 +433,7 @@
       var seq = state.takes.length + 1;
       var take = {
         id: "take-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-        owner: ownerKey(),
+        owner: "local",
         title: "擊築小曲 #" + seq,
         createdAt: Date.now(),
         duration: res.duration,
@@ -626,7 +480,7 @@
   }
 
   function loadTakes() {
-    dbGetAllForOwner(ownerKey())
+    dbGetAllTakes()
       .then(function (list) {
         state.takes = list;
         renderTakes();
@@ -831,18 +685,6 @@
 
   function init() {
     el = {
-      authGate: $("auth-gate"),
-      gateChecking: $("gate-checking"),
-      gateForm: $("gate-form"),
-      gatePassword: $("gate-password"),
-      gateSubmit: $("gate-submit"),
-      gateError: $("gate-error"),
-      gateOffline: $("gate-offline"),
-      gateOfflineMsg: $("gate-offline-msg"),
-      gateRetry: $("gate-retry"),
-      studio: $("studio"),
-      userPill: $("user-pill"),
-      logoutBtn: $("logout-btn"),
       infoBtn: $("info-btn"),
       infoModal: $("info-modal"),
       infoClose: $("info-close"),
@@ -865,12 +707,8 @@
     bindInstrumentEvents();
     bindRecorderEvents();
     bindModalEvents();
-
-    el.gateForm.addEventListener("submit", handleLoginSubmit);
-    el.gateRetry.addEventListener("click", checkSession);
-    el.logoutBtn.addEventListener("click", handleLogout);
-
-    checkSession();
+    loadTakes();
+    startWaveLoop();
   }
 
   if (document.readyState === "loading") {
