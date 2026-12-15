@@ -217,6 +217,7 @@
     var strokeHint = document.getElementById('strokeHint');
     var fontPreset = document.getElementById('fontPreset');
     var gridType = document.getElementById('gridType');
+    var cellShape = document.getElementById('cellShape');
     var layoutDirection = document.getElementById('layoutDirection');
     var copyStyle = document.getElementById('copyStyle');
     var fontSize = document.getElementById('fontSize');
@@ -380,6 +381,23 @@
         return !!VERTICAL_ROTATE_PUNCT[ch];
     }
 
+    /* 窗形格子時由 render() 設定：字的上限與筆順字形的縮放 */
+    var glyphCapU = 0;
+    var strokeShapeScale = 1;
+
+    /** 字在 100 單位格內的字級；標準墨色略大於描紅 */
+    function glyphUnits(fs, reference) {
+        var u = reference
+            ? Math.min(80, Math.max(46, Math.round(54 + (fs - 24) * 0.72)))
+            : Math.min(78, Math.max(44, Math.round(50 + (fs - 24) * 0.72)));
+        return glyphCapU ? Math.min(u, glyphCapU) : u;
+    }
+
+    function strokeShapeGroup(inner) {
+        if (strokeShapeScale === 1) return inner;
+        return '<g transform="translate(512,512) scale(' + strokeShapeScale + ') translate(-512,-512)">' + inner + '</g>';
+    }
+
     function verticalSvgTextTransform(ch, verticalLayout) {
         if (!verticalLayout || !needsVerticalPunctRotate(ch)) return '';
         return ' transform="rotate(90 50 50)"';
@@ -390,7 +408,7 @@
      * 比 -webkit-text-stroke 跨瀏覽器與 html2canvas 匯出更穩定。
      */
     function buildHongSvgChar(ch, fontFamily, fs, verticalLayout) {
-        var fontSizeU = Math.min(78, Math.max(44, Math.round(50 + (fs - 24) * 0.72)));
+        var fontSizeU = glyphUnits(fs, false);
         var strokeWU = Math.max(0.7, Math.min(2.4, fontSizeU / 38));
         var ff = escapeSvgAttr(fontFamily);
         var body = escapeSvgText(ch);
@@ -412,7 +430,7 @@
      * 列印／html2canvas 與紅色描紅同樣穩定。
      */
     function buildLightPinkSolidSvgChar(ch, fontFamily, fs, verticalLayout) {
-        var fontSizeU = Math.min(78, Math.max(44, Math.round(50 + (fs - 24) * 0.72)));
+        var fontSizeU = glyphUnits(fs, false);
         var ff = escapeSvgAttr(fontFamily);
         var body = escapeSvgText(ch);
         var attrs =
@@ -428,7 +446,7 @@
     }
 
     function buildReferenceFontSvgChar(ch, fontFamily, fs, verticalLayout) {
-        var fontSizeU = Math.min(80, Math.max(46, Math.round(54 + (fs - 24) * 0.72)));
+        var fontSizeU = glyphUnits(fs, true);
         var ff = escapeSvgAttr(fontFamily);
         var body = escapeSvgText(ch);
         return (
@@ -463,20 +481,23 @@
             vb +
             '" preserveAspectRatio="xMidYMid meet" ' +
             'width="100%" height="100%" aria-hidden="true" focusable="false">' +
-            '<g transform="translate(0,' +
-            ty +
-            ')">' +
-            '<text x="512" y="' +
-            yTxt +
-            '" font-size="' +
-            fz +
-            '" font-family="' +
-            ff +
-            '" text-anchor="middle" dominant-baseline="middle" ' +
-            textAttrs +
-            '>' +
-            body +
-            '</text></g></svg>'
+            strokeShapeGroup(
+                '<g transform="translate(0,' +
+                ty +
+                ')">' +
+                '<text x="512" y="' +
+                yTxt +
+                '" font-size="' +
+                fz +
+                '" font-family="' +
+                ff +
+                '" text-anchor="middle" dominant-baseline="middle" ' +
+                textAttrs +
+                '>' +
+                body +
+                '</text></g>'
+            ) +
+            '</svg>'
         );
     }
 
@@ -534,13 +555,15 @@
             vb +
             '" preserveAspectRatio="xMidYMid meet" ' +
             'width="100%" height="100%" aria-hidden="true" focusable="false">' +
-            '<g transform="translate(0,' +
-            ty +
-            ')">' +
-            '<g transform="translate(512,512) scale(0.82,-0.82) translate(-512,-512)">' +
-            parts +
-            '</g>' +
-            '</g>' +
+            strokeShapeGroup(
+                '<g transform="translate(0,' +
+                ty +
+                ')">' +
+                '<g transform="translate(512,512) scale(0.82,-0.82) translate(-512,-512)">' +
+                parts +
+                '</g>' +
+                '</g>'
+            ) +
             '</svg>'
         );
     }
@@ -806,21 +829,104 @@
     }
 
     /**
-     * 格內輔助線畫成一張 SVG，每格放一個 <img>。
+     * 窗形格子（園林漏窗）。
+     * maxU：格內字最多佔格寬的百分比，超過會頂到窗框；strokeScale：筆順字形的縮放。
+     */
+    var CELL_SHAPES = {
+        hexagon: { maxU: 60, strokeScale: 0.84 },
+        octagon: { maxU: 66, strokeScale: 0.92 },
+        begonia: { maxU: 58, strokeScale: 0.8 },
+        moon: { maxU: 62, strokeScale: 0.84 },
+        plum: { maxU: 54, strokeScale: 0.74 }
+    };
+    var WINDOW_INNER_SCALE = 0.89;
+
+    /** n 個圓瓣相接的外輪廓；座標以格寬為 1、中心為原點 */
+    function lobedOutline(n, d, r, startDeg, dy) {
+        var half = Math.PI / n;
+        var t = d * Math.cos(half) + Math.sqrt(r * r - Math.pow(d * Math.sin(half), 2));
+        var cmds = [];
+        for (var i = 0; i <= n; i++) {
+            var a = startDeg * Math.PI / 180 + (2 * i - 1) * half;
+            cmds.push({ x: t * Math.cos(a), y: t * Math.sin(a) + dy, r: i === 0 ? 0 : r });
+        }
+        return cmds;
+    }
+
+    function cellShapeOutline(shape) {
+        var a = 0.47;
+        if (shape === 'hexagon') {
+            return [
+                { x: -a, y: 0 }, { x: -0.235, y: -0.44 }, { x: 0.235, y: -0.44 },
+                { x: a, y: 0 }, { x: 0.235, y: 0.44 }, { x: -0.235, y: 0.44 }
+            ];
+        }
+        if (shape === 'octagon') {
+            var c = 0.195;
+            return [
+                { x: -c, y: -a }, { x: c, y: -a }, { x: a, y: -c }, { x: a, y: c },
+                { x: c, y: a }, { x: -c, y: a }, { x: -a, y: c }, { x: -a, y: -c }
+            ];
+        }
+        if (shape === 'begonia') return lobedOutline(4, 0.16, 0.31, 0, 0);
+        if (shape === 'plum') return lobedOutline(5, 0.2, 0.27, -90, 0.019);
+        return [{ x: -a, y: 0 }, { x: a, y: 0, r: a }, { x: -a, y: 0, r: a }];
+    }
+
+    function cellShapePath(shape, size, scale) {
+        var pts = cellShapeOutline(shape);
+        var d = '';
+        for (var i = 0; i < pts.length; i++) {
+            var x = svgNum((0.5 + pts[i].x * scale) * size);
+            var y = svgNum((0.5 + pts[i].y * scale) * size);
+            if (i === 0) {
+                d += 'M' + x + ' ' + y;
+            } else if (pts[i].r) {
+                var r = svgNum(pts[i].r * scale * size);
+                d += 'A' + r + ' ' + r + ' 0 0 1 ' + x + ' ' + y;
+            } else {
+                d += 'L' + x + ' ' + y;
+            }
+        }
+        return d + 'Z';
+    }
+
+    /**
+     * 窗框與格內輔助線畫成一張 SVG，每格放一個 <img>。
      * html2canvas 畫不出 1px 的 CSS 漸層虛線，用圖片預覽與 PDF 才會一致。
      */
-    function buildCellFrameUrl(guide, size, color, alpha) {
-        if (guide !== 'tian' && guide !== 'mi') return '';
+    function buildCellFrameUrl(shape, guide, size, color, alpha) {
+        var windowed = !!CELL_SHAPES[shape];
+        var hasGuide = guide === 'tian' || guide === 'mi';
+        if (!windowed && !hasGuide) return '';
         var S = svgNum(size);
         var h = svgNum(size / 2);
-        var body =
-            '<path d="M' + h + ' 0V' + S + 'M0 ' + h + 'H' + S + '" fill="none" stroke="' + color +
-            '" stroke-opacity="' + alpha + '" stroke-width="1" stroke-dasharray="4 5"/>';
+        var body = '';
+        var clip = '';
+        var dashOffset = '';
+        if (windowed) {
+            var inner = cellShapePath(shape, size, WINDOW_INNER_SCALE);
+            body +=
+                '<clipPath id="w"><path d="' + inner + '"/></clipPath>' +
+                '<path d="' + cellShapePath(shape, size, 1) + '" fill="#fff" stroke="' + color +
+                '" stroke-opacity="' + svgNum(Math.min(0.7, alpha + 0.3)) +
+                '" stroke-width="1.1" stroke-linejoin="round"/>' +
+                '<path d="' + inner + '" fill="none" stroke="' + color +
+                '" stroke-opacity="' + svgNum(alpha + 0.12) + '" stroke-width="0.6" stroke-linejoin="round"/>';
+            clip = ' clip-path="url(#w)"';
+            /* 讓虛線以格心對稱，兩端被窗框截斷時才不會一長一短 */
+            dashOffset = ' stroke-dashoffset="' + svgNum((((2 - size / 2) % 9) + 9) % 9) + '"';
+        }
+        if (hasGuide) {
+            body +=
+                '<path d="M' + h + ' 0V' + S + 'M0 ' + h + 'H' + S + '" fill="none" stroke="' + color +
+                '" stroke-opacity="' + alpha + '" stroke-width="1" stroke-dasharray="4 5"' + dashOffset + clip + '/>';
+        }
         if (guide === 'mi') {
             body +=
                 '<path d="M0 0L' + S + ' ' + S + 'M' + S + ' 0L0 ' + S + '" fill="none" stroke="' + color +
                 '" stroke-opacity="0.34" stroke-width="' + svgNum(size * 0.012) +
-                '" stroke-dasharray="' + svgNum(size * 0.05) + ' ' + svgNum(size * 0.04) + '"/>';
+                '" stroke-dasharray="' + svgNum(size * 0.05) + ' ' + svgNum(size * 0.04) + '"' + clip + '/>';
         }
         var px = svgNum(size * 4);
         return 'data:image/svg+xml,' + encodeURIComponent(
@@ -868,7 +974,12 @@
         var frameSize = useStrokePaths
             ? (PAPER_WIDTH_PX[psize] - 93) / STROKE_CELLS_PER_LINE
             : Math.max(Math.round(fs * lh), fs + 8);
+        var shape = cellShape && CELL_SHAPES[cellShape.value] ? cellShape.value : 'square';
+        var windowed = shape !== 'square';
+        glyphCapU = windowed ? CELL_SHAPES[shape].maxU : 0;
+        strokeShapeScale = windowed ? CELL_SHAPES[shape].strokeScale : 1;
         var frameUrl = buildCellFrameUrl(
+            shape,
             gtype,
             frameSize,
             themePrimaryColor(),
@@ -915,6 +1026,7 @@
             (useSheetBg ? ' preview--bg-sheet' : '') +
             (uploadUrl ? ' preview--bg-upload' : '') +
             (bgVal !== 'none' ? ' preview--bg-' + bgVal : '') +
+            (windowed ? ' preview--windowed preview--shape-' + shape : '') +
             ' preview--cellbg-' +
             cellBgVal;
         preview.style.removeProperty('--upload-bg');
@@ -1216,6 +1328,7 @@
     function flattenCharSvgs(pageEl) {
         var inners = pageEl.querySelectorAll('.cell-inner--hong');
         var backups = [];
+        var windowed = !!(preview && preview.classList.contains('preview--windowed'));
         for (var i = 0; i < inners.length; i++) {
             var el = inners[i];
             var svg = el.querySelector('svg');
@@ -1227,10 +1340,19 @@
                 html: el.innerHTML,
                 className: el.className,
                 color: el.style.color,
-                opacity: el.style.opacity
+                opacity: el.style.opacity,
+                fontSize: el.style.fontSize
             });
             var fill = text.getAttribute('fill');
             var stroke = text.getAttribute('stroke');
+            if (windowed) {
+                /* 窗形格子的字要與預覽同大，才不會頂到窗框 */
+                var vbW = svg.viewBox && svg.viewBox.baseVal ? svg.viewBox.baseVal.width : 0;
+                var units = parseFloat(text.getAttribute('font-size'));
+                var box = Math.min(el.clientWidth, el.clientHeight);
+                var k = el.classList.contains('stroke-worksheet-char') ? strokeShapeScale : 1;
+                if (vbW && units && box) el.style.fontSize = svgNum(units / vbW * k * box) + 'px';
+            }
             el.className = 'cell-inner';
             el.textContent = text.textContent || '';
             if (fill && fill !== 'none' && fill !== 'currentColor') {
@@ -1251,6 +1373,7 @@
                 backups[j].el.innerHTML = backups[j].html;
                 backups[j].el.style.color = backups[j].color;
                 backups[j].el.style.opacity = backups[j].opacity;
+                backups[j].el.style.fontSize = backups[j].fontSize;
             }
         };
     }
@@ -1628,6 +1751,7 @@
         settings.style = copyStyle ? copyStyle.value : '';
         settings.size = fontSize ? fontSize.value : '';
         settings.grid = gridType ? gridType.value : '';
+        settings.shape = cellShape ? cellShape.value : '';
         settings.layout = layoutDirection ? layoutDirection.value : '';
         settings.paper = pageSize ? pageSize.value : '';
         settings.bg = currentBg === 'upload' ? 'none' : currentBg;
@@ -1654,6 +1778,7 @@
         setSelectIfValid(fontPreset, settings.font);
         setSelectIfValid(copyStyle, settings.style);
         setSelectIfValid(gridType, settings.grid);
+        setSelectIfValid(cellShape, settings.shape);
         setSelectIfValid(layoutDirection, settings.layout);
         setSelectIfValid(pageSize, settings.paper);
         var size = parseInt(settings.size, 10);
@@ -1672,7 +1797,7 @@
         saveSettings();
     }
 
-    [fontPreset, gridType, layoutDirection, copyStyle, fontSize, pageSize].forEach(function (el) {
+    [fontPreset, gridType, cellShape, layoutDirection, copyStyle, fontSize, pageSize].forEach(function (el) {
         if (!el) return;
         el.addEventListener('input', onSettingChange);
         el.addEventListener('change', onSettingChange);

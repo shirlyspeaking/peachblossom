@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@500;600&display=swap" rel="stylesheet">
     <link rel="preload" href="fonts/YshiPenShutiTC-Regular.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=88">
+    <link rel="stylesheet" href="style.css?v=89">
     <script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.4.5/dist/html2canvas-pro.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 </head>
@@ -141,28 +141,41 @@
                     </div>
 
                     <div class="field-row">
-                    <div class="field">
-                        <label for="gridType">格線樣式</label>
-                        <select id="gridType">
-                            <option value="tian">田字格</option>
-                            <option value="mi">米字格</option>
-                            <option value="blank">空白格</option>
-                        </select>
+                        <div class="field">
+                            <label for="gridType">格線樣式</label>
+                            <select id="gridType">
+                                <option value="tian">田字格</option>
+                                <option value="mi">米字格</option>
+                                <option value="blank">空白格</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="cellShape">格子形狀</label>
+                            <select id="cellShape">
+                                <option value="square">方格</option>
+                                <option value="hexagon">六角窗櫺</option>
+                                <option value="octagon">八角窗</option>
+                                <option value="begonia">海棠窗</option>
+                                <option value="moon">月洞窗</option>
+                                <option value="plum">梅花窗</option>
+                            </select>
+                        </div>
                     </div>
-                    <div class="field">
-                        <label for="layoutDirection">排版方向</label>
-                        <select id="layoutDirection">
-                            <option value="horizontal">橫排（由左至右）</option>
-                            <option value="vertical">豎排（古式書信）</option>
-                        </select>
-                    </div>
-                    </div>
-                    <div class="field">
-                        <label for="pageSize">紙張方向</label>
-                        <select id="pageSize">
-                            <option value="a4">A4 直式</option>
-                            <option value="a4l">A4 橫式</option>
-                        </select>
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="layoutDirection">排版方向</label>
+                            <select id="layoutDirection">
+                                <option value="horizontal">橫排（由左至右）</option>
+                                <option value="vertical">豎排（古式書信）</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="pageSize">紙張方向</label>
+                            <select id="pageSize">
+                                <option value="a4">A4 直式</option>
+                                <option value="a4l">A4 橫式</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
                 <div class="panel-pdf">
@@ -199,6 +212,6 @@
         </div>
     </div>
 
-    <script src="app.js?v=93"></script>
+    <script src="app.js?v=94"></script>
 </body>
 </html>

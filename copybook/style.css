@@ -989,6 +989,21 @@ input[type="range"] {
 }
 
 
+/* 窗形格子：收掉方格線與白底，窗與窗之間露出紙面／花箋 */
+.preview.preview--windowed .grid,
+.preview.preview--windowed.preview--bg-sheet .grid,
+.preview.preview--windowed.preview--bg-upload .grid {
+    --line-soft: transparent;
+    background-color: transparent;
+}
+
+.preview.preview--windowed .cell,
+.preview.preview--windowed.preview--bg-sheet .cell,
+.preview.preview--windowed.preview--bg-upload .cell {
+    background: transparent;
+}
+
+
 /* 螢幕上的紙面不透明，落花不會透進字帖 */
 .page {
     background: var(--page-surface);
