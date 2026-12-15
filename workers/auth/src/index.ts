@@ -6,6 +6,7 @@ import {
   readSessionToken,
 } from "./cookies";
 import { deleteSession, extendSession, findSessionWithUser, hasFontAdminAccess } from "./db";
+import { tryEventPass } from "./event-pass";
 import { tryMonopolyRooms } from "./monopoly-rooms";
 import {
   accountForUser,
@@ -21,7 +22,7 @@ import type { Env } from "./types";
 
 const APP_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 /** 僅允許已知 appId 走中央登入，避免任意字串濫用 auth 端點 */
-const LOGIN_APPS = ["font-admin", "peachspring-home", "shanhaijing-monopoly", "jingqing", "jing-qing"];
+const LOGIN_APPS = ["font-admin", "peachspring-home", "shanhaijing-monopoly", "jingqing", "jing-qing", "ji-zhu"];
 
 function json(
   data: unknown,
@@ -87,6 +88,9 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
 
   const monopolyRes = await tryMonopolyRooms(request, env, path, method);
   if (monopolyRes) return monopolyRes;
+
+  const eventPassRes = await tryEventPass(request, env, path, method);
+  if (eventPassRes) return eventPassRes;
 
   const wallRes = await tryWall(request, env, path, method);
   if (wallRes) return wallRes;

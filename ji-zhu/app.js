@@ -1,11 +1,23 @@
 /**
- * 擊築・七聲 — 主互動與 IndexedDB 錄音保存管理
+ * 擊築・七聲 — 開發者直進、每次活動開放密碼管理、主互動與 IndexedDB 錄音保存
  */
 (function (root) {
   "use strict";
 
+  var APP_ID = "ji-zhu";
   var DB_NAME = "ji-zhu-recordings-v1";
   var STORE_NAME = "takes";
+  var CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+  var ERR_TEXT = {
+    wrong_password: "密碼不對，請再確認一次。",
+    too_many_attempts: "嘗試次數過多，請稍後再試。",
+    password_required: "請輸入密碼。",
+    event_closed: "目前尚未開放活動，請向老師確認本次活動密碼。",
+    code_too_short: "活動密碼至少需要 4 個字元。",
+    forbidden: "只有開發者或老師才能管理活動密碼。",
+    network: "無法連線至桃花源服務（auth.peachspring.cc），請確認網路後重試。"
+  };
 
   // 古韻示範曲譜：[音階索引(0~6), 間隔毫秒, 力度]
   var DEMOS = {
@@ -45,6 +57,13 @@
   };
 
   var state = {
+    isManager: false,
+    apiNeedsDeploy: false,
+    eventActive: false,
+    currentEvent: null,
+    visitorEventLabel: "",
+    gateMode: "visitor", // "visitor" | "dev"
+    selectedHours: 3,
     octave: 0,
     striker: "bamboo",
     isSweeping: false,
@@ -67,6 +86,46 @@
     return document.getElementById(id);
   }
 
+  function authBase() {
+    if (typeof root.PEACHBLOSSOM_AUTH_BASE === "string" && root.PEACHBLOSSOM_AUTH_BASE.trim()) {
+      return root.PEACHBLOSSOM_AUTH_BASE.replace(/\/$/, "");
+    }
+    var h = root.location.hostname;
+    if (h === "localhost" || h === "127.0.0.1") {
+      return "http://" + h + ":8787";
+    }
+    return "https://auth.peachspring.cc";
+  }
+
+  function apiRequest(path, body) {
+    var opt = { credentials: "include", cache: "no-store", headers: {} };
+    if (body !== undefined) {
+      opt.method = "POST";
+      opt.headers["Content-Type"] = "application/json";
+      opt.body = JSON.stringify(body);
+    }
+    return fetch(authBase() + path, opt).then(
+      function (res) {
+        return res.json().then(
+          function (data) {
+            data._status = res.status;
+            return data;
+          },
+          function () {
+            return { ok: false, error: "http_" + res.status, _status: res.status };
+          }
+        );
+      },
+      function () {
+        return { ok: false, error: "network", _status: 0 };
+      }
+    );
+  }
+
+  function errMsg(code) {
+    return ERR_TEXT[code] || "操作失敗（" + (code || "未知錯誤") + "）";
+  }
+
   function escHtml(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -80,7 +139,7 @@
     return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
   }
 
-  function formatDateTime(ts) {
+  function formatDateTime(tsMs) {
     try {
       return new Intl.DateTimeFormat("zh-Hant", {
         month: "numeric",
@@ -88,10 +147,24 @@
         hour: "2-digit",
         minute: "2-digit",
         hour12: false
-      }).format(new Date(ts));
+      }).format(new Date(tsMs));
     } catch (_) {
-      return new Date(ts).toLocaleString();
+      return new Date(tsMs).toLocaleString();
     }
+  }
+
+  function randomCode() {
+    var bytes = new Uint8Array(4);
+    if (root.crypto && root.crypto.getRandomValues) {
+      root.crypto.getRandomValues(bytes);
+    } else {
+      for (var i = 0; i < 4; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    var out = "";
+    for (var j = 0; j < 4; j++) {
+      out += CODE_ALPHABET[bytes[j] % CODE_ALPHABET.length];
+    }
+    return "ZHU-" + out;
   }
 
   /* =========================
@@ -124,8 +197,7 @@
     return openDb().then(function (db) {
       return new Promise(function (resolve, reject) {
         var tx = db.transaction(STORE_NAME, "readonly");
-        var store = tx.objectStore(STORE_NAME);
-        var req = store.getAll();
+        var req = tx.objectStore(STORE_NAME).getAll();
         req.onsuccess = function () {
           var list = (req.result || []).slice().sort(function (a, b) {
             return b.createdAt - a.createdAt;
@@ -157,6 +229,324 @@
         tx.onerror = function () { reject(tx.error); };
       });
     });
+  }
+
+  /* =========================
+     進入權限與活動密碼管理
+     ========================= */
+  function syncManagerUi() {
+    if (state.isManager) {
+      el.passManageBtn.hidden = false;
+      el.eventActiveTag.hidden = true;
+      el.passChipDot.classList.toggle("is-open", state.eventActive);
+      el.passChipLabel.textContent = state.eventActive ? "活動開放中" : "活動密碼";
+    } else {
+      el.passManageBtn.hidden = true;
+      if (state.visitorEventLabel) {
+        el.eventActiveTag.hidden = false;
+        el.eventActiveTag.textContent = state.visitorEventLabel;
+      } else {
+        el.eventActiveTag.hidden = true;
+      }
+    }
+
+    if (!el.passModal.hidden) {
+      renderPassModal();
+    }
+  }
+
+  function enterStudio() {
+    el.eventGate.hidden = true;
+    el.studio.hidden = false;
+    syncManagerUi();
+    loadTakes();
+    startWaveLoop();
+  }
+
+  function renderGateView() {
+    el.eventGate.hidden = false;
+    el.studio.hidden = true;
+    el.gateChecking.hidden = true;
+    el.gateOffline.hidden = true;
+    el.gateModeBar.hidden = false;
+
+    if (state.gateMode === "dev") {
+      el.gateVisitor.hidden = true;
+      el.gateDev.hidden = false;
+      el.gateModeSwitch.textContent = "← 返回活動密碼入口";
+      el.devError.textContent = "";
+      setTimeout(function () { el.devPassword.focus(); }, 30);
+      return;
+    }
+
+    el.gateDev.hidden = true;
+    el.gateVisitor.hidden = false;
+    el.gateModeSwitch.textContent = "我是開發者／老師 →";
+
+    if (state.eventActive) {
+      el.eventForm.hidden = false;
+      el.gateClosed.hidden = true;
+      el.gateDesc.hidden = false;
+      el.eventError.textContent = "";
+      if (state.visitorEventLabel) {
+        el.gateEventBadge.hidden = false;
+        el.gateEventBadge.textContent = "本次活動：" + state.visitorEventLabel;
+      } else {
+        el.gateEventBadge.hidden = false;
+        el.gateEventBadge.textContent = "活動開放中";
+      }
+      setTimeout(function () { el.eventPassword.focus(); }, 30);
+    } else {
+      el.eventForm.hidden = true;
+      el.gateClosed.hidden = false;
+      el.gateDesc.hidden = true;
+      el.gateEventBadge.hidden = true;
+    }
+  }
+
+  function showGateOffline(msg) {
+    el.eventGate.hidden = false;
+    el.studio.hidden = true;
+    el.gateChecking.hidden = true;
+    el.gateVisitor.hidden = true;
+    el.gateDev.hidden = true;
+    el.gateModeBar.hidden = true;
+    el.gateOffline.hidden = false;
+    el.gateOfflineMsg.textContent = msg;
+  }
+
+  function checkAccess() {
+    if (el.studio.hidden) {
+      el.eventGate.hidden = false;
+      el.gateChecking.hidden = false;
+      el.gateVisitor.hidden = true;
+      el.gateDev.hidden = true;
+      el.gateOffline.hidden = true;
+      el.gateModeBar.hidden = true;
+    }
+
+    apiRequest("/event-pass/" + APP_ID + "/status").then(function (d) {
+      if (d._status === 0) {
+        showGateOffline(ERR_TEXT.network);
+        return;
+      }
+
+      // 若中央 Worker 尚未重新部署新路由，降級檢查 /auth/session 讓開發者照樣直接進入
+      if (d._status === 404) {
+        state.apiNeedsDeploy = true;
+        apiRequest("/auth/session").then(function (s) {
+          if (s._status === 0) {
+            showGateOffline(ERR_TEXT.network);
+            return;
+          }
+          var role = s.authenticated && s.user ? s.user.role : "";
+          if (role === "admin" || role === "teacher") {
+            state.isManager = true;
+            state.eventActive = false;
+            state.currentEvent = null;
+            enterStudio();
+          } else {
+            state.isManager = false;
+            state.eventActive = false;
+            state.gateMode = "visitor";
+            renderGateView();
+          }
+        });
+        return;
+      }
+
+      state.apiNeedsDeploy = false;
+      state.isManager = Boolean(d.isManager);
+      state.eventActive = Boolean(d.active);
+      state.currentEvent = d.current || null;
+      state.visitorEventLabel = d.label || (d.current && d.current.label) || "";
+
+      if (d.allowed || state.isManager) {
+        enterStudio();
+      } else {
+        state.gateMode = "visitor";
+        renderGateView();
+      }
+    });
+  }
+
+  function handleEventSubmit(e) {
+    e.preventDefault();
+    var pw = el.eventPassword.value.trim();
+    if (!pw) {
+      el.eventError.textContent = ERR_TEXT.password_required;
+      el.eventPassword.focus();
+      return;
+    }
+
+    el.eventError.textContent = "";
+    el.eventSubmit.disabled = true;
+
+    apiRequest("/event-pass/" + APP_ID + "/verify", { password: pw }).then(function (d) {
+      el.eventSubmit.disabled = false;
+      if (!d.ok) {
+        el.eventError.textContent = errMsg(d.error);
+        if (d.error === "event_closed") {
+          state.eventActive = false;
+          renderGateView();
+        } else {
+          el.eventPassword.select();
+        }
+        return;
+      }
+      el.eventPassword.value = "";
+      state.visitorEventLabel = d.label || state.visitorEventLabel;
+      enterStudio();
+    });
+  }
+
+  function handleDevSubmit(e) {
+    e.preventDefault();
+    var pw = el.devPassword.value.trim();
+    if (!pw) {
+      el.devError.textContent = ERR_TEXT.password_required;
+      el.devPassword.focus();
+      return;
+    }
+
+    el.devError.textContent = "";
+    el.devSubmit.disabled = true;
+
+    apiRequest("/auth/password/login", { password: pw }).then(function (d) {
+      el.devSubmit.disabled = false;
+      if (!d.ok) {
+        el.devError.textContent = errMsg(d.error);
+        el.devPassword.select();
+        return;
+      }
+      el.devPassword.value = "";
+      checkAccess();
+    });
+  }
+
+  /* =========================
+     活動密碼管理彈窗（開發者／老師）
+     ========================= */
+  function setPassFormMsg(msg, isErr) {
+    el.passFormMsg.textContent = msg || "";
+    el.passFormMsg.classList.toggle("is-err", Boolean(isErr));
+  }
+
+  function renderPassModal() {
+    if (state.apiNeedsDeploy) {
+      el.passDeployWarn.hidden = false;
+      el.passDeployWarn.textContent =
+        "雲端活動密碼 API 尚未部署：請在 workers/auth 執行 npx wrangler deploy，之後產生的活動密碼就會即時同步到學生端。";
+    } else {
+      el.passDeployWarn.hidden = true;
+      el.passDeployWarn.textContent = "";
+    }
+
+    var cur = state.currentEvent;
+    if (state.eventActive && cur) {
+      el.passStatusPill.textContent = "活動開放中";
+      el.passStatusPill.classList.add("is-open");
+      el.passExpireText.textContent = cur.expiresAt
+        ? "有效至 " + formatDateTime(cur.expiresAt * 1000)
+        : "手動關閉前持續有效";
+      el.passCodeStage.hidden = false;
+      el.passIdleHint.hidden = true;
+      el.passCodeDisplay.textContent = cur.code;
+      if (cur.label) {
+        el.passLabelDisplay.hidden = false;
+        el.passLabelDisplay.textContent = "活動備註：" + cur.label;
+      } else {
+        el.passLabelDisplay.hidden = true;
+      }
+      el.passOpenBtn.textContent = "更換為新活動密碼";
+    } else {
+      el.passStatusPill.textContent = "目前未開放";
+      el.passStatusPill.classList.remove("is-open");
+      el.passExpireText.textContent = "僅開發者／老師可直接進入";
+      el.passCodeStage.hidden = true;
+      el.passIdleHint.hidden = false;
+      el.passOpenBtn.textContent = "生成並開放本次活動";
+    }
+  }
+
+  function openPassModal() {
+    if (!state.isManager) return;
+    setPassFormMsg("", false);
+    if (!el.passCodeInput.value.trim()) {
+      el.passCodeInput.value = randomCode();
+    }
+    renderPassModal();
+    el.passModal.hidden = false;
+    el.passCodeInput.focus();
+  }
+
+  function handlePassGenerateSubmit(e) {
+    e.preventDefault();
+    if (!state.isManager) return;
+    if (state.apiNeedsDeploy) {
+      setPassFormMsg("請先部署 workers/auth 後再啟用雲端活動密碼。", true);
+      return;
+    }
+
+    var code = el.passCodeInput.value.trim() || randomCode();
+    var label = el.passLabelInput.value.trim();
+    el.passCodeInput.value = code;
+    el.passOpenBtn.disabled = true;
+    setPassFormMsg("", false);
+
+    apiRequest("/event-pass/" + APP_ID + "/manage", {
+      action: "open",
+      code: code,
+      label: label,
+      durationHours: state.selectedHours > 0 ? state.selectedHours : null
+    }).then(function (d) {
+      el.passOpenBtn.disabled = false;
+      if (!d.ok) {
+        setPassFormMsg(errMsg(d.error), true);
+        return;
+      }
+      state.eventActive = true;
+      state.currentEvent = d.current;
+      syncManagerUi();
+      renderPassModal();
+      setPassFormMsg("本次活動密碼已啟用：" + d.current.code, false);
+    });
+  }
+
+  function handleCloseEvent() {
+    if (!state.isManager || state.apiNeedsDeploy) return;
+    el.passCloseEventBtn.disabled = true;
+    setPassFormMsg("", false);
+
+    apiRequest("/event-pass/" + APP_ID + "/manage", { action: "close" }).then(function (d) {
+      el.passCloseEventBtn.disabled = false;
+      if (!d.ok) {
+        setPassFormMsg(errMsg(d.error), true);
+        return;
+      }
+      state.eventActive = false;
+      state.currentEvent = null;
+      syncManagerUi();
+      renderPassModal();
+      setPassFormMsg("已關閉本次活動，一般訪客目前無法進入。", false);
+    });
+  }
+
+  function handleCopyCode() {
+    var code = state.currentEvent && state.currentEvent.code;
+    if (!code) return;
+    var done = function () {
+      var prev = el.passCopyBtn.textContent;
+      el.passCopyBtn.textContent = "已複製！";
+      setTimeout(function () { el.passCopyBtn.textContent = prev; }, 1400);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(done, function () {
+        setPassFormMsg("請直接反白複製密碼：" + code, false);
+      });
+    } else {
+      setPassFormMsg("請直接反白複製密碼：" + code, false);
+    }
   }
 
   /* =========================
@@ -199,7 +589,7 @@
     var col = el.stringsBoard.querySelector('.note-col[data-note="' + idx + '"]');
     if (col) {
       col.classList.remove("is-struck");
-      void col.offsetWidth; // 重新觸發弦顫與波紋動畫
+      void col.offsetWidth;
       col.classList.add("is-struck", "is-pressed");
       clearTimeout(col._pressTimer);
       col._pressTimer = setTimeout(function () {
@@ -211,7 +601,6 @@
       }, 430);
     }
 
-    // 更新頂部音律屏
     var octLabel = state.octave === -1 ? "低音區" : state.octave === 1 ? "高音區" : "中音區";
     el.noteSeal.textContent = res.note.shortName;
     el.noteSeal.classList.remove("is-pop");
@@ -259,7 +648,7 @@
 
     // 鍵盤快捷鍵（A-J 或 1-7）
     root.addEventListener("keydown", function (e) {
-      if (!el.infoModal.hidden) return;
+      if (el.studio.hidden || !el.infoModal.hidden || !el.passModal.hidden) return;
       var tag = (e.target && e.target.tagName) || "";
       if (tag === "INPUT" || tag === "TEXTAREA" || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.repeat) return;
@@ -276,7 +665,6 @@
       }
     });
 
-    // 音區切換
     document.querySelectorAll("[data-octave]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         state.octave = Number(btn.getAttribute("data-octave"));
@@ -286,7 +674,6 @@
       });
     });
 
-    // 擊弦材質切換
     document.querySelectorAll("[data-striker]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         state.striker = btn.getAttribute("data-striker");
@@ -296,7 +683,6 @@
       });
     });
 
-    // 古韻示範
     document.querySelectorAll("[data-demo]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var key = btn.getAttribute("data-demo");
@@ -448,7 +834,6 @@
           showRecNotice("已保存「" + take.title + "」到你的錄音匣！");
         })
         .catch(function () {
-          // 若瀏覽器停用 IndexedDB，仍保留在當次列表供下載
           state.takes.unshift(take);
           renderTakes();
           showRecNotice("已錄製完成（此瀏覽器無法寫入本機資料庫，建議立即點「下載 WAV」保存）。");
@@ -665,7 +1050,40 @@
     });
   }
 
-  function bindModalEvents() {
+  function bindGateAndModalEvents() {
+    el.eventForm.addEventListener("submit", handleEventSubmit);
+    el.devForm.addEventListener("submit", handleDevSubmit);
+    el.gateRetry.addEventListener("click", checkAccess);
+    el.gateRefresh.addEventListener("click", checkAccess);
+    el.gateModeSwitch.addEventListener("click", function () {
+      state.gateMode = state.gateMode === "visitor" ? "dev" : "visitor";
+      renderGateView();
+    });
+
+    // 活動密碼管理彈窗
+    el.passManageBtn.addEventListener("click", openPassModal);
+    el.passClose.addEventListener("click", function () { el.passModal.hidden = true; });
+    el.passModal.addEventListener("click", function (e) {
+      if (e.target === el.passModal) el.passModal.hidden = true;
+    });
+    el.passRandomBtn.addEventListener("click", function () {
+      el.passCodeInput.value = randomCode();
+      el.passCodeInput.select();
+    });
+    el.passGenForm.addEventListener("submit", handlePassGenerateSubmit);
+    el.passCloseEventBtn.addEventListener("click", handleCloseEvent);
+    el.passCopyBtn.addEventListener("click", handleCopyCode);
+
+    document.querySelectorAll("[data-hours]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.selectedHours = Number(btn.getAttribute("data-hours"));
+        document.querySelectorAll("[data-hours]").forEach(function (b) {
+          b.classList.toggle("is-active", b === btn);
+        });
+      });
+    });
+
+    // 「築？」小百科彈窗
     el.infoBtn.addEventListener("click", function () {
       el.infoModal.hidden = false;
       el.infoClose.focus();
@@ -676,15 +1094,60 @@
     el.infoModal.addEventListener("click", function (e) {
       if (e.target === el.infoModal) el.infoModal.hidden = true;
     });
+
     root.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && !el.infoModal.hidden) {
-        el.infoModal.hidden = true;
+      if (e.key === "Escape") {
+        if (!el.passModal.hidden) el.passModal.hidden = true;
+        else if (!el.infoModal.hidden) el.infoModal.hidden = true;
       }
     });
   }
 
   function init() {
     el = {
+      eventGate: $("event-gate"),
+      gateChecking: $("gate-checking"),
+      gateVisitor: $("gate-visitor"),
+      gateEventBadge: $("gate-event-badge"),
+      gateDesc: $("gate-desc"),
+      eventForm: $("event-form"),
+      eventPassword: $("event-password"),
+      eventSubmit: $("event-submit"),
+      eventError: $("event-error"),
+      gateClosed: $("gate-closed"),
+      gateRefresh: $("gate-refresh"),
+      gateDev: $("gate-dev"),
+      devForm: $("dev-form"),
+      devPassword: $("dev-password"),
+      devSubmit: $("dev-submit"),
+      devError: $("dev-error"),
+      gateOffline: $("gate-offline"),
+      gateOfflineMsg: $("gate-offline-msg"),
+      gateRetry: $("gate-retry"),
+      gateModeBar: $("gate-mode-bar"),
+      gateModeSwitch: $("gate-mode-switch"),
+      studio: $("studio"),
+      eventActiveTag: $("event-active-tag"),
+      passManageBtn: $("pass-manage-btn"),
+      passChipDot: $("pass-chip-dot"),
+      passChipLabel: $("pass-chip-label"),
+      passModal: $("pass-modal"),
+      passClose: $("pass-close"),
+      passDeployWarn: $("pass-deploy-warn"),
+      passStatusPill: $("pass-status-pill"),
+      passExpireText: $("pass-expire-text"),
+      passCodeStage: $("pass-code-stage"),
+      passCodeDisplay: $("pass-code-display"),
+      passLabelDisplay: $("pass-label-display"),
+      passCopyBtn: $("pass-copy-btn"),
+      passCloseEventBtn: $("pass-close-event-btn"),
+      passIdleHint: $("pass-idle-hint"),
+      passGenForm: $("pass-gen-form"),
+      passCodeInput: $("pass-code-input"),
+      passRandomBtn: $("pass-random-btn"),
+      passLabelInput: $("pass-label-input"),
+      passOpenBtn: $("pass-open-btn"),
+      passFormMsg: $("pass-form-msg"),
       infoBtn: $("info-btn"),
       infoModal: $("info-modal"),
       infoClose: $("info-close"),
@@ -706,9 +1169,8 @@
     buildStringsBoard();
     bindInstrumentEvents();
     bindRecorderEvents();
-    bindModalEvents();
-    loadTakes();
-    startWaveLoop();
+    bindGateAndModalEvents();
+    checkAccess();
   }
 
   if (document.readyState === "loading") {

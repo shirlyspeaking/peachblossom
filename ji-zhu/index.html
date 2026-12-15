@@ -9,13 +9,102 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261215b">
+  <link rel="stylesheet" href="style.css?v=20261215c">
 </head>
 <body>
   <div class="paper-grain" aria-hidden="true"></div>
 
+  <!-- 活動密碼啟門畫面（僅非開發者且尚未驗證本次活動密碼時顯示） -->
+  <section id="event-gate" class="auth-gate" aria-label="活動通行驗證" hidden>
+    <div class="gate-shell">
+      <a class="back-pill gate-back" href="../index.html">← 返回桃花源</a>
+
+      <div class="gate-card">
+        <div class="gate-emblem" aria-hidden="true">
+          <svg viewBox="0 0 96 96" fill="none">
+            <rect x="8" y="8" width="80" height="80" rx="22" fill="#231a16" stroke="#d4a857" stroke-width="2.2"/>
+            <rect x="14" y="14" width="68" height="68" rx="16" stroke="#b83b2e" stroke-width="1.3" stroke-dasharray="4 3" opacity="0.8"/>
+            <line x1="28" y1="24" x2="28" y2="72" stroke="#e5b352" stroke-width="1.7" opacity="0.65"/>
+            <line x1="38" y1="24" x2="38" y2="72" stroke="#5ec9a4" stroke-width="1.7" opacity="0.7"/>
+            <line x1="48" y1="24" x2="48" y2="72" stroke="#ff6c5e" stroke-width="2.3"/>
+            <line x1="58" y1="24" x2="58" y2="72" stroke="#62b0e8" stroke-width="1.7" opacity="0.75"/>
+            <line x1="68" y1="24" x2="68" y2="72" stroke="#be89ee" stroke-width="1.7" opacity="0.75"/>
+            <line x1="22" y1="54" x2="76" y2="41" stroke="#f6e3b4" stroke-width="4.5" stroke-linecap="round"/>
+            <line x1="22" y1="54" x2="76" y2="41" stroke="#8e5b24" stroke-width="1.4" stroke-linecap="round" opacity="0.5"/>
+          </svg>
+        </div>
+
+        <p class="gate-kicker">戰國擊弦古樂 ・ 雅樂七聲</p>
+        <h1 class="gate-title">擊築・七聲</h1>
+
+        <div id="gate-checking" class="gate-checking" aria-live="polite">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span>正在確認活動開放狀態…</span>
+        </div>
+
+        <!-- 訪客輸入本次活動特定密碼 -->
+        <div id="gate-visitor" hidden>
+          <p id="gate-event-badge" class="gate-event-badge" hidden></p>
+          <p id="gate-desc" class="gate-desc">請輸入本次活動開放的特定密碼，進入敲擊古築。</p>
+
+          <form id="event-form" class="gate-form" autocomplete="off">
+            <label class="gate-label" for="event-password">本次活動密碼</label>
+            <input
+              id="event-password"
+              class="gate-input"
+              name="password"
+              type="text"
+              inputmode="text"
+              autocapitalize="characters"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="例如 ZHU-7K4M"
+              required
+            >
+            <p class="gate-hint">大小寫與連字號皆可省略。</p>
+            <button id="event-submit" class="cta-btn" type="submit">啟門擊築</button>
+            <p id="event-error" class="gate-error" role="alert" aria-live="assertive"></p>
+          </form>
+
+          <div id="gate-closed" class="gate-closed" hidden>
+            <p class="gate-desc">目前尚未開放活動。請等老師生成並公布本次活動密碼後再進入。</p>
+            <button id="gate-refresh" class="cta-btn cta-btn--ghost" type="button">重新檢查開放狀態</button>
+          </div>
+        </div>
+
+        <!-- 開發者／老師一次驗證後 14 天內直進免密碼 -->
+        <div id="gate-dev" hidden>
+          <p class="gate-desc">開發者／老師登入後，這部裝置即可免活動密碼直接進入，並隨時生成本次活動密碼。</p>
+          <form id="dev-form" class="gate-form" autocomplete="off">
+            <label class="gate-label" for="dev-password">開發者／老師密碼</label>
+            <input
+              id="dev-password"
+              class="gate-input"
+              name="devPassword"
+              type="password"
+              autocomplete="current-password"
+              placeholder="輸入桃花源站長或老師密碼"
+              required
+            >
+            <button id="dev-submit" class="cta-btn" type="submit">直接進入並管理活動</button>
+            <p id="dev-error" class="gate-error" role="alert" aria-live="assertive"></p>
+          </form>
+        </div>
+
+        <div id="gate-offline" class="gate-offline" hidden>
+          <p id="gate-offline-msg" class="gate-error" role="alert"></p>
+          <button id="gate-retry" class="cta-btn cta-btn--ghost" type="button">重新連線</button>
+        </div>
+
+        <div id="gate-mode-bar" class="gate-mode-bar" hidden>
+          <button id="gate-mode-switch" class="gate-link-btn" type="button">我是開發者／老師 →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- 主樂器與錄音室 -->
-  <div id="studio" class="studio">
+  <div id="studio" class="studio" hidden>
     <header class="topbar">
       <div class="topbar-left">
         <a class="back-pill" href="../index.html">← 桃花源</a>
@@ -25,6 +114,11 @@
         </div>
       </div>
       <div class="topbar-right">
+        <span id="event-active-tag" class="event-tag" hidden></span>
+        <button id="pass-manage-btn" class="pass-chip" type="button" hidden>
+          <span id="pass-chip-dot" class="pass-dot" aria-hidden="true"></span>
+          <span id="pass-chip-label">活動密碼</span>
+        </button>
         <button id="info-btn" class="icon-chip" type="button" aria-label="什麼是築？">築？</button>
       </div>
     </header>
@@ -77,9 +171,7 @@
           </div>
 
           <!-- 七組弦與立體按鈕 -->
-          <div class="strings-board" id="strings-board" role="group" aria-label="七聲敲擊鍵">
-            <!-- 由 app.js 動態渲染七聲，確保結構與事件精準同步 -->
-          </div>
+          <div class="strings-board" id="strings-board" role="group" aria-label="七聲敲擊鍵"></div>
 
           <div class="zhu-ornament zhu-ornament--bottom" aria-hidden="true">
             <span>左手按弦定音 ・ 右手執竹尺擊之</span>
@@ -117,11 +209,87 @@
 
         <p id="rec-notice" class="rec-notice" role="status" aria-live="polite" hidden></p>
 
-        <div id="recordings-list" class="recordings-list" aria-live="polite">
-          <!-- 錄音作品列表 -->
-        </div>
+        <div id="recordings-list" class="recordings-list" aria-live="polite"></div>
       </section>
     </main>
+  </div>
+
+  <!-- 開發者／老師專用：活動開放密碼管理彈窗 -->
+  <div id="pass-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pass-modal-title" hidden>
+    <article class="modal-card modal-card--wide">
+      <header class="modal-head">
+        <div>
+          <h2 id="pass-modal-title">活動開放密碼</h2>
+          <p class="modal-sub">開發者免密碼直進；學生需輸入本次活動密碼方可進入。</p>
+        </div>
+        <button id="pass-close" class="icon-chip" type="button" aria-label="關閉視窗">關閉</button>
+      </header>
+
+      <div class="modal-body">
+        <p id="pass-deploy-warn" class="rec-notice" hidden></p>
+
+        <!-- 目前開放狀態 -->
+        <div id="pass-current-box" class="pass-current-box">
+          <div class="pass-status-row">
+            <span id="pass-status-pill" class="pass-status-pill">未開放</span>
+            <span id="pass-expire-text" class="pass-expire-text"></span>
+          </div>
+
+          <div id="pass-code-stage" class="pass-code-stage" hidden>
+            <div id="pass-code-display" class="pass-code-display"></div>
+            <p id="pass-label-display" class="pass-label-display" hidden></p>
+            <div class="pass-stage-actions">
+              <button id="pass-copy-btn" class="mini-btn" type="button">複製密碼</button>
+              <button id="pass-close-event-btn" class="mini-btn mini-btn--danger" type="button">關閉本次活動</button>
+            </div>
+          </div>
+
+          <p id="pass-idle-hint" class="pass-idle-hint">目前未開放給訪客，僅開發者／老師可直接進入。下方可立即生成本次活動密碼。</p>
+        </div>
+
+        <!-- 生成／更新表單 -->
+        <form id="pass-gen-form" class="pass-gen-form" autocomplete="off">
+          <div class="pass-field">
+            <label for="pass-code-input">本次活動特定密碼（至少 4 碼，可隨機生成或自訂）</label>
+            <div class="pass-input-row">
+              <input
+                id="pass-code-input"
+                class="pass-input pass-input--code"
+                type="text"
+                maxlength="24"
+                spellcheck="false"
+                placeholder="例如 ZHU-7K4M"
+              >
+              <button id="pass-random-btn" class="mini-btn mini-btn--gold" type="button">隨機生成</button>
+            </div>
+          </div>
+
+          <div class="pass-field">
+            <label for="pass-label-input">活動備註（選填，會顯示給進入的學生）</label>
+            <input
+              id="pass-label-input"
+              class="pass-input"
+              type="text"
+              maxlength="40"
+              placeholder="例如：八年甲班・易水擊築體驗"
+            >
+          </div>
+
+          <div class="pass-field">
+            <label>開放時長</label>
+            <div class="duration-group" role="group" aria-label="開放時長">
+              <button type="button" class="dur-btn" data-hours="1">1 小時</button>
+              <button type="button" class="dur-btn is-active" data-hours="3">3 小時</button>
+              <button type="button" class="dur-btn" data-hours="24">24 小時</button>
+              <button type="button" class="dur-btn" data-hours="0">不限時</button>
+            </div>
+          </div>
+
+          <button id="pass-open-btn" class="cta-btn" type="submit">生成並開放本次活動</button>
+          <p id="pass-form-msg" class="pass-form-msg" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </article>
   </div>
 
   <!-- 「築是什麼？」簡短小百科彈窗 -->
@@ -142,7 +310,7 @@
     </article>
   </div>
 
-  <script src="audio.js?v=20261215b"></script>
-  <script src="app.js?v=20261215b"></script>
+  <script src="audio.js?v=20261215c"></script>
+  <script src="app.js?v=20261215c"></script>
 </body>
 </html>
