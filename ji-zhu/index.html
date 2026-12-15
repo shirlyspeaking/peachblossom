@@ -5,47 +5,55 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>擊築・七聲｜桃花源</title>
   <meta name="description" content="仿古戰國擊弦樂器「築」互動小應用。以宮商角徵羽與變徵、變宮七聲敲擊發聲，支援錄音保存與下載。">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23231a16'/><text x='50' y='70' text-anchor='middle' font-size='56' fill='%23e5b352' font-family='serif'>築</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2316110e'/><rect x='8' y='8' width='84' height='84' rx='16' fill='none' stroke='%23d4aa5a' stroke-width='3'/><text x='50' y='70' text-anchor='middle' font-size='54' fill='%23e7c06f' font-family='serif'>築</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261215c">
+  <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@500;700;900&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20261215d">
 </head>
 <body>
-  <div class="paper-grain" aria-hidden="true"></div>
+  <div class="ambient-bg" aria-hidden="true"></div>
+  <div class="silk-grain" aria-hidden="true"></div>
 
   <!-- 活動密碼啟門畫面（僅非開發者且尚未驗證本次活動密碼時顯示） -->
   <section id="event-gate" class="auth-gate" aria-label="活動通行驗證" hidden>
     <div class="gate-shell">
       <a class="back-pill gate-back" href="../index.html">← 返回桃花源</a>
 
-      <div class="gate-card">
+      <div class="gate-card lacquer-frame">
+        <span class="corner-orn corner-orn--tl" aria-hidden="true"></span>
+        <span class="corner-orn corner-orn--tr" aria-hidden="true"></span>
+        <span class="corner-orn corner-orn--bl" aria-hidden="true"></span>
+        <span class="corner-orn corner-orn--br" aria-hidden="true"></span>
+
         <div class="gate-emblem" aria-hidden="true">
-          <svg viewBox="0 0 96 96" fill="none">
-            <rect x="8" y="8" width="80" height="80" rx="22" fill="#231a16" stroke="#d4a857" stroke-width="2.2"/>
-            <rect x="14" y="14" width="68" height="68" rx="16" stroke="#b83b2e" stroke-width="1.3" stroke-dasharray="4 3" opacity="0.8"/>
-            <line x1="28" y1="24" x2="28" y2="72" stroke="#e5b352" stroke-width="1.7" opacity="0.65"/>
-            <line x1="38" y1="24" x2="38" y2="72" stroke="#5ec9a4" stroke-width="1.7" opacity="0.7"/>
-            <line x1="48" y1="24" x2="48" y2="72" stroke="#ff6c5e" stroke-width="2.3"/>
-            <line x1="58" y1="24" x2="58" y2="72" stroke="#62b0e8" stroke-width="1.7" opacity="0.75"/>
-            <line x1="68" y1="24" x2="68" y2="72" stroke="#be89ee" stroke-width="1.7" opacity="0.75"/>
-            <line x1="22" y1="54" x2="76" y2="41" stroke="#f6e3b4" stroke-width="4.5" stroke-linecap="round"/>
-            <line x1="22" y1="54" x2="76" y2="41" stroke="#8e5b24" stroke-width="1.4" stroke-linecap="round" opacity="0.5"/>
+          <svg viewBox="0 0 104 104" fill="none">
+            <rect x="6" y="6" width="92" height="92" rx="22" fill="#17110e" stroke="#d4aa5a" stroke-width="1.8"/>
+            <rect x="13" y="13" width="78" height="78" rx="16" stroke="#b63e32" stroke-width="1.2" opacity="0.82"/>
+            <line x1="28" y1="25" x2="28" y2="79" stroke="#d9a84e" stroke-width="1.6" opacity="0.7"/>
+            <line x1="36" y1="25" x2="36" y2="79" stroke="#dfd6c4" stroke-width="1.5" opacity="0.65"/>
+            <line x1="44" y1="25" x2="44" y2="79" stroke="#459d82" stroke-width="1.6" opacity="0.78"/>
+            <line x1="52" y1="25" x2="52" y2="79" stroke="#dc5244" stroke-width="2.2"/>
+            <line x1="60" y1="25" x2="60" y2="79" stroke="#d87a43" stroke-width="1.6" opacity="0.78"/>
+            <line x1="68" y1="25" x2="68" y2="79" stroke="#4a8dc0" stroke-width="1.6" opacity="0.78"/>
+            <line x1="76" y1="25" x2="76" y2="79" stroke="#9e6ac7" stroke-width="1.6" opacity="0.75"/>
+            <line x1="21" y1="59" x2="83" y2="43" stroke="#f5dfa9" stroke-width="4.2" stroke-linecap="round"/>
+            <line x1="21" y1="59" x2="83" y2="43" stroke="#784e1d" stroke-width="1.2" stroke-linecap="round" opacity="0.5"/>
           </svg>
         </div>
 
-        <p class="gate-kicker">戰國擊弦古樂 ・ 雅樂七聲</p>
-        <h1 class="gate-title">擊築・七聲</h1>
+        <p class="gate-kicker">戰國禮樂 ・ 擊弦七聲</p>
+        <h1 class="gate-title">擊築<span class="seal-stamp">七聲</span></h1>
 
         <div id="gate-checking" class="gate-checking" aria-live="polite">
           <span class="pulse-dot" aria-hidden="true"></span>
-          <span>正在確認活動開放狀態…</span>
+          <span>正在核驗活動開放狀態…</span>
         </div>
 
         <!-- 訪客輸入本次活動特定密碼 -->
         <div id="gate-visitor" hidden>
           <p id="gate-event-badge" class="gate-event-badge" hidden></p>
-          <p id="gate-desc" class="gate-desc">請輸入本次活動開放的特定密碼，進入敲擊古築。</p>
+          <p id="gate-desc" class="gate-desc">請輸入本次活動開放的特定密碼，啟門試擊古築。</p>
 
           <form id="event-form" class="gate-form" autocomplete="off">
             <label class="gate-label" for="event-password">本次活動密碼</label>
@@ -67,14 +75,14 @@
           </form>
 
           <div id="gate-closed" class="gate-closed" hidden>
-            <p class="gate-desc">目前尚未開放活動。請等老師生成並公布本次活動密碼後再進入。</p>
-            <button id="gate-refresh" class="cta-btn cta-btn--ghost" type="button">重新檢查開放狀態</button>
+            <p class="gate-desc">雅室暫閉，目前尚未開放活動。請靜候老師公布本次活動密碼。</p>
+            <button id="gate-refresh" class="cta-btn cta-btn--gold" type="button">重新檢查開放狀態</button>
           </div>
         </div>
 
         <!-- 開發者／老師一次驗證後 14 天內直進免密碼 -->
         <div id="gate-dev" hidden>
-          <p class="gate-desc">開發者／老師登入後，這部裝置即可免活動密碼直接進入，並隨時生成本次活動密碼。</p>
+          <p class="gate-desc">開發者／老師驗證一次後，本機十四日內免密碼直入雅室，並可隨時生成活動密碼。</p>
           <form id="dev-form" class="gate-form" autocomplete="off">
             <label class="gate-label" for="dev-password">開發者／老師密碼</label>
             <input
@@ -93,7 +101,7 @@
 
         <div id="gate-offline" class="gate-offline" hidden>
           <p id="gate-offline-msg" class="gate-error" role="alert"></p>
-          <button id="gate-retry" class="cta-btn cta-btn--ghost" type="button">重新連線</button>
+          <button id="gate-retry" class="cta-btn cta-btn--gold" type="button">重新連線</button>
         </div>
 
         <div id="gate-mode-bar" class="gate-mode-bar" hidden>
@@ -103,14 +111,17 @@
     </div>
   </section>
 
-  <!-- 主樂器與錄音室 -->
+  <!-- 主樂器與藏音匣 -->
   <div id="studio" class="studio" hidden>
     <header class="topbar">
       <div class="topbar-left">
         <a class="back-pill" href="../index.html">← 桃花源</a>
         <div class="brand">
-          <h1>擊築・七聲</h1>
-          <span class="brand-badge">戰國古樂</span>
+          <div class="brand-title-row">
+            <h1>擊築</h1>
+            <span class="seal-stamp seal-stamp--sm">七聲</span>
+          </div>
+          <p class="brand-sub">先秦雅樂 ・ 宮商角徵羽與二變調</p>
         </div>
       </div>
       <div class="topbar-right">
@@ -119,37 +130,46 @@
           <span id="pass-chip-dot" class="pass-dot" aria-hidden="true"></span>
           <span id="pass-chip-label">活動密碼</span>
         </button>
-        <button id="info-btn" class="icon-chip" type="button" aria-label="什麼是築？">築？</button>
+        <button id="info-btn" class="icon-chip" type="button" aria-label="什麼是築？">典故・築</button>
       </div>
     </header>
 
     <main class="main-wrap">
-      <!-- 築琴台主體 -->
-      <section class="instrument-stage" aria-label="古築敲擊琴台">
-        <!-- 琴台頂端控制與音律顯示 -->
+      <!-- 戰國髹漆古築琴台 -->
+      <section class="instrument-stage lacquer-frame" aria-label="古築敲擊琴台">
+        <span class="corner-orn corner-orn--tl" aria-hidden="true"></span>
+        <span class="corner-orn corner-orn--tr" aria-hidden="true"></span>
+        <span class="corner-orn corner-orn--bl" aria-hidden="true"></span>
+        <span class="corner-orn corner-orn--br" aria-hidden="true"></span>
+
+        <!-- 頂端律呂名牌與描金聲浪屏 -->
         <div class="stage-bar">
           <div class="now-playing" aria-live="polite">
             <span id="note-seal" class="note-seal">雅</span>
             <div class="now-meta">
-              <strong id="note-name">點擊琴弦或按鍵開始擊築</strong>
-              <span id="note-sub">支援多指連敲與滑動掃弦<span class="desktop-only"> ・ 鍵盤 A–J 或數字 1–7 也能敲</span></span>
+              <strong id="note-name">輕叩絲弦或玉牌，試擊古築</strong>
+              <span id="note-sub">支援多指連敲與滑動掃弦<span class="desktop-only"> ・ 鍵盤 A–J 或數字 1–7 皆可擊音</span></span>
             </div>
           </div>
 
-          <canvas id="wave-canvas" class="wave-canvas" width="320" height="54" aria-hidden="true"></canvas>
+          <div class="wave-frame">
+            <canvas id="wave-canvas" class="wave-canvas" width="360" height="58" aria-hidden="true"></canvas>
+          </div>
         </div>
 
-        <!-- 快捷音色與示範控制列 -->
+        <!-- 音區、材質與古韻示範 -->
         <div class="controls-strip">
-          <div class="seg-group" role="group" aria-label="音區選擇">
-            <button type="button" class="seg-btn" data-octave="-1">低音</button>
-            <button type="button" class="seg-btn is-active" data-octave="0">中音</button>
-            <button type="button" class="seg-btn" data-octave="1">高音</button>
-          </div>
+          <div class="controls-left">
+            <div class="seg-group" role="group" aria-label="音區選擇">
+              <button type="button" class="seg-btn" data-octave="-1">低音</button>
+              <button type="button" class="seg-btn is-active" data-octave="0">中音</button>
+              <button type="button" class="seg-btn" data-octave="1">高音</button>
+            </div>
 
-          <div class="seg-group" role="group" aria-label="擊弦材質">
-            <button type="button" class="seg-btn is-active" data-striker="bamboo">竹尺脆擊</button>
-            <button type="button" class="seg-btn" data-striker="wood">木槌溫潤</button>
+            <div class="seg-group" role="group" aria-label="擊弦材質">
+              <button type="button" class="seg-btn is-active" data-striker="bamboo">竹尺脆擊</button>
+              <button type="button" class="seg-btn" data-striker="wood">木槌溫潤</button>
+            </div>
           </div>
 
           <div class="demo-group" role="group" aria-label="古韻示範">
@@ -164,27 +184,32 @@
 
         <!-- 戰國漆木築身與七根琴弦 -->
         <div class="zhu-body" id="zhu-body">
-          <div class="zhu-ornament zhu-ornament--top" aria-hidden="true">
-            <span class="orn-motif"></span>
+          <div class="zhu-bridge zhu-bridge--top" aria-hidden="true">
+            <span class="orn-line"></span>
             <span class="orn-label">五正聲 ・ 二變調</span>
-            <span class="orn-motif"></span>
+            <span class="orn-line"></span>
           </div>
 
-          <!-- 七組弦與立體按鈕 -->
+          <div class="soundhole-glow" aria-hidden="true"></div>
+
+          <!-- 七組絲弦與礦物玉牌按鍵 -->
           <div class="strings-board" id="strings-board" role="group" aria-label="七聲敲擊鍵"></div>
 
-          <div class="zhu-ornament zhu-ornament--bottom" aria-hidden="true">
-            <span>左手按弦定音 ・ 右手執竹尺擊之</span>
+          <div class="zhu-bridge zhu-bridge--bottom" aria-hidden="true">
+            <span class="orn-line"></span>
+            <span class="orn-sub">左手按弦定音 ・ 右手執竹尺擊之</span>
+            <span class="orn-line"></span>
           </div>
         </div>
       </section>
 
-      <!-- 錄音與保存專區 -->
-      <section class="recorder-panel" id="recorder-panel" aria-labelledby="rec-heading">
+      <!-- 藏音匣（錄音與保存專區） -->
+      <section class="recorder-panel lacquer-frame lacquer-frame--soft" id="recorder-panel" aria-labelledby="rec-heading">
         <div class="rec-header">
-          <div>
-            <h2 id="rec-heading">我的錄音匣</h2>
-            <p class="rec-sub">錄下你敲出的古韻，自動保存在這部裝置，也可下載成 WAV 音檔。</p>
+          <div class="rec-heading-wrap">
+            <span class="rec-kicker">藏音 ・ 留聲</span>
+            <h2 id="rec-heading">我的藏音匣</h2>
+            <p class="rec-sub">錄下你敲出的古韻，自動留存於本機，亦可隨時下載標準 WAV 音檔。</p>
           </div>
           <span id="rec-count-badge" class="count-badge">0 首作品</span>
         </div>
@@ -197,7 +222,7 @@
 
           <div class="rec-status-box">
             <span id="rec-timer" class="rec-timer">00:00</span>
-            <span id="rec-state-text" class="rec-state-text">待機中</span>
+            <span id="rec-state-text" class="rec-state-text">靜候起音</span>
           </div>
 
           <label class="mic-toggle" title="開啟後會同時錄下麥克風人聲，方便邊擊築邊吟唱">
@@ -216,11 +241,14 @@
 
   <!-- 開發者／老師專用：活動開放密碼管理彈窗 -->
   <div id="pass-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pass-modal-title" hidden>
-    <article class="modal-card modal-card--wide">
+    <article class="modal-card modal-card--wide lacquer-frame">
+      <span class="corner-orn corner-orn--tl" aria-hidden="true"></span>
+      <span class="corner-orn corner-orn--tr" aria-hidden="true"></span>
       <header class="modal-head">
         <div>
+          <p class="modal-kicker">雅集通行 ・ 限時開放</p>
           <h2 id="pass-modal-title">活動開放密碼</h2>
-          <p class="modal-sub">開發者免密碼直進；學生需輸入本次活動密碼方可進入。</p>
+          <p class="modal-sub">開發者免密碼直入；學生須輸入本次活動密碼方可啟門。</p>
         </div>
         <button id="pass-close" class="icon-chip" type="button" aria-label="關閉視窗">關閉</button>
       </header>
@@ -228,7 +256,6 @@
       <div class="modal-body">
         <p id="pass-deploy-warn" class="rec-notice" hidden></p>
 
-        <!-- 目前開放狀態 -->
         <div id="pass-current-box" class="pass-current-box">
           <div class="pass-status-row">
             <span id="pass-status-pill" class="pass-status-pill">未開放</span>
@@ -239,7 +266,7 @@
             <div id="pass-code-display" class="pass-code-display"></div>
             <p id="pass-label-display" class="pass-label-display" hidden></p>
             <div class="pass-stage-actions">
-              <button id="pass-copy-btn" class="mini-btn" type="button">複製密碼</button>
+              <button id="pass-copy-btn" class="mini-btn mini-btn--gold" type="button">複製密碼</button>
               <button id="pass-close-event-btn" class="mini-btn mini-btn--danger" type="button">關閉本次活動</button>
             </div>
           </div>
@@ -247,7 +274,6 @@
           <p id="pass-idle-hint" class="pass-idle-hint">目前未開放給訪客，僅開發者／老師可直接進入。下方可立即生成本次活動密碼。</p>
         </div>
 
-        <!-- 生成／更新表單 -->
         <form id="pass-gen-form" class="pass-gen-form" autocomplete="off">
           <div class="pass-field">
             <label for="pass-code-input">本次活動特定密碼（至少 4 碼，可隨機生成或自訂）</label>
@@ -265,7 +291,7 @@
           </div>
 
           <div class="pass-field">
-            <label for="pass-label-input">活動備註（選填，會顯示給進入的學生）</label>
+            <label for="pass-label-input">活動備註（選填，會顯示於學生啟門頁）</label>
             <input
               id="pass-label-input"
               class="pass-input"
@@ -292,25 +318,30 @@
     </article>
   </div>
 
-  <!-- 「築是什麼？」簡短小百科彈窗 -->
+  <!-- 「築是什麼？」典故彈窗 -->
   <div id="info-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="info-modal-title" hidden>
-    <article class="modal-card">
+    <article class="modal-card lacquer-frame">
+      <span class="corner-orn corner-orn--tl" aria-hidden="true"></span>
+      <span class="corner-orn corner-orn--tr" aria-hidden="true"></span>
       <header class="modal-head">
-        <h2 id="info-modal-title">什麼是「築」？</h2>
+        <div>
+          <p class="modal-kicker">古樂典故 ・ 史記刺客列傳</p>
+          <h2 id="info-modal-title">何謂「築」？</h2>
+        </div>
         <button id="info-close" class="icon-chip" type="button" aria-label="關閉視窗">關閉</button>
       </header>
       <div class="modal-body">
-        <p><strong>築（又作「筑」）</strong>是戰國到漢代非常流行的擊弦樂器，外型像細頸長盒的古箏。演奏時左手按弦定音，右手拿著一支小<strong>竹尺</strong>敲擊琴弦發聲，聲音既清脆又帶著蒼涼的木腔共鳴。</p>
-        <p>《史記・刺客列傳》裡，高漸離在易水邊為荊軻送行，正是「<strong>高漸離擊築，荊軻和而歌，為變徵之聲，士皆垂淚涕泣……復為慷慨羽聲，士皆瞋目，髮盡上指冠</strong>」。</p>
+        <p><strong>築（又作「筑」）</strong>為戰國至漢代盛行的擊弦樂器，形似細頸長箱的古箏。奏時左手按弦定音，右手執小<strong>竹尺</strong>敲擊琴弦，聲兼金石之清脆與桐木之蒼涼。</p>
+        <p>《史記・刺客列傳》載易水送別一幕：「<strong>高漸離擊築，荊軻和而歌，為變徵之聲，士皆垂淚涕泣……復為慷慨羽聲，士皆瞋目，髮盡上指冠。</strong>」</p>
         <div class="scale-legend">
-          <div><span class="legend-tag">正五聲</span> 宮（1）・商（2）・角（3）・徵（5）・羽（6）</div>
-          <div><span class="legend-tag legend-tag--bian">二變調</span> <strong>變徵（#4）</strong>蒼涼轉折、<strong>變宮（7）</strong>幽微收束，合稱先秦雅樂七聲。</div>
+          <div><span class="legend-tag">五正聲</span> 宮（1）・商（2）・角（3）・徵（5）・羽（6）</div>
+          <div><span class="legend-tag legend-tag--bian">二變調</span> <strong>變徵（#4）</strong>蒼涼轉折、<strong>變宮（7）</strong>幽微游移，合稱先秦雅樂七聲。</div>
         </div>
       </div>
     </article>
   </div>
 
-  <script src="audio.js?v=20261215c"></script>
-  <script src="app.js?v=20261215c"></script>
+  <script src="audio.js?v=20261215d"></script>
+  <script src="app.js?v=20261215d"></script>
 </body>
 </html>

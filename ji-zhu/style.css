@@ -1,25 +1,30 @@
 :root {
-  /* 仿古底色與戰國大漆色票 */
-  --paper-bg: #f4ecdc;
-  --paper-deep: #e8dcc5;
-  --paper-card: #fbf6eb;
-  --ink: #271e1a;
-  --ink-soft: #66574c;
-  --line: #d8c6a8;
-  --line-strong: #bca37f;
+  /* 戰國髹漆 × 泥金玉璧 × 故宮硃砂高級色票 */
+  --bg-obsidian: #110d0b;
+  --bg-lacquer: #191310;
+  --bg-panel: #211915;
+  --bg-panel-deep: #15100d;
+  --bg-elevated: #2a201b;
 
-  --lacquer-dark: #1d1512;
-  --lacquer-mid: #2b201b;
-  --lacquer-wood: #3a2a21;
-  --vermilion: #b83b2e;
-  --vermilion-bright: #e05245;
-  --gold: #d4a857;
-  --gold-bright: #f2cf7e;
+  --ink-ivory: #f4ebd8;
+  --ink-silk: #d7c7ac;
+  --ink-muted: #9c8a72;
 
-  --radius-lg: 24px;
-  --radius-md: 16px;
-  --radius-sm: 12px;
-  --ease-spring: cubic-bezier(0.22, 1.28, 0.36, 1);
+  --gold-dim: rgba(212, 170, 90, 0.28);
+  --gold-line: rgba(212, 170, 90, 0.52);
+  --gold: #cfa352;
+  --gold-bright: #f2d28b;
+
+  --cinnabar: #b63b2f;
+  --cinnabar-bright: #de5647;
+  --cinnabar-deep: #6b1d16;
+  --jade-open: #4dc896;
+
+  --radius-xl: 24px;
+  --radius-lg: 18px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+  --ease-spring: cubic-bezier(0.22, 1.24, 0.36, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -32,27 +37,38 @@
 html,
 body {
   min-height: 100%;
-  background:
-    radial-gradient(circle at 14% 8%, rgba(212, 168, 87, 0.16) 0%, transparent 36%),
-    radial-gradient(circle at 88% 12%, rgba(184, 59, 46, 0.11) 0%, transparent 32%),
-    radial-gradient(circle at 80% 86%, rgba(56, 150, 120, 0.09) 0%, transparent 34%),
-    linear-gradient(180deg, var(--paper-bg) 0%, var(--paper-deep) 100%);
-  color: var(--ink);
+  background-color: var(--bg-obsidian);
+  color: var(--ink-ivory);
   font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
-.paper-grain {
+/* 燭光暖金 × 玄墨遠山氛圍層 */
+.ambient-bg {
   position: fixed;
   inset: 0;
-  pointer-events: none;
   z-index: 0;
-  opacity: 0.28;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 68% 46% at 50% -6%, rgba(212, 168, 87, 0.2) 0%, transparent 66%),
+    radial-gradient(circle at 12% 24%, rgba(182, 59, 47, 0.14) 0%, transparent 38%),
+    radial-gradient(circle at 88% 72%, rgba(45, 114, 152, 0.12) 0%, transparent 40%),
+    radial-gradient(circle at 24% 88%, rgba(46, 127, 103, 0.09) 0%, transparent 36%),
+    linear-gradient(180deg, #16110e 0%, #100c0a 55%, #15100d 100%);
+}
+
+/* 細緻絹帛／宣紙織紋與淡金雲紋格 */
+.silk-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.22;
   background-image:
-    radial-gradient(rgba(82, 56, 36, 0.12) 0.75px, transparent 0.75px),
-    radial-gradient(rgba(82, 56, 36, 0.07) 0.75px, transparent 0.75px);
-  background-size: 24px 24px;
-  background-position: 0 0, 12px 12px;
+    radial-gradient(rgba(235, 206, 146, 0.16) 0.6px, transparent 0.6px),
+    linear-gradient(90deg, rgba(212, 170, 90, 0.025) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(212, 170, 90, 0.025) 1px, transparent 1px);
+  background-size: 22px 22px, 88px 88px, 88px 88px;
 }
 
 button,
@@ -70,106 +86,192 @@ button {
 }
 
 /* =========================
-   共用膠囊與按鈕
+   戰國漆器描金畫框＋四角回紋銅飾
+   ========================= */
+.lacquer-frame {
+  position: relative;
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(ellipse 90% 42% at 50% 0%, rgba(212, 170, 90, 0.1) 0%, transparent 62%),
+    linear-gradient(180deg, rgba(35, 27, 22, 0.96) 0%, rgba(22, 17, 14, 0.98) 100%);
+  border: 1.5px solid var(--gold-line);
+  box-shadow:
+    inset 0 0 0 4px rgba(182, 59, 47, 0.16),
+    inset 0 1px 0 rgba(242, 210, 139, 0.26),
+    0 26px 64px rgba(0, 0, 0, 0.58);
+}
+
+.lacquer-frame--soft {
+  background:
+    radial-gradient(ellipse 80% 40% at 50% 0%, rgba(212, 170, 90, 0.07) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(31, 24, 20, 0.94) 0%, rgba(21, 16, 13, 0.96) 100%);
+  border-color: var(--gold-dim);
+  box-shadow:
+    inset 0 1px 0 rgba(242, 210, 139, 0.16),
+    0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.corner-orn {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  opacity: 0.78;
+}
+
+.corner-orn::before,
+.corner-orn::after {
+  content: "";
+  position: absolute;
+  background: var(--gold-bright);
+}
+
+.corner-orn--tl { top: 10px; left: 10px; }
+.corner-orn--tl::before { top: 0; left: 0; width: 14px; height: 1.5px; }
+.corner-orn--tl::after  { top: 0; left: 0; width: 1.5px; height: 14px; }
+
+.corner-orn--tr { top: 10px; right: 10px; }
+.corner-orn--tr::before { top: 0; right: 0; width: 14px; height: 1.5px; }
+.corner-orn--tr::after  { top: 0; right: 0; width: 1.5px; height: 14px; }
+
+.corner-orn--bl { bottom: 10px; left: 10px; }
+.corner-orn--bl::before { bottom: 0; left: 0; width: 14px; height: 1.5px; }
+.corner-orn--bl::after  { bottom: 0; left: 0; width: 1.5px; height: 14px; }
+
+.corner-orn--br { bottom: 10px; right: 10px; }
+.corner-orn--br::before { bottom: 0; right: 0; width: 14px; height: 1.5px; }
+.corner-orn--br::after  { bottom: 0; right: 0; width: 1.5px; height: 14px; }
+
+/* 朱文方印 */
+.seal-stamp {
+  display: inline-grid;
+  place-items: center;
+  padding: 2px 7px;
+  margin-left: 10px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #c94336 0%, #9b2920 100%);
+  border: 1px solid rgba(255, 224, 186, 0.45);
+  color: #fff6e8;
+  font-family: "Noto Serif TC", serif;
+  font-size: 0.92rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  vertical-align: middle;
+  box-shadow:
+    inset 0 0 0 1px rgba(96, 18, 12, 0.45),
+    0 4px 12px rgba(155, 41, 32, 0.45);
+}
+
+.seal-stamp--sm {
+  font-size: 0.78rem;
+  padding: 2px 6px;
+  margin-left: 8px;
+}
+
+/* =========================
+   頂部膠囊與功能鈕
    ========================= */
 .back-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
+  padding: 8px 15px;
   border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  background: rgba(251, 246, 235, 0.85);
-  color: var(--ink);
-  font-size: 0.9rem;
-  font-weight: 700;
+  border: 1px solid var(--gold-dim);
+  background: rgba(34, 26, 21, 0.85);
+  color: var(--ink-silk);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-decoration: none;
-  box-shadow: 0 3px 0 rgba(110, 84, 56, 0.18);
-  transition: transform 150ms var(--ease-out), box-shadow 150ms var(--ease-out), background 150ms;
+  backdrop-filter: blur(8px);
+  transition: transform 150ms var(--ease-out), border-color 150ms, color 150ms, background 150ms;
 }
 
 .back-pill:hover,
 .back-pill:focus-visible {
   transform: translateY(-1px);
-  background: #fffaf0;
-  box-shadow: 0 5px 12px rgba(72, 48, 30, 0.14);
+  border-color: var(--gold-bright);
+  color: var(--gold-bright);
+  background: rgba(46, 35, 28, 0.95);
   outline: none;
-}
-
-.back-pill:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 rgba(110, 84, 56, 0.22);
 }
 
 .icon-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 7px 14px;
+  padding: 8px 15px;
   border-radius: 999px;
-  border: 1.5px solid var(--vermilion);
-  background: linear-gradient(180deg, #fff8ee 0%, #f5e6cf 100%);
-  color: var(--vermilion);
-  font-size: 0.88rem;
+  border: 1px solid var(--gold-dim);
+  background: linear-gradient(180deg, rgba(44, 34, 27, 0.92) 0%, rgba(28, 21, 17, 0.96) 100%);
+  color: var(--ink-silk);
+  font-size: 0.85rem;
   font-weight: 700;
-  box-shadow: 0 3px 0 rgba(138, 43, 33, 0.22);
-  transition: transform 140ms var(--ease-spring), box-shadow 140ms;
+  letter-spacing: 0.06em;
+  box-shadow: inset 0 1px 0 rgba(242, 210, 139, 0.14);
+  transition: transform 140ms var(--ease-spring), border-color 150ms, color 150ms;
 }
 
 .icon-chip:hover {
   transform: translateY(-1px);
+  border-color: var(--gold-bright);
+  color: var(--gold-bright);
 }
 
 .icon-chip:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 rgba(138, 43, 33, 0.22);
+  transform: translateY(1px);
 }
 
 .pass-chip {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 7px 14px;
+  gap: 8px;
+  padding: 8px 16px;
   border-radius: 999px;
-  border: 1.5px solid #c99a48;
-  background: linear-gradient(180deg, #32241d 0%, #201713 100%);
+  border: 1px solid rgba(212, 170, 90, 0.65);
+  background: linear-gradient(180deg, rgba(64, 46, 26, 0.9) 0%, rgba(36, 26, 17, 0.96) 100%);
   color: var(--gold-bright);
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   font-weight: 800;
-  box-shadow: 0 3px 0 rgba(28, 17, 10, 0.35);
-  transition: transform 140ms var(--ease-spring), box-shadow 140ms, filter 140ms;
+  letter-spacing: 0.06em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 176, 0.25),
+    0 6px 18px rgba(0, 0, 0, 0.35);
+  transition: transform 140ms var(--ease-spring), filter 150ms, border-color 150ms;
 }
 
 .pass-chip:hover {
   transform: translateY(-1px);
-  filter: brightness(1.08);
+  filter: brightness(1.1);
+  border-color: var(--gold-bright);
 }
 
 .pass-chip:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 rgba(28, 17, 10, 0.35);
+  transform: translateY(1px);
 }
 
 .pass-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #a59482;
+  background: #9d8b74;
 }
 
 .pass-dot.is-open {
-  background: #53d39c;
-  box-shadow: 0 0 8px rgba(83, 211, 156, 0.8);
+  background: var(--jade-open);
+  box-shadow: 0 0 10px rgba(77, 200, 150, 0.85);
 }
 
 .event-tag {
-  padding: 5px 12px;
+  padding: 6px 13px;
   border-radius: 999px;
-  background: #e6efe9;
-  border: 1px solid #96c7b1;
-  color: #1e6248;
+  background: rgba(77, 200, 150, 0.12);
+  border: 1px solid rgba(77, 200, 150, 0.42);
+  color: #96ecd0;
   font-size: 0.82rem;
   font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 /* =========================
@@ -181,11 +283,11 @@ button {
   min-height: 100vh;
   display: grid;
   place-items: center;
-  padding: 24px 16px;
+  padding: 28px 16px;
 }
 
 .gate-shell {
-  width: min(460px, 100%);
+  width: min(468px, 100%);
   display: grid;
   gap: 16px;
   justify-items: start;
@@ -193,78 +295,71 @@ button {
 
 .gate-card {
   width: 100%;
-  padding: 30px 26px 24px;
-  border-radius: var(--radius-lg);
-  background:
-    radial-gradient(circle at 50% 0%, rgba(212, 168, 87, 0.18), transparent 56%),
-    linear-gradient(180deg, #271d18 0%, #1b1411 100%);
-  border: 2px solid rgba(212, 168, 87, 0.55);
-  box-shadow:
-    inset 0 0 0 4px rgba(184, 59, 46, 0.26),
-    0 24px 56px rgba(30, 18, 12, 0.34);
-  color: #f6ebd6;
+  padding: 36px 30px 28px;
   text-align: center;
 }
 
 .gate-emblem {
-  width: 78px;
-  height: 78px;
-  margin: 0 auto 12px;
-  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.45));
+  width: 86px;
+  height: 86px;
+  margin: 0 auto 14px;
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.6));
 }
 
 .gate-kicker {
   font-size: 0.78rem;
-  letter-spacing: 0.24em;
-  color: var(--gold-bright);
-  margin-bottom: 5px;
+  letter-spacing: 0.3em;
+  color: var(--gold);
+  margin-bottom: 6px;
 }
 
 .gate-title {
-  font-family: "ZCOOL XiaoWei", "Noto Serif TC", serif;
-  font-size: 2.25rem;
+  font-family: "Ma Shan Zheng", "ZCOOL XiaoWei", "Noto Serif TC", serif;
+  font-size: 2.95rem;
   font-weight: 400;
-  letter-spacing: 0.12em;
-  color: #fff6e5;
-  margin-bottom: 10px;
+  letter-spacing: 0.14em;
+  color: var(--ink-ivory);
+  line-height: 1.15;
+  margin-bottom: 14px;
+  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
 }
 
 .gate-event-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 12px;
-  margin-bottom: 10px;
+  padding: 5px 14px;
+  margin-bottom: 12px;
   border-radius: 999px;
-  background: rgba(83, 211, 156, 0.16);
-  border: 1px solid rgba(83, 211, 156, 0.45);
-  color: #8bf2c3;
+  background: rgba(77, 200, 150, 0.14);
+  border: 1px solid rgba(77, 200, 150, 0.45);
+  color: #9bf2d1;
   font-size: 0.84rem;
   font-weight: 700;
 }
 
 .gate-desc {
   font-size: 0.92rem;
-  line-height: 1.7;
-  color: rgba(246, 235, 214, 0.82);
-  margin-bottom: 18px;
+  line-height: 1.75;
+  color: var(--ink-silk);
+  margin-bottom: 20px;
 }
 
 .gate-checking {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 18px;
+  padding: 12px 20px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(212, 168, 87, 0.35);
+  background: rgba(255, 240, 210, 0.04);
+  border: 1px solid var(--gold-dim);
   color: var(--gold-bright);
   font-size: 0.9rem;
 }
 
 .pulse-dot {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--gold-bright);
   animation: pulseGlow 1.3s ease-in-out infinite;
@@ -272,89 +367,102 @@ button {
 
 .gate-form {
   display: grid;
-  gap: 11px;
+  gap: 12px;
   text-align: left;
 }
 
 .gate-label {
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   font-weight: 700;
   color: var(--gold-bright);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
 }
 
 .gate-input {
   width: 100%;
-  padding: 13px 16px;
-  border-radius: 14px;
-  border: 2px solid rgba(212, 168, 87, 0.5);
-  background: rgba(255, 248, 234, 0.96);
-  color: #211814;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--gold-line);
+  background: rgba(14, 10, 8, 0.82);
+  color: var(--gold-bright);
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 1.16rem;
+  font-size: 1.2rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.16em;
   text-align: center;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.45);
   transition: border-color 160ms, box-shadow 160ms;
+}
+
+.gate-input::placeholder {
+  color: rgba(215, 199, 172, 0.36);
+  letter-spacing: 0.08em;
 }
 
 .gate-input:focus {
   outline: none;
   border-color: var(--gold-bright);
-  box-shadow: 0 0 0 4px rgba(242, 207, 126, 0.24);
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.45),
+    0 0 0 3px rgba(242, 210, 139, 0.18);
 }
 
 .gate-hint {
-  font-size: 0.81rem;
-  color: rgba(246, 235, 214, 0.65);
+  font-size: 0.8rem;
+  color: var(--ink-muted);
   text-align: center;
 }
 
 .cta-btn {
   width: 100%;
-  padding: 13px 20px;
-  border: 0;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #e75c4b 0%, #bd382c 100%);
-  color: #fffaf2;
-  font-size: 1rem;
+  padding: 14px 20px;
+  border: 1px solid rgba(255, 216, 178, 0.38);
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, #cb4537 0%, #9b291f 100%);
+  color: #fff7eb;
+  font-family: "Noto Serif TC", serif;
+  font-size: 1.04rem;
   font-weight: 900;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.18em;
   box-shadow:
-    inset 0 1px 0 rgba(255, 232, 205, 0.45),
-    0 5px 0 #7b2119,
-    0 12px 24px rgba(0, 0, 0, 0.3);
+    inset 0 1px 0 rgba(255, 232, 200, 0.36),
+    0 4px 0 #5b150f,
+    0 14px 26px rgba(0, 0, 0, 0.42);
   transition: transform 120ms var(--ease-spring), box-shadow 120ms, filter 120ms;
 }
 
 .cta-btn:hover:not(:disabled) {
-  filter: brightness(1.06);
+  filter: brightness(1.08);
   transform: translateY(-1px);
 }
 
 .cta-btn:active:not(:disabled) {
-  transform: translateY(4px);
+  transform: translateY(3px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 232, 205, 0.35),
-    0 1px 0 #7b2119;
+    inset 0 1px 0 rgba(255, 232, 200, 0.25),
+    0 1px 0 #5b150f;
 }
 
 .cta-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.58;
   cursor: wait;
 }
 
-.cta-btn--ghost {
-  background: linear-gradient(180deg, #d8ab57 0%, #b5832e 100%);
-  color: #211711;
-  box-shadow: 0 5px 0 #755117;
+.cta-btn--gold {
+  background: linear-gradient(180deg, #d8ad5a 0%, #a97c2c 100%);
+  color: #1c1309;
+  border-color: rgba(255, 240, 200, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 214, 0.45),
+    0 4px 0 #644512,
+    0 12px 24px rgba(0, 0, 0, 0.35);
 }
 
 .gate-error {
   min-height: 1.25em;
   font-size: 0.88rem;
   font-weight: 700;
-  color: #ff9f8f;
+  color: #ff9c8c;
   text-align: center;
 }
 
@@ -365,26 +473,26 @@ button {
 }
 
 .gate-mode-bar {
-  margin-top: 16px;
+  margin-top: 18px;
   padding-top: 14px;
-  border-top: 1px solid rgba(212, 168, 87, 0.2);
+  border-top: 1px solid rgba(212, 170, 90, 0.18);
 }
 
 .gate-link-btn {
   border: 0;
   background: transparent;
-  color: rgba(242, 207, 126, 0.85);
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 4px 8px;
+  color: var(--ink-muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 5px 10px;
   border-radius: 8px;
-  transition: color 140ms, background 140ms;
+  transition: color 150ms, background 150ms;
 }
 
 .gate-link-btn:hover {
-  color: #fff3d6;
-  background: rgba(255, 255, 255, 0.07);
+  color: var(--gold-bright);
+  background: rgba(212, 170, 90, 0.08);
 }
 
 /* =========================
@@ -393,11 +501,11 @@ button {
 .studio {
   position: relative;
   z-index: 1;
-  width: min(1040px, calc(100vw - 24px));
+  width: min(1060px, calc(100vw - 28px));
   margin: 0 auto;
-  padding: 16px 0 48px;
+  padding: 20px 0 56px;
   display: grid;
-  gap: 18px;
+  gap: 20px;
 }
 
 .topbar {
@@ -405,7 +513,8 @@ button {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 14px;
+  padding: 0 2px;
 }
 
 .topbar-left,
@@ -413,61 +522,60 @@ button {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
 }
 
 .brand {
+  display: grid;
+  gap: 2px;
+}
+
+.brand-title-row {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
 }
 
 .brand h1 {
-  font-family: "ZCOOL XiaoWei", "Noto Serif TC", serif;
-  font-size: clamp(1.55rem, 3.5vw, 2.05rem);
+  font-family: "Ma Shan Zheng", "ZCOOL XiaoWei", "Noto Serif TC", serif;
+  font-size: clamp(1.9rem, 3.8vw, 2.5rem);
   font-weight: 400;
-  letter-spacing: 0.08em;
-  color: var(--ink);
+  letter-spacing: 0.12em;
+  line-height: 1.05;
+  color: var(--ink-ivory);
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
 }
 
-.brand-badge {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--vermilion);
-  color: #fff6ea;
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+.brand-sub {
+  font-size: 0.78rem;
+  letter-spacing: 0.18em;
+  color: var(--ink-muted);
 }
 
 .main-wrap {
   display: grid;
-  gap: 20px;
+  gap: 22px;
 }
 
 /* =========================
-   古築琴台
+   古築琴台主體
    ========================= */
 .instrument-stage {
   display: grid;
-  gap: 14px;
-  padding: 18px;
-  border-radius: var(--radius-lg);
-  background: rgba(251, 246, 235, 0.82);
-  border: 1.5px solid var(--line-strong);
-  box-shadow: 0 18px 42px rgba(64, 44, 24, 0.1);
+  gap: 16px;
+  padding: 22px;
 }
 
 .stage-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 12px 16px;
-  border-radius: var(--radius-md);
-  background: linear-gradient(135deg, #241b17 0%, #342620 100%);
-  border: 1.5px solid rgba(212, 168, 87, 0.5);
-  color: #f8eedc;
+  gap: 16px;
+  padding: 13px 18px;
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(90deg, rgba(212, 170, 90, 0.08) 0%, rgba(16, 12, 10, 0.75) 38%, rgba(16, 12, 10, 0.85) 100%);
+  border: 1px solid var(--gold-dim);
+  box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.48);
 }
 
 .now-playing {
@@ -481,52 +589,66 @@ button {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  width: 50px;
-  height: 50px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #df5444 0%, #b33126 100%);
-  border: 1.5px solid rgba(255, 224, 178, 0.55);
-  color: #fff8ec;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #c94436 0%, #8f231a 100%);
+  border: 1.5px solid rgba(245, 214, 150, 0.65);
+  color: #fff7eb;
   font-family: "Noto Serif TC", serif;
-  font-size: 1.38rem;
+  font-size: 1.42rem;
   font-weight: 900;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-  transition: transform 140ms var(--ease-spring), background 180ms;
+  box-shadow:
+    inset 0 0 0 2px rgba(78, 16, 12, 0.45),
+    0 6px 18px rgba(143, 35, 26, 0.45);
+  transition: transform 140ms var(--ease-spring), filter 180ms;
 }
 
 .note-seal.is-pop {
-  transform: scale(1.12) rotate(-3deg);
+  transform: scale(1.1) rotate(-3deg);
+  filter: brightness(1.18);
 }
 
 .now-meta {
   display: grid;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 
 .now-meta strong {
   font-family: "Noto Serif TC", serif;
-  font-size: clamp(1rem, 2.4vw, 1.24rem);
-  color: #fff4df;
+  font-size: clamp(1.04rem, 2.3vw, 1.28rem);
+  letter-spacing: 0.06em;
+  color: var(--ink-ivory);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .now-meta span {
-  font-size: 0.82rem;
-  color: rgba(248, 238, 220, 0.72);
+  font-size: 0.81rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.wave-frame {
+  flex: 0 0 auto;
+  width: min(320px, 42%);
+  padding: 2px;
+  border-radius: 12px;
+  background: rgba(9, 7, 5, 0.68);
+  border: 1px solid rgba(212, 170, 90, 0.24);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.6);
 }
 
 .wave-canvas {
-  width: min(290px, 40%);
-  height: 50px;
+  display: block;
+  width: 100%;
+  height: 52px;
   border-radius: 10px;
-  background: rgba(14, 9, 7, 0.45);
-  border: 1px solid rgba(212, 168, 87, 0.25);
 }
 
-/* 快捷控制列 */
+/* 控制條：黑漆玉鈕 */
 .controls-strip {
   display: flex;
   align-items: center;
@@ -535,13 +657,20 @@ button {
   gap: 10px;
 }
 
+.controls-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .seg-group {
   display: inline-flex;
   padding: 4px;
   border-radius: 999px;
-  background: #e7d9bf;
-  border: 1px solid var(--line-strong);
-  gap: 4px;
+  background: rgba(12, 9, 7, 0.72);
+  border: 1px solid var(--gold-dim);
+  gap: 3px;
 }
 
 .seg-btn {
@@ -549,20 +678,23 @@ button {
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--ink-soft);
-  font-size: 0.86rem;
+  color: var(--ink-muted);
+  font-size: 0.84rem;
   font-weight: 700;
-  transition: background 150ms, color 150ms, transform 120ms;
+  letter-spacing: 0.05em;
+  transition: background 150ms, color 150ms, box-shadow 150ms;
 }
 
 .seg-btn:hover {
-  color: var(--ink);
+  color: var(--ink-ivory);
 }
 
 .seg-btn.is-active {
-  background: linear-gradient(180deg, #32241d 0%, #201713 100%);
-  color: var(--gold-bright);
-  box-shadow: 0 2px 6px rgba(32, 22, 14, 0.28);
+  background: linear-gradient(180deg, #d5aa56 0%, #a5792b 100%);
+  color: #191208;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 214, 0.45),
+    0 3px 10px rgba(0, 0, 0, 0.4);
 }
 
 .demo-group {
@@ -574,405 +706,448 @@ button {
 .demo-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 14px;
+  gap: 8px;
+  padding: 8px 15px;
   border-radius: 999px;
-  border: 1.5px solid transparent;
-  font-size: 0.86rem;
-  font-weight: 800;
-  transition: transform 130ms var(--ease-spring), box-shadow 130ms, filter 130ms;
+  border: 1px solid transparent;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  transition: transform 130ms var(--ease-spring), filter 130ms, box-shadow 130ms;
 }
 
 .demo-btn--bianzhi {
-  background: linear-gradient(180deg, #f6dcd4 0%, #edc6ba 100%);
-  border-color: #d36355;
-  color: #8f2419;
-  box-shadow: 0 3px 0 rgba(160, 48, 36, 0.28);
+  background: linear-gradient(180deg, rgba(164, 48, 38, 0.34) 0%, rgba(102, 26, 20, 0.5) 100%);
+  border-color: rgba(224, 92, 78, 0.55);
+  color: #ffc5bc;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
 }
 
 .demo-btn--yu {
-  background: linear-gradient(180deg, #d7e8f5 0%, #bdd8ec 100%);
-  border-color: #3d7fb0;
-  color: #194c73;
-  box-shadow: 0 3px 0 rgba(36, 92, 138, 0.28);
+  background: linear-gradient(180deg, rgba(43, 107, 153, 0.34) 0%, rgba(24, 62, 92, 0.52) 100%);
+  border-color: rgba(98, 174, 228, 0.5);
+  color: #bfe4ff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
 }
 
 .demo-btn:hover {
   transform: translateY(-1px);
-  filter: brightness(1.03);
+  filter: brightness(1.14);
 }
 
 .demo-btn:active,
 .demo-btn.is-playing {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+  transform: translateY(1px);
+  box-shadow: 0 0 18px rgba(242, 210, 139, 0.25);
 }
 
 .demo-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: currentColor;
 }
 
 .demo-btn.is-playing .demo-dot {
-  animation: pulseGlow 0.8s ease-in-out infinite;
+  animation: pulseGlow 0.75s ease-in-out infinite;
 }
 
 /* =========================
-   戰國漆木築身與七根琴弦
+   戰國髹漆古築琴面與七根絲弦
    ========================= */
 .zhu-body {
   position: relative;
-  padding: 16px 14px 18px;
-  border-radius: 22px;
+  padding: 18px 16px 20px;
+  border-radius: 20px;
   background:
     repeating-linear-gradient(
       90deg,
-      rgba(255, 224, 178, 0.025) 0px,
-      rgba(255, 224, 178, 0.025) 2px,
-      transparent 2px,
-      transparent 16px
+      rgba(222, 182, 118, 0.028) 0px,
+      rgba(222, 182, 118, 0.028) 1px,
+      transparent 1px,
+      transparent 14px
     ),
-    radial-gradient(circle at 50% 0%, rgba(212, 168, 87, 0.16) 0%, transparent 55%),
-    linear-gradient(180deg, #281e19 0%, #1c1411 65%, #261b16 100%);
-  border: 2.5px solid #c99a48;
+    radial-gradient(ellipse 75% 55% at 50% 42%, rgba(212, 170, 90, 0.11) 0%, transparent 70%),
+    linear-gradient(180deg, #1b130f 0%, #120d0a 52%, #19120e 100%);
+  border: 1.5px solid rgba(212, 170, 90, 0.56);
   box-shadow:
-    inset 0 0 0 4px rgba(184, 59, 46, 0.34),
-    inset 0 16px 32px rgba(0, 0, 0, 0.45),
-    0 14px 32px rgba(28, 17, 10, 0.26);
+    inset 0 0 0 3px rgba(182, 59, 47, 0.2),
+    inset 0 18px 40px rgba(0, 0, 0, 0.65),
+    0 16px 36px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
 }
 
-.zhu-ornament {
+/* 音腔暗光共鳴孔 */
+.soundhole-glow {
+  position: absolute;
+  left: 50%;
+  top: 28%;
+  width: 68%;
+  height: 92px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(212, 168, 87, 0.14) 0%, rgba(182, 59, 47, 0.05) 45%, transparent 72%);
+  pointer-events: none;
+}
+
+.zhu-bridge {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  font-size: 0.78rem;
-  letter-spacing: 0.22em;
-  color: rgba(242, 207, 126, 0.82);
+  gap: 14px;
 }
 
-.zhu-ornament--top {
-  margin-bottom: 14px;
+.zhu-bridge--top {
+  margin-bottom: 16px;
 }
 
-.zhu-ornament--bottom {
-  margin-top: 14px;
-  color: rgba(242, 207, 126, 0.56);
-  letter-spacing: 0.16em;
+.zhu-bridge--bottom {
+  margin-top: 16px;
 }
 
-.orn-motif {
+.orn-line {
   flex: 1;
-  height: 2px;
-  max-width: 180px;
-  background: linear-gradient(90deg, transparent, rgba(212, 168, 87, 0.65), transparent);
+  height: 1px;
+  max-width: 200px;
+  background: linear-gradient(90deg, transparent, rgba(212, 170, 90, 0.62), transparent);
+}
+
+.orn-label {
+  font-family: "Noto Serif TC", serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.3em;
+  color: var(--gold-bright);
+}
+
+.orn-sub {
+  font-family: "Noto Serif TC", serif;
+  font-size: 0.76rem;
+  letter-spacing: 0.22em;
+  color: rgba(215, 199, 172, 0.52);
 }
 
 .strings-board {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: clamp(6px, 1.3vw, 12px);
+  gap: clamp(7px, 1.3vw, 13px);
   align-items: stretch;
 }
 
-/* 每一聲道（弦 + 立體敲擊鍵） */
+/* 每一聲道（絲弦槽 + 礦物玉牌按鍵） */
 .note-col {
   position: relative;
   display: grid;
-  grid-template-rows: 138px auto;
-  gap: 10px;
+  grid-template-rows: 148px auto;
+  gap: 12px;
   align-items: end;
 }
 
-/* 上方琴弦區 */
 .string-lane {
   position: relative;
   height: 100%;
   border-radius: 14px;
-  background:
-    linear-gradient(180deg, rgba(255, 240, 210, 0.05) 0%, rgba(0, 0, 0, 0.28) 100%);
-  border: 1px solid rgba(212, 168, 87, 0.22);
+  background: linear-gradient(180deg, rgba(255, 240, 206, 0.04) 0%, rgba(0, 0, 0, 0.34) 50%, rgba(255, 240, 206, 0.03) 100%);
+  border: 1px solid rgba(212, 170, 90, 0.16);
   overflow: hidden;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: border-color 140ms, background 140ms;
+  transition: border-color 150ms, background 150ms;
 }
 
 .string-lane:hover {
-  border-color: color-mix(in srgb, var(--key-glow) 60%, transparent);
+  border-color: color-mix(in srgb, var(--key-glow) 52%, transparent);
 }
 
-/* 琴碼（上下銅柱） */
+/* 上下鎏金琴碼（岳山） */
 .string-lane::before,
 .string-lane::after {
   content: "";
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  width: 26px;
-  height: 7px;
-  border-radius: 4px;
-  background: linear-gradient(180deg, #ecd08b 0%, #9b7028 100%);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  width: 30px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #f3d794 0%, #9b7128 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
   z-index: 2;
 }
 
-.string-lane::before {
-  top: 8px;
-}
+.string-lane::before { top: 9px; }
+.string-lane::after  { bottom: 9px; }
 
-.string-lane::after {
-  bottom: 8px;
-}
-
-/* 弦本體 */
+/* 絲弦本體 */
 .string-wire {
   position: relative;
   width: var(--wire-width, 3px);
-  height: calc(100% - 22px);
+  height: calc(100% - 24px);
   border-radius: 999px;
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--key-main) 65%, #fff 35%),
+    color-mix(in srgb, var(--key-main) 55%, #fff5dc 45%),
     var(--key-glow),
-    color-mix(in srgb, var(--key-main) 75%, #2a180d 25%)
+    color-mix(in srgb, var(--key-main) 75%, #190e07 25%)
   );
-  box-shadow: 0 0 8px color-mix(in srgb, var(--key-glow) 32%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--key-glow) 34%, transparent);
   transform-origin: center;
 }
 
-/* 古徽圓點 */
+/* 玉徽圓點 */
 .string-hui {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  background: radial-gradient(circle at 35% 35%, #fff9e6, var(--gold));
-  opacity: 0.72;
+  background: radial-gradient(circle at 35% 30%, #fffaf0, var(--gold));
+  box-shadow: 0 0 8px rgba(242, 210, 139, 0.5);
+  opacity: 0.82;
   pointer-events: none;
   z-index: 1;
 }
 
-/* 敲擊光暈波紋 */
+/* 敲擊金粉墨韻波紋 */
 .strike-ripple {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   transform: translate(-50%, -50%) scale(0.2);
-  border: 2.5px solid var(--key-glow);
-  background: radial-gradient(circle, color-mix(in srgb, var(--key-glow) 55%, transparent), transparent 70%);
+  border: 2px solid var(--key-glow);
+  background: radial-gradient(circle, color-mix(in srgb, var(--key-glow) 52%, transparent), transparent 70%);
   opacity: 0;
   pointer-events: none;
 }
 
-/* 竹尺敲擊閃影 */
+/* 竹尺擊弦流光 */
 .bamboo-flash {
   position: absolute;
-  left: -10%;
-  right: -10%;
+  left: -12%;
+  right: -12%;
   top: 48%;
-  height: 6px;
+  height: 5px;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #fff4d1, var(--key-glow), transparent);
-  transform: rotate(-10deg) scaleX(0.3);
+  background: linear-gradient(90deg, transparent, #fff7e0, var(--key-glow), transparent);
+  transform: rotate(-11deg) scaleX(0.3);
   opacity: 0;
   pointer-events: none;
 }
 
 .note-col.is-struck .string-lane {
-  border-color: var(--key-glow);
-  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--key-glow) 28%, transparent), rgba(0, 0, 0, 0.25) 75%);
+  border-color: color-mix(in srgb, var(--key-glow) 85%, #fff 15%);
+  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--key-glow) 28%, transparent), rgba(0, 0, 0, 0.3) 76%);
 }
 
 .note-col.is-struck .string-wire {
-  animation: stringVibrate 380ms ease-out;
-  box-shadow: 0 0 18px var(--key-glow), 0 0 32px color-mix(in srgb, var(--key-glow) 65%, transparent);
+  animation: stringVibrate 400ms ease-out;
+  box-shadow: 0 0 18px var(--key-glow), 0 0 34px color-mix(in srgb, var(--key-glow) 68%, transparent);
 }
 
 .note-col.is-struck .strike-ripple {
-  animation: rippleBurst 420ms var(--ease-out);
+  animation: rippleBurst 460ms var(--ease-out);
 }
 
 .note-col.is-struck .bamboo-flash {
-  animation: bambooStrike 220ms var(--ease-out);
+  animation: bambooStrike 240ms var(--ease-out);
 }
 
-/* 下方立體礦物彩敲擊鍵（吸引中學生的核心觸感！） */
+/* =========================
+   博物館礦物重彩 × 鎏金玉牌按鍵
+   ========================= */
 .pad-btn {
   position: relative;
   width: 100%;
-  min-height: 112px;
-  padding: 12px 6px 10px;
-  border-radius: 16px;
-  border: 2px solid color-mix(in srgb, var(--key-glow) 75%, #fff 25%);
-  background: linear-gradient(180deg, var(--key-top) 0%, var(--key-main) 100%);
-  color: var(--key-ink, #fffaf0);
+  min-height: 122px;
+  padding: 13px 6px 11px;
+  border-radius: 15px;
+  border: 1.5px solid color-mix(in srgb, var(--key-glow) 68%, var(--gold) 32%);
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 0%, rgba(255, 250, 232, 0.24) 0%, transparent 62%),
+    linear-gradient(180deg, var(--key-top) 0%, var(--key-main) 100%);
+  color: var(--key-ink, #fff9ee);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: 5px;
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.36),
-    inset 0 -3px 6px rgba(0, 0, 0, 0.2),
+    inset 0 0 0 3px rgba(18, 12, 8, 0.14),
+    inset 0 1px 0 rgba(255, 248, 230, 0.38),
     0 6px 0 var(--key-shadow),
-    0 12px 20px rgba(0, 0, 0, 0.38);
+    0 14px 24px rgba(0, 0, 0, 0.5);
   transition: transform 75ms var(--ease-out), box-shadow 75ms var(--ease-out), filter 90ms;
 }
 
+/* 牌匾內金細框 */
+.pad-btn::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 244, 214, 0.22);
+  pointer-events: none;
+}
+
 .pad-btn:hover {
-  filter: brightness(1.06);
+  filter: brightness(1.08);
 }
 
 .note-col.is-pressed .pad-btn,
 .pad-btn:active {
   transform: translateY(5px) scale(0.985);
   box-shadow:
-    inset 0 2px 8px rgba(0, 0, 0, 0.24),
+    inset 0 2px 10px rgba(0, 0, 0, 0.28),
     0 1px 0 var(--key-shadow),
-    0 0 22px color-mix(in srgb, var(--key-glow) 75%, transparent);
-  filter: brightness(1.15);
+    0 0 26px color-mix(in srgb, var(--key-glow) 78%, transparent);
+  filter: brightness(1.16);
 }
 
-/* 變調特別徽章 */
+/* 變調專屬金印徽章 */
 .pad-bian-tag {
   position: absolute;
-  top: -9px;
-  right: 6px;
-  padding: 2px 6px;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 2px 8px;
   border-radius: 999px;
-  background: #231612;
-  border: 1.5px solid var(--gold-bright);
+  background: linear-gradient(180deg, #2b1d17 0%, #160e0b 100%);
+  border: 1px solid var(--gold-bright);
   color: var(--gold-bright);
-  font-size: 0.66rem;
+  font-family: "Noto Serif TC", serif;
+  font-size: 0.67rem;
   font-weight: 900;
-  letter-spacing: 0.04em;
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+  letter-spacing: 0.08em;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+  z-index: 3;
 }
 
 .pad-solfege {
-  font-size: 0.78rem;
-  font-weight: 800;
-  opacity: 0.88;
-  letter-spacing: 0.04em;
+  font-family: "Noto Serif TC", serif;
+  font-size: 0.82rem;
+  font-weight: 900;
+  opacity: 0.96;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
 }
 
 .pad-hanzi {
   font-family: "Noto Serif TC", serif;
-  font-size: clamp(1.32rem, 2.8vw, 1.85rem);
+  font-size: clamp(1.42rem, 2.9vw, 1.98rem);
   font-weight: 900;
-  line-height: 1.1;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.22);
+  line-height: 1.08;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.26);
 }
 
 .pad-hanzi--two {
-  font-size: clamp(1.08rem, 2.1vw, 1.38rem);
-  letter-spacing: -0.02em;
+  font-size: clamp(1.1rem, 2.15vw, 1.44rem);
+  letter-spacing: 0.02em;
 }
 
 .pad-kbd {
   display: inline-grid;
   place-items: center;
   min-width: 24px;
-  height: 22px;
+  height: 21px;
   padding: 0 6px;
-  border-radius: 6px;
-  background: rgba(20, 13, 10, 0.26);
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  font-size: 0.72rem;
+  border-radius: 5px;
+  background: rgba(16, 10, 7, 0.3);
+  border: 1px solid rgba(255, 245, 224, 0.22);
+  font-size: 0.7rem;
   font-weight: 800;
 }
 
-/* 七聲專屬礦物國風色票 */
+/* 七聲故宮／敦煌礦物高級色譜 */
 .note-col[data-note="0"] {
-  --key-top: #f2be54;
-  --key-main: #cf8c22;
-  --key-glow: #ffe08a;
-  --key-shadow: #7a4e0b;
-  --key-ink: #2b1806;
+  /* 宮：赤金琥珀 */
+  --key-top: #dfb151;
+  --key-main: #ad7a1f;
+  --key-glow: #f7da8e;
+  --key-shadow: #5e3e09;
+  --key-ink: #261604;
   --wire-width: 4.2px;
 }
 
 .note-col[data-note="1"] {
-  --key-top: #ece7db;
-  --key-main: #c7beab;
-  --key-glow: #fff9eb;
-  --key-shadow: #787061;
-  --key-ink: #251f18;
+  /* 商：羊脂古玉 */
+  --key-top: #e7dfd0;
+  --key-main: #bcb19d;
+  --key-glow: #fff7e6;
+  --key-shadow: #686051;
+  --key-ink: #231c15;
   --wire-width: 3.8px;
 }
 
 .note-col[data-note="2"] {
-  --key-top: #4ebb96;
-  --key-main: #2d8768;
-  --key-glow: #7ef0c7;
-  --key-shadow: #174f3c;
-  --key-ink: #f7fffb;
+  /* 角：松石黛綠 */
+  --key-top: #2c866a;
+  --key-main: #1a5845;
+  --key-glow: #7be8c3;
+  --key-shadow: #0d3025;
+  --key-ink: #ffffff;
   --wire-width: 3.4px;
 }
 
 .note-col[data-note="3"] {
-  /* 變徵：硃砂焰紅 */
-  --key-top: #f06556;
-  --key-main: #c43629;
-  --key-glow: #ff9c8f;
-  --key-shadow: #731a12;
-  --key-ink: #fff8f5;
+  /* 變徵：故宮銀朱 */
+  --key-top: #c73c30;
+  --key-main: #8f2119;
+  --key-glow: #ff9a8c;
+  --key-shadow: #4d0f0a;
+  --key-ink: #ffffff;
   --wire-width: 3.1px;
 }
 
 .note-col[data-note="4"] {
-  --key-top: #f28c4b;
-  --key-main: #cc5e24;
-  --key-glow: #ffc194;
-  --key-shadow: #7a340f;
-  --key-ink: #fffaf5;
+  /* 徵：赤陶赭丹 */
+  --key-top: #c45c26;
+  --key-main: #8f3c13;
+  --key-glow: #ffbe8f;
+  --key-shadow: #4f1f08;
+  --key-ink: #ffffff;
   --wire-width: 2.8px;
 }
 
 .note-col[data-note="5"] {
-  --key-top: #4d9bd1;
-  --key-main: #2a6c9e;
-  --key-glow: #8ad0ff;
-  --key-shadow: #154061;
-  --key-ink: #f5fbff;
+  /* 羽：敦煌石青 */
+  --key-top: #2b71a3;
+  --key-main: #19486c;
+  --key-glow: #85cbff;
+  --key-shadow: #0c283e;
+  --key-ink: #ffffff;
   --wire-width: 2.5px;
 }
 
 .note-col[data-note="6"] {
-  /* 變宮：絳紫霓輝 */
-  --key-top: #ab74dc;
-  --key-main: #7b45ac;
-  --key-glow: #ddb6ff;
-  --key-shadow: #47216b;
-  --key-ink: #fcf7ff;
+  /* 變宮：紫檀絳霞 */
+  --key-top: #9661c4;
+  --key-main: #663891;
+  --key-glow: #d7afff;
+  --key-shadow: #381956;
+  --key-ink: #fbf5ff;
   --wire-width: 2.2px;
 }
 
 /* =========================
-   我的錄音匣
+   我的藏音匣（錄音保存專區）
    ========================= */
 .recorder-panel {
   display: grid;
   gap: 16px;
-  padding: 20px;
-  border-radius: var(--radius-lg);
-  background: var(--paper-card);
-  border: 1.5px solid var(--line-strong);
-  box-shadow: 0 14px 36px rgba(64, 44, 24, 0.08);
+  padding: 22px;
 }
 
 .rec-header {
@@ -980,29 +1155,42 @@ button {
   align-items: flex-start;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
+}
+
+.rec-heading-wrap {
+  display: grid;
+  gap: 3px;
+}
+
+.rec-kicker {
+  font-size: 0.7rem;
+  letter-spacing: 0.26em;
+  color: var(--gold);
+  font-weight: 700;
 }
 
 .rec-header h2 {
   font-family: "Noto Serif TC", serif;
-  font-size: 1.32rem;
-  color: var(--ink);
+  font-size: 1.38rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-ivory);
 }
 
 .rec-sub {
-  margin-top: 3px;
-  font-size: 0.88rem;
-  color: var(--ink-soft);
+  font-size: 0.86rem;
+  color: var(--ink-muted);
 }
 
 .count-badge {
-  padding: 5px 12px;
+  padding: 5px 13px;
   border-radius: 999px;
-  background: #ede0c8;
-  border: 1px solid var(--line-strong);
-  font-size: 0.84rem;
+  background: rgba(212, 170, 90, 0.12);
+  border: 1px solid var(--gold-dim);
+  font-size: 0.82rem;
   font-weight: 800;
-  color: var(--ink);
+  color: var(--gold-bright);
+  letter-spacing: 0.06em;
 }
 
 .rec-controls {
@@ -1010,86 +1198,88 @@ button {
   align-items: center;
   flex-wrap: wrap;
   gap: 14px;
-  padding: 14px 16px;
-  border-radius: var(--radius-md);
-  background: linear-gradient(180deg, #f3e8d4 0%, #eadbc0 100%);
-  border: 1px solid var(--line-strong);
+  padding: 15px 18px;
+  border-radius: var(--radius-lg);
+  background: rgba(13, 10, 8, 0.65);
+  border: 1px solid var(--gold-dim);
 }
 
 .rec-main-btn {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 22px;
-  border: 0;
+  padding: 12px 24px;
+  border: 1px solid rgba(255, 214, 180, 0.36);
   border-radius: 999px;
-  background: linear-gradient(180deg, #df5142 0%, #b53226 100%);
-  color: #fff9f2;
+  background: linear-gradient(180deg, #cf4638 0%, #9b291f 100%);
+  color: #fff8ef;
+  font-family: "Noto Serif TC", serif;
   font-size: 0.98rem;
   font-weight: 900;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   box-shadow:
-    inset 0 1px 0 rgba(255, 224, 200, 0.4),
-    0 5px 0 #781d15,
-    0 10px 18px rgba(130, 32, 22, 0.25);
-  transition: transform 120ms var(--ease-spring), box-shadow 120ms, background 160ms;
+    inset 0 1px 0 rgba(255, 228, 198, 0.36),
+    0 4px 0 #5b150f,
+    0 10px 22px rgba(0, 0, 0, 0.42);
+  transition: transform 120ms var(--ease-spring), box-shadow 120ms, filter 140ms;
 }
 
 .rec-main-btn:hover {
   transform: translateY(-1px);
-  filter: brightness(1.05);
+  filter: brightness(1.08);
 }
 
 .rec-main-btn:active {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 #781d15;
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #5b150f;
 }
 
 .rec-main-btn.is-recording {
-  background: linear-gradient(180deg, #32241d 0%, #1d1511 100%);
+  background: linear-gradient(180deg, #32241d 0%, #1a120e 100%);
+  border-color: var(--cinnabar-bright);
   box-shadow:
-    0 5px 0 #0b0806,
-    0 0 0 4px rgba(224, 82, 69, 0.28);
+    0 4px 0 #090605,
+    0 0 0 4px rgba(222, 86, 71, 0.28);
 }
 
 .rec-indicator {
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
   background: #fff3e6;
 }
 
 .rec-main-btn.is-recording .rec-indicator {
   border-radius: 3px;
-  background: #ff5b4d;
-  animation: pulseGlow 0.9s ease-in-out infinite;
+  background: #ff6253;
+  animation: pulseGlow 0.85s ease-in-out infinite;
 }
 
 .rec-status-box {
   display: inline-flex;
   align-items: baseline;
   gap: 10px;
-  padding: 8px 14px;
+  padding: 8px 15px;
   border-radius: 12px;
-  background: rgba(255, 250, 240, 0.8);
-  border: 1px solid var(--line);
+  background: rgba(255, 240, 210, 0.04);
+  border: 1px solid rgba(212, 170, 90, 0.2);
 }
 
 .rec-timer {
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 1.15rem;
+  font-size: 1.16rem;
   font-weight: 800;
-  color: var(--ink);
+  color: var(--gold-bright);
 }
 
 .rec-state-text {
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
 }
 
 .rec-state-text.is-live {
-  color: var(--vermilion);
+  color: #ff9586;
 }
 
 /* 麥克風人聲開關 */
@@ -1097,12 +1287,12 @@ button {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   cursor: pointer;
   user-select: none;
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink-silk);
 }
 
 .mic-toggle input {
@@ -1116,9 +1306,9 @@ button {
   width: 42px;
   height: 24px;
   border-radius: 999px;
-  background: #c8b698;
-  border: 1px solid #a69170;
-  transition: background 180ms;
+  background: rgba(255, 240, 210, 0.14);
+  border: 1px solid var(--gold-dim);
+  transition: background 180ms, border-color 180ms;
 }
 
 .mic-track::after {
@@ -1129,14 +1319,14 @@ button {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #fffdf8;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  background: var(--ink-ivory);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
   transition: transform 180ms var(--ease-spring);
 }
 
 .mic-toggle input:checked + .mic-track {
-  background: #2e8969;
-  border-color: #1f664d;
+  background: #277d5f;
+  border-color: #62d8ad;
 }
 
 .mic-toggle input:checked + .mic-track::after {
@@ -1144,44 +1334,57 @@ button {
 }
 
 .mic-toggle input:disabled + .mic-track {
-  opacity: 0.55;
+  opacity: 0.45;
 }
 
 .rec-notice {
-  padding: 10px 14px;
+  padding: 11px 15px;
   border-radius: 12px;
-  background: #fff3dd;
-  border: 1px solid #dfb978;
-  color: #6b4310;
-  font-size: 0.88rem;
+  background: rgba(212, 170, 90, 0.12);
+  border: 1px solid rgba(212, 170, 90, 0.42);
+  color: var(--gold-bright);
+  font-size: 0.86rem;
   font-weight: 600;
+  line-height: 1.6;
 }
 
-/* 錄音列表 */
+/* 錄音作品簽條列表 */
 .recordings-list {
   display: grid;
   gap: 10px;
 }
 
 .rec-empty {
-  padding: 26px 16px;
+  padding: 28px 18px;
   border-radius: var(--radius-md);
-  border: 1.5px dashed var(--line-strong);
-  background: rgba(244, 236, 220, 0.55);
+  border: 1px dashed var(--gold-dim);
+  background: rgba(12, 9, 7, 0.42);
   text-align: center;
-  color: var(--ink-soft);
-  font-size: 0.92rem;
-  line-height: 1.7;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+  line-height: 1.8;
 }
 
 .rec-item {
+  position: relative;
   display: grid;
   gap: 10px;
-  padding: 14px 16px;
+  padding: 14px 16px 14px 20px;
   border-radius: var(--radius-md);
-  background: #fffdf8;
-  border: 1.5px solid var(--line);
-  box-shadow: 0 4px 12px rgba(72, 50, 28, 0.05);
+  background: linear-gradient(180deg, rgba(38, 29, 24, 0.9) 0%, rgba(25, 19, 16, 0.95) 100%);
+  border: 1px solid rgba(212, 170, 90, 0.24);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+}
+
+.rec-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--gold-bright), var(--cinnabar-bright));
 }
 
 .rec-item-top {
@@ -1202,27 +1405,28 @@ button {
 
 .rec-title-input {
   width: 100%;
-  max-width: 280px;
+  max-width: 300px;
   padding: 4px 8px;
   border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
   font-family: "Noto Serif TC", serif;
-  font-size: 1.02rem;
+  font-size: 1.04rem;
   font-weight: 700;
-  color: var(--ink);
+  letter-spacing: 0.04em;
+  color: var(--ink-ivory);
   transition: border-color 140ms, background 140ms;
 }
 
 .rec-title-input:hover {
-  border-color: var(--line);
-  background: #fbf6eb;
+  border-color: var(--gold-dim);
+  background: rgba(255, 240, 210, 0.04);
 }
 
 .rec-title-input:focus {
   outline: none;
-  border-color: var(--vermilion);
-  background: #fff;
+  border-color: var(--gold-bright);
+  background: rgba(14, 10, 8, 0.8);
 }
 
 .rec-meta {
@@ -1231,14 +1435,15 @@ button {
   flex-wrap: wrap;
   gap: 8px;
   font-size: 0.8rem;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
 }
 
 .mic-tag {
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
-  background: #d8efe6;
-  color: #1c664c;
+  background: rgba(77, 200, 150, 0.16);
+  border: 1px solid rgba(77, 200, 150, 0.4);
+  color: #93efcb;
   font-weight: 700;
 }
 
@@ -1253,34 +1458,37 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-width: 78px;
-  padding: 8px 14px;
-  border: 0;
+  min-width: 76px;
+  padding: 8px 15px;
+  border: 1px solid rgba(242, 210, 139, 0.45);
   border-radius: 999px;
-  background: linear-gradient(180deg, #352720 0%, #201713 100%);
-  color: var(--gold-bright);
-  font-size: 0.86rem;
-  font-weight: 800;
-  box-shadow: 0 3px 0 #0d0907;
-  transition: transform 110ms;
+  background: linear-gradient(180deg, #d5aa56 0%, #a5792b 100%);
+  color: #191208;
+  font-size: 0.84rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: transform 110ms, filter 120ms;
+}
+
+.play-btn:hover {
+  filter: brightness(1.08);
 }
 
 .play-btn:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #0d0907;
+  transform: translateY(1px);
 }
 
 .rec-range {
   flex: 1 1 150px;
-  accent-color: var(--vermilion);
+  accent-color: var(--gold-bright);
   cursor: pointer;
 }
 
 .rec-dur {
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.82rem;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
   min-width: 84px;
   text-align: right;
 }
@@ -1288,42 +1496,57 @@ button {
 .rec-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
 }
 
 .mini-btn {
-  padding: 7px 12px;
+  padding: 7px 13px;
   border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  background: #f7efe0;
-  color: var(--ink);
-  font-size: 0.82rem;
+  border: 1px solid var(--gold-dim);
+  background: rgba(255, 240, 210, 0.05);
+  color: var(--ink-silk);
+  font-size: 0.81rem;
   font-weight: 700;
-  transition: background 140ms, transform 100ms;
+  transition: background 140ms, border-color 140ms, color 140ms, transform 100ms;
 }
 
 .mini-btn:hover {
-  background: #efe1c6;
+  background: rgba(212, 170, 90, 0.14);
+  border-color: var(--gold-bright);
+  color: var(--gold-bright);
 }
 
 .mini-btn:active {
   transform: translateY(1px);
 }
 
+.mini-btn--gold {
+  flex: 0 0 auto;
+  border-color: rgba(242, 210, 139, 0.72);
+  background: linear-gradient(180deg, rgba(168, 124, 42, 0.42) 0%, rgba(102, 72, 22, 0.56) 100%);
+  color: #fff3d2;
+}
+
 .mini-btn--danger {
-  border-color: #dfa39c;
-  color: #9f2d21;
-  background: #fdf2f0;
+  border-color: rgba(222, 86, 71, 0.45);
+  color: #ffa598;
+  background: rgba(182, 59, 47, 0.14);
+}
+
+.mini-btn--danger:hover {
+  background: rgba(182, 59, 47, 0.28);
+  border-color: #ff8e7e;
+  color: #fff2ef;
 }
 
 .mini-btn--danger.is-armed {
-  background: #c8392b;
-  border-color: #a6281c;
+  background: #bd3529;
+  border-color: #ff9c8f;
   color: #fff;
 }
 
 /* =========================
-   「築是什麼？」彈窗
+   彈窗（典故 & 活動密碼管理）
    ========================= */
 .modal-backdrop {
   position: fixed;
@@ -1332,42 +1555,99 @@ button {
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(20, 14, 10, 0.56);
-  backdrop-filter: blur(5px);
+  background: rgba(6, 4, 3, 0.74);
+  backdrop-filter: blur(8px);
 }
 
 .modal-card {
-  width: min(500px, 100%);
-  max-height: calc(100vh - 36px);
+  width: min(508px, 100%);
+  max-height: calc(100vh - 28px);
   overflow-y: auto;
-  padding: 22px 24px 24px;
-  border-radius: var(--radius-lg);
-  background: var(--paper-card);
-  border: 2px solid var(--gold);
-  box-shadow: 0 24px 56px rgba(16, 10, 6, 0.38);
+  padding: 22px 24px 20px;
 }
 
 .modal-card--wide {
-  width: min(540px, 100%);
+  width: min(550px, 100%);
+}
+
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.modal-kicker {
+  font-size: 0.68rem;
+  letter-spacing: 0.28em;
+  color: var(--gold);
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.modal-head h2 {
+  font-family: "Noto Serif TC", serif;
+  font-size: 1.4rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-ivory);
 }
 
 .modal-sub {
-  margin-top: 2px;
+  margin-top: 4px;
   font-size: 0.84rem;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
 }
 
-/* =========================
-   活動密碼管理面板
-   ========================= */
+.modal-body {
+  display: grid;
+  gap: 14px;
+  font-size: 0.94rem;
+  line-height: 1.8;
+  color: var(--ink-silk);
+}
+
+.modal-body strong {
+  color: var(--gold-bright);
+}
+
+.scale-legend {
+  display: grid;
+  gap: 9px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(12, 9, 7, 0.65);
+  border: 1px solid var(--gold-dim);
+  font-size: 0.88rem;
+}
+
+.legend-tag {
+  display: inline-block;
+  padding: 2px 9px;
+  margin-right: 7px;
+  border-radius: 999px;
+  background: rgba(212, 170, 90, 0.2);
+  border: 1px solid var(--gold-line);
+  color: var(--gold-bright);
+  font-weight: 700;
+  font-size: 0.76rem;
+}
+
+.legend-tag--bian {
+  background: rgba(182, 59, 47, 0.34);
+  border-color: rgba(222, 86, 71, 0.65);
+  color: #ffc5bc;
+}
+
+/* 活動密碼管理面板 */
 .pass-current-box {
   display: grid;
-  gap: 12px;
-  padding: 16px;
-  border-radius: var(--radius-md);
-  background: linear-gradient(180deg, #271d18 0%, #1d1512 100%);
-  border: 1.5px solid rgba(212, 168, 87, 0.55);
-  color: #f8eedc;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: rgba(11, 8, 6, 0.78);
+  border: 1px solid var(--gold-line);
+  box-shadow: inset 0 2px 16px rgba(0, 0, 0, 0.55);
 }
 
 .pass-status-row {
@@ -1381,48 +1661,51 @@ button {
 .pass-status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 11px;
+  padding: 4px 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(248, 238, 220, 0.78);
-  font-size: 0.8rem;
+  background: rgba(255, 240, 210, 0.08);
+  border: 1px solid rgba(212, 170, 90, 0.24);
+  color: var(--ink-muted);
+  font-size: 0.78rem;
   font-weight: 800;
+  letter-spacing: 0.06em;
 }
 
 .pass-status-pill.is-open {
-  background: rgba(83, 211, 156, 0.2);
-  border: 1px solid rgba(83, 211, 156, 0.55);
-  color: #8bf2c3;
+  background: rgba(77, 200, 150, 0.16);
+  border-color: rgba(77, 200, 150, 0.55);
+  color: #93f1cd;
 }
 
 .pass-expire-text {
   font-size: 0.8rem;
-  color: rgba(248, 238, 220, 0.72);
+  color: var(--ink-muted);
 }
 
 .pass-code-stage {
   display: grid;
-  gap: 10px;
+  gap: 11px;
   text-align: center;
 }
 
 .pass-code-display {
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.34);
-  border: 1.5px dashed rgba(242, 207, 126, 0.55);
+  padding: 16px 18px;
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at center, rgba(212, 170, 90, 0.14) 0%, rgba(18, 13, 10, 0.9) 76%);
+  border: 1.5px dashed rgba(242, 210, 139, 0.56);
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: clamp(1.6rem, 5vw, 2.15rem);
+  font-size: clamp(1.7rem, 5vw, 2.25rem);
   font-weight: 900;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.18em;
   color: var(--gold-bright);
+  text-shadow: 0 0 24px rgba(242, 210, 139, 0.3);
   user-select: all;
 }
 
 .pass-label-display {
   font-size: 0.86rem;
-  color: rgba(248, 238, 220, 0.85);
+  color: var(--ink-silk);
 }
 
 .pass-stage-actions {
@@ -1433,14 +1716,14 @@ button {
 }
 
 .pass-idle-hint {
-  font-size: 0.88rem;
-  line-height: 1.65;
-  color: rgba(248, 238, 220, 0.78);
+  font-size: 0.86rem;
+  line-height: 1.7;
+  color: var(--ink-muted);
 }
 
 .pass-gen-form {
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .pass-field {
@@ -1449,9 +1732,10 @@ button {
 }
 
 .pass-field label {
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  color: var(--ink-soft);
+  color: var(--ink-silk);
+  letter-spacing: 0.04em;
 }
 
 .pass-input-row {
@@ -1461,113 +1745,69 @@ button {
 
 .pass-input {
   width: 100%;
-  padding: 10px 12px;
+  padding: 11px 13px;
   border-radius: 12px;
-  border: 1.5px solid var(--line-strong);
-  background: #fffdf8;
-  color: var(--ink);
-  font-size: 0.95rem;
+  border: 1px solid var(--gold-dim);
+  background: rgba(12, 9, 7, 0.8);
+  color: var(--ink-ivory);
+  font-size: 0.94rem;
+}
+
+.pass-input::placeholder {
+  color: rgba(156, 138, 114, 0.55);
 }
 
 .pass-input:focus {
   outline: none;
-  border-color: var(--vermilion);
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 3px rgba(242, 210, 139, 0.15);
 }
 
 .pass-input--code {
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 1.08rem;
   font-weight: 800;
-  letter-spacing: 0.1em;
-}
-
-.mini-btn--gold {
-  flex: 0 0 auto;
-  border-color: #c99a48;
-  background: linear-gradient(180deg, #fae8bd 0%, #ebd08c 100%);
-  color: #3a2408;
+  letter-spacing: 0.12em;
+  color: var(--gold-bright);
 }
 
 .duration-group {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 7px;
 }
 
 .dur-btn {
-  padding: 7px 13px;
+  padding: 7px 14px;
   border-radius: 999px;
-  border: 1.5px solid var(--line-strong);
-  background: #f5ecdc;
-  color: var(--ink-soft);
-  font-size: 0.84rem;
+  border: 1px solid var(--gold-dim);
+  background: rgba(15, 11, 9, 0.65);
+  color: var(--ink-muted);
+  font-size: 0.83rem;
   font-weight: 700;
   transition: background 140ms, color 140ms, border-color 140ms;
 }
 
+.dur-btn:hover {
+  color: var(--ink-ivory);
+}
+
 .dur-btn.is-active {
-  background: #2b201b;
-  border-color: #2b201b;
-  color: var(--gold-bright);
+  background: linear-gradient(180deg, #d5aa56 0%, #a5792b 100%);
+  border-color: var(--gold-bright);
+  color: #191208;
 }
 
 .pass-form-msg {
   min-height: 1.2em;
   font-size: 0.86rem;
   font-weight: 700;
-  color: #246f53;
+  color: #8df0c8;
   text-align: center;
 }
 
 .pass-form-msg.is-err {
-  color: #b13124;
-}
-
-.modal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.modal-head h2 {
-  font-family: "Noto Serif TC", serif;
-  font-size: 1.35rem;
-}
-
-.modal-body {
-  display: grid;
-  gap: 12px;
-  font-size: 0.95rem;
-  line-height: 1.75;
-  color: var(--ink);
-}
-
-.scale-legend {
-  display: grid;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #f1e5ce;
-  border: 1px solid var(--line-strong);
-  font-size: 0.88rem;
-}
-
-.legend-tag {
-  display: inline-block;
-  padding: 1px 8px;
-  margin-right: 6px;
-  border-radius: 999px;
-  background: #2b201b;
-  color: var(--gold-bright);
-  font-weight: 700;
-  font-size: 0.78rem;
-}
-
-.legend-tag--bian {
-  background: var(--vermilion);
-  color: #fff6ea;
+  color: #ff9c8c;
 }
 
 /* =========================
@@ -1580,7 +1820,7 @@ button {
     transform: scale(1);
   }
   50% {
-    opacity: 0.45;
+    opacity: 0.42;
     transform: scale(0.84);
   }
 }
@@ -1602,18 +1842,18 @@ button {
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(4.2);
+    transform: translate(-50%, -50%) scale(4.4);
   }
 }
 
 @keyframes bambooStrike {
   0% {
     opacity: 0.95;
-    transform: rotate(-10deg) scaleX(0.35);
+    transform: rotate(-11deg) scaleX(0.32);
   }
   100% {
     opacity: 0;
-    transform: rotate(-10deg) scaleX(1.2);
+    transform: rotate(-11deg) scaleX(1.25);
   }
 }
 
@@ -1624,7 +1864,7 @@ button {
 
   .instrument-stage,
   .recorder-panel {
-    padding: 12px;
+    padding: 15px 13px;
   }
 
   .stage-bar {
@@ -1632,19 +1872,22 @@ button {
     align-items: stretch;
   }
 
-  .wave-canvas {
+  .wave-frame {
     width: 100%;
+  }
+
+  .wave-canvas {
     height: 44px;
   }
 
   .note-col {
     grid-template-rows: 96px auto;
-    gap: 8px;
+    gap: 9px;
   }
 
   .pad-btn {
-    min-height: 98px;
-    padding: 13px 2px 9px;
+    min-height: 102px;
+    padding: 14px 2px 9px;
     border-radius: 13px;
   }
 
@@ -1660,11 +1903,11 @@ button {
 @media (max-width: 480px) {
   .studio {
     width: calc(100vw - 12px);
-    padding-top: 10px;
+    padding-top: 12px;
   }
 
   .instrument-stage {
-    padding: 10px 8px;
+    padding: 12px 8px;
   }
 
   .zhu-body {
@@ -1676,20 +1919,16 @@ button {
   }
 
   .note-col {
-    grid-template-rows: 80px auto;
+    grid-template-rows: 82px auto;
   }
 
   .pad-btn {
-    min-height: 96px;
+    min-height: 98px;
     padding: 14px 2px 8px;
   }
 
   .pad-bian-tag {
     top: -10px;
-    right: auto;
-    left: 50%;
-    transform: translateX(-50%);
-    white-space: nowrap;
     padding: 1px 5px;
     font-size: 0.6rem;
   }

@@ -750,30 +750,45 @@
       ctx2d.clearRect(0, 0, w, h);
 
       var analyser = root.ZhuAudio.getAnalyser();
-      ctx2d.lineWidth = 2.2;
       var grad = ctx2d.createLinearGradient(0, 0, w, 0);
-      grad.addColorStop(0, "rgba(212, 168, 87, 0.35)");
-      grad.addColorStop(0.5, "#f5cf7a");
-      grad.addColorStop(1, "rgba(224, 82, 69, 0.65)");
-      ctx2d.strokeStyle = grad;
+      grad.addColorStop(0, "rgba(207, 163, 82, 0.2)");
+      grad.addColorStop(0.28, "#e9c472");
+      grad.addColorStop(0.55, "#fff0c4");
+      grad.addColorStop(0.8, "#de6555");
+      grad.addColorStop(1, "rgba(207, 163, 82, 0.2)");
 
-      ctx2d.beginPath();
-      if (analyser) {
-        if (dataArr.length !== analyser.fftSize) {
-          dataArr = new Uint8Array(analyser.fftSize);
+      function traceWave(scaleY) {
+        ctx2d.beginPath();
+        if (analyser) {
+          if (dataArr.length !== analyser.fftSize) {
+            dataArr = new Uint8Array(analyser.fftSize);
+          }
+          analyser.getByteTimeDomainData(dataArr);
+          var sliceW = w / dataArr.length;
+          for (var i = 0; i < dataArr.length; i++) {
+            var v = (dataArr[i] - 128) / 128;
+            var y = h / 2 + v * (h * scaleY);
+            if (i === 0) ctx2d.moveTo(0, y);
+            else ctx2d.lineTo(i * sliceW, y);
+          }
+        } else {
+          ctx2d.moveTo(0, h / 2);
+          ctx2d.lineTo(w, h / 2);
         }
-        analyser.getByteTimeDomainData(dataArr);
-        var sliceW = w / dataArr.length;
-        for (var i = 0; i < dataArr.length; i++) {
-          var v = (dataArr[i] - 128) / 128;
-          var y = h / 2 + v * (h * 0.92);
-          if (i === 0) ctx2d.moveTo(0, y);
-          else ctx2d.lineTo(i * sliceW, y);
-        }
-      } else {
-        ctx2d.moveTo(0, h / 2);
-        ctx2d.lineTo(w, h / 2);
       }
+
+      // 外層柔和金霧光暈
+      ctx2d.save();
+      ctx2d.lineWidth = 5.5;
+      ctx2d.strokeStyle = "rgba(233, 196, 114, 0.16)";
+      traceWave(0.95);
+      ctx2d.stroke();
+      ctx2d.restore();
+
+      // 主描金聲線
+      ctx2d.lineWidth = 2.1;
+      ctx2d.strokeStyle = grad;
+      traceWave(0.92);
       ctx2d.stroke();
 
       root.requestAnimationFrame(draw);
@@ -800,7 +815,7 @@
     state.recTimerId = null;
     el.recToggleBtn.classList.remove("is-recording");
     el.recBtnLabel.textContent = "開始錄音";
-    el.recStateText.textContent = "待機中";
+    el.recStateText.textContent = "靜候起音";
     el.recStateText.classList.remove("is-live");
     el.recTimer.textContent = "00:00";
     el.micCheckbox.disabled = false;
