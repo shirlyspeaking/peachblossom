@@ -4,115 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>擊築・七聲｜桃花源</title>
-  <meta name="description" content="仿古戰國擊弦樂器「築」互動小應用。以宮商角徵羽與變徵、變宮七聲敲擊發聲，支援錄音保存與下載。">
+  <meta name="description" content="仿古戰國擊弦樂器「築」互動小應用。以宮商角徵羽與變徵、變宮七聲敲擊發聲，音越高戰國賓客越怒髮衝冠，並支援錄音保存與下載。">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2316110e'/><rect x='8' y='8' width='84' height='84' rx='16' fill='none' stroke='%23d4aa5a' stroke-width='3'/><text x='50' y='70' text-anchor='middle' font-size='54' fill='%23e7c06f' font-family='serif'>築</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@500;700;900&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261215d">
+  <link rel="stylesheet" href="style.css?v=20261215e">
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
   <div class="silk-grain" aria-hidden="true"></div>
 
-  <!-- 活動密碼啟門畫面（僅非開發者且尚未驗證本次活動密碼時顯示） -->
-  <section id="event-gate" class="auth-gate" aria-label="活動通行驗證" hidden>
-    <div class="gate-shell">
-      <a class="back-pill gate-back" href="../index.html">← 返回桃花源</a>
-
-      <div class="gate-card lacquer-frame">
-        <span class="corner-orn corner-orn--tl" aria-hidden="true"></span>
-        <span class="corner-orn corner-orn--tr" aria-hidden="true"></span>
-        <span class="corner-orn corner-orn--bl" aria-hidden="true"></span>
-        <span class="corner-orn corner-orn--br" aria-hidden="true"></span>
-
-        <div class="gate-emblem" aria-hidden="true">
-          <svg viewBox="0 0 104 104" fill="none">
-            <rect x="6" y="6" width="92" height="92" rx="22" fill="#17110e" stroke="#d4aa5a" stroke-width="1.8"/>
-            <rect x="13" y="13" width="78" height="78" rx="16" stroke="#b63e32" stroke-width="1.2" opacity="0.82"/>
-            <line x1="28" y1="25" x2="28" y2="79" stroke="#d9a84e" stroke-width="1.6" opacity="0.7"/>
-            <line x1="36" y1="25" x2="36" y2="79" stroke="#dfd6c4" stroke-width="1.5" opacity="0.65"/>
-            <line x1="44" y1="25" x2="44" y2="79" stroke="#459d82" stroke-width="1.6" opacity="0.78"/>
-            <line x1="52" y1="25" x2="52" y2="79" stroke="#dc5244" stroke-width="2.2"/>
-            <line x1="60" y1="25" x2="60" y2="79" stroke="#d87a43" stroke-width="1.6" opacity="0.78"/>
-            <line x1="68" y1="25" x2="68" y2="79" stroke="#4a8dc0" stroke-width="1.6" opacity="0.78"/>
-            <line x1="76" y1="25" x2="76" y2="79" stroke="#9e6ac7" stroke-width="1.6" opacity="0.75"/>
-            <line x1="21" y1="59" x2="83" y2="43" stroke="#f5dfa9" stroke-width="4.2" stroke-linecap="round"/>
-            <line x1="21" y1="59" x2="83" y2="43" stroke="#784e1d" stroke-width="1.2" stroke-linecap="round" opacity="0.5"/>
-          </svg>
-        </div>
-
-        <p class="gate-kicker">戰國禮樂 ・ 擊弦七聲</p>
-        <h1 class="gate-title">擊築<span class="seal-stamp">七聲</span></h1>
-
-        <div id="gate-checking" class="gate-checking" aria-live="polite">
-          <span class="pulse-dot" aria-hidden="true"></span>
-          <span>正在核驗活動開放狀態…</span>
-        </div>
-
-        <!-- 訪客輸入本次活動特定密碼 -->
-        <div id="gate-visitor" hidden>
-          <p id="gate-event-badge" class="gate-event-badge" hidden></p>
-          <p id="gate-desc" class="gate-desc">請輸入本次活動開放的特定密碼，啟門試擊古築。</p>
-
-          <form id="event-form" class="gate-form" autocomplete="off">
-            <label class="gate-label" for="event-password">本次活動密碼</label>
-            <input
-              id="event-password"
-              class="gate-input"
-              name="password"
-              type="text"
-              inputmode="text"
-              autocapitalize="characters"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="例如 ZHU-7K4M"
-              required
-            >
-            <p class="gate-hint">大小寫與連字號皆可省略。</p>
-            <button id="event-submit" class="cta-btn" type="submit">啟門擊築</button>
-            <p id="event-error" class="gate-error" role="alert" aria-live="assertive"></p>
-          </form>
-
-          <div id="gate-closed" class="gate-closed" hidden>
-            <p class="gate-desc">雅室暫閉，目前尚未開放活動。請靜候老師公布本次活動密碼。</p>
-            <button id="gate-refresh" class="cta-btn cta-btn--gold" type="button">重新檢查開放狀態</button>
-          </div>
-        </div>
-
-        <!-- 開發者／老師一次驗證後 14 天內直進免密碼 -->
-        <div id="gate-dev" hidden>
-          <p class="gate-desc">開發者／老師驗證一次後，本機十四日內免密碼直入雅室，並可隨時生成活動密碼。</p>
-          <form id="dev-form" class="gate-form" autocomplete="off">
-            <label class="gate-label" for="dev-password">開發者／老師密碼</label>
-            <input
-              id="dev-password"
-              class="gate-input"
-              name="devPassword"
-              type="password"
-              autocomplete="current-password"
-              placeholder="輸入桃花源站長或老師密碼"
-              required
-            >
-            <button id="dev-submit" class="cta-btn" type="submit">直接進入並管理活動</button>
-            <p id="dev-error" class="gate-error" role="alert" aria-live="assertive"></p>
-          </form>
-        </div>
-
-        <div id="gate-offline" class="gate-offline" hidden>
-          <p id="gate-offline-msg" class="gate-error" role="alert"></p>
-          <button id="gate-retry" class="cta-btn cta-btn--gold" type="button">重新連線</button>
-        </div>
-
-        <div id="gate-mode-bar" class="gate-mode-bar" hidden>
-          <button id="gate-mode-switch" class="gate-link-btn" type="button">我是開發者／老師 →</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 主樂器與藏音匣 -->
-  <div id="studio" class="studio" hidden>
+  <!-- 主樂器、易水戰國群像與藏音匣（直接進入，無須登入密碼） -->
+  <div id="studio" class="studio">
     <header class="topbar">
       <div class="topbar-left">
         <a class="back-pill" href="../index.html">← 桃花源</a>
@@ -125,11 +29,6 @@
         </div>
       </div>
       <div class="topbar-right">
-        <span id="event-active-tag" class="event-tag" hidden></span>
-        <button id="pass-manage-btn" class="pass-chip" type="button" hidden>
-          <span id="pass-chip-dot" class="pass-dot" aria-hidden="true"></span>
-          <span id="pass-chip-label">活動密碼</span>
-        </button>
         <button id="info-btn" class="icon-chip" type="button" aria-label="什麼是築？">典故・築</button>
       </div>
     </header>
@@ -148,7 +47,7 @@
             <span id="note-seal" class="note-seal">雅</span>
             <div class="now-meta">
               <strong id="note-name">輕叩絲弦或玉牌，試擊古築</strong>
-              <span id="note-sub">支援多指連敲與滑動掃弦<span class="desktop-only"> ・ 鍵盤 A–J 或數字 1–7 皆可擊音</span></span>
+              <span id="note-sub">音越高，下方戰國賓客越怒髮衝冠<span class="desktop-only"> ・ 鍵盤 A–J 或數字 1–7 皆可擊音</span></span>
             </div>
           </div>
 
@@ -201,6 +100,28 @@
             <span class="orn-line"></span>
           </div>
         </div>
+
+        <!-- 易水聽築・戰國 Q 版賓客群像台（音越高越怒髮衝冠） -->
+        <div id="crowd-stage" class="crowd-stage" aria-label="易水戰國賓客聽樂反應">
+          <div class="crowd-head">
+            <p id="crowd-caption" class="crowd-caption">易水之濱 ・ 賓客白衣冠以聽</p>
+            <div class="crowd-meter" aria-label="怒髮衝冠氣勢值">
+              <span id="crowd-meter-text" class="crowd-meter-text">靜聽雅樂</span>
+              <div class="crowd-meter-bar" aria-hidden="true">
+                <div id="crowd-meter-fill" class="crowd-meter-fill"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="crowd-scene">
+            <svg class="crowd-backdrop" viewBox="0 0 960 150" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 112 Q120 74 250 100 T520 92 T780 104 T960 88 L960 150 L0 150 Z" fill="rgba(212, 170, 90, 0.055)"/>
+              <path d="M0 124 Q180 96 360 118 T720 110 T960 120 L960 150 L0 150 Z" fill="rgba(182, 59, 47, 0.06)"/>
+              <path d="M0 138 Q120 132 240 138 T480 138 T720 138 T960 138" fill="none" stroke="rgba(212, 170, 90, 0.24)" stroke-width="1"/>
+            </svg>
+            <div id="crowd-list" class="crowd-list"></div>
+          </div>
+        </div>
       </section>
 
       <!-- 藏音匣（錄音與保存專區） -->
@@ -239,85 +160,6 @@
     </main>
   </div>
 
-  <!-- 開發者／老師專用：活動開放密碼管理彈窗 -->
-  <div id="pass-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pass-modal-title" hidden>
-    <article class="modal-card modal-card--wide lacquer-frame">
-      <span class="corner-orn corner-orn--tl" aria-hidden="true"></span>
-      <span class="corner-orn corner-orn--tr" aria-hidden="true"></span>
-      <header class="modal-head">
-        <div>
-          <p class="modal-kicker">雅集通行 ・ 限時開放</p>
-          <h2 id="pass-modal-title">活動開放密碼</h2>
-          <p class="modal-sub">開發者免密碼直入；學生須輸入本次活動密碼方可啟門。</p>
-        </div>
-        <button id="pass-close" class="icon-chip" type="button" aria-label="關閉視窗">關閉</button>
-      </header>
-
-      <div class="modal-body">
-        <p id="pass-deploy-warn" class="rec-notice" hidden></p>
-
-        <div id="pass-current-box" class="pass-current-box">
-          <div class="pass-status-row">
-            <span id="pass-status-pill" class="pass-status-pill">未開放</span>
-            <span id="pass-expire-text" class="pass-expire-text"></span>
-          </div>
-
-          <div id="pass-code-stage" class="pass-code-stage" hidden>
-            <div id="pass-code-display" class="pass-code-display"></div>
-            <p id="pass-label-display" class="pass-label-display" hidden></p>
-            <div class="pass-stage-actions">
-              <button id="pass-copy-btn" class="mini-btn mini-btn--gold" type="button">複製密碼</button>
-              <button id="pass-close-event-btn" class="mini-btn mini-btn--danger" type="button">關閉本次活動</button>
-            </div>
-          </div>
-
-          <p id="pass-idle-hint" class="pass-idle-hint">目前未開放給訪客，僅開發者／老師可直接進入。下方可立即生成本次活動密碼。</p>
-        </div>
-
-        <form id="pass-gen-form" class="pass-gen-form" autocomplete="off">
-          <div class="pass-field">
-            <label for="pass-code-input">本次活動特定密碼（至少 4 碼，可隨機生成或自訂）</label>
-            <div class="pass-input-row">
-              <input
-                id="pass-code-input"
-                class="pass-input pass-input--code"
-                type="text"
-                maxlength="24"
-                spellcheck="false"
-                placeholder="例如 ZHU-7K4M"
-              >
-              <button id="pass-random-btn" class="mini-btn mini-btn--gold" type="button">隨機生成</button>
-            </div>
-          </div>
-
-          <div class="pass-field">
-            <label for="pass-label-input">活動備註（選填，會顯示於學生啟門頁）</label>
-            <input
-              id="pass-label-input"
-              class="pass-input"
-              type="text"
-              maxlength="40"
-              placeholder="例如：八年甲班・易水擊築體驗"
-            >
-          </div>
-
-          <div class="pass-field">
-            <label>開放時長</label>
-            <div class="duration-group" role="group" aria-label="開放時長">
-              <button type="button" class="dur-btn" data-hours="1">1 小時</button>
-              <button type="button" class="dur-btn is-active" data-hours="3">3 小時</button>
-              <button type="button" class="dur-btn" data-hours="24">24 小時</button>
-              <button type="button" class="dur-btn" data-hours="0">不限時</button>
-            </div>
-          </div>
-
-          <button id="pass-open-btn" class="cta-btn" type="submit">生成並開放本次活動</button>
-          <p id="pass-form-msg" class="pass-form-msg" role="status" aria-live="polite"></p>
-        </form>
-      </div>
-    </article>
-  </div>
-
   <!-- 「築是什麼？」典故彈窗 -->
   <div id="info-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="info-modal-title" hidden>
     <article class="modal-card lacquer-frame">
@@ -335,13 +177,14 @@
         <p>《史記・刺客列傳》載易水送別一幕：「<strong>高漸離擊築，荊軻和而歌，為變徵之聲，士皆垂淚涕泣……復為慷慨羽聲，士皆瞋目，髮盡上指冠。</strong>」</p>
         <div class="scale-legend">
           <div><span class="legend-tag">五正聲</span> 宮（1）・商（2）・角（3）・徵（5）・羽（6）</div>
-          <div><span class="legend-tag legend-tag--bian">二變調</span> <strong>變徵（#4）</strong>蒼涼轉折、<strong>變宮（7）</strong>幽微游移，合稱先秦雅樂七聲。</div>
+          <div><span class="legend-tag legend-tag--bian">二變調</span> <strong>變徵（#4）</strong>蒼涼轉折（低中音敲響可令賓客垂淚）、<strong>變宮（7）</strong>幽微游移，合稱先秦雅樂七聲。</div>
         </div>
       </div>
     </article>
   </div>
 
-  <script src="audio.js?v=20261215d"></script>
-  <script src="app.js?v=20261215d"></script>
+  <script src="audio.js?v=20261215e"></script>
+  <script src="crowd.js?v=20261215e"></script>
+  <script src="app.js?v=20261215e"></script>
 </body>
 </html>

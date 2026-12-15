@@ -1,207 +1,111 @@
-/**
- * 擊築・七聲 — 開發者直進、每次活動開放密碼管理、主互動與 IndexedDB 錄音保存
- */
+/* 擊築・七聲 主控制器：直接進入演奏、戰國賓客怒髮衝冠特效與本機藏音匣 */
 (function (root) {
   "use strict";
 
-  var APP_ID = "ji-zhu";
-  var DB_NAME = "ji-zhu-recordings-v1";
-  var STORE_NAME = "takes";
-  var CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  var DB_NAME = "ji_zhu_recordings_v1";
+  var STORE_NAME = "recordings";
 
-  var ERR_TEXT = {
-    wrong_password: "密碼不對，請再確認一次。",
-    too_many_attempts: "嘗試次數過多，請稍後再試。",
-    password_required: "請輸入密碼。",
-    event_closed: "目前尚未開放活動，請向老師確認本次活動密碼。",
-    code_too_short: "活動密碼至少需要 4 個字元。",
-    forbidden: "只有開發者或老師才能管理活動密碼。",
-    network: "無法連線至桃花源服務（auth.peachspring.cc），請確認網路後重試。"
-  };
-
-  // 古韻示範曲譜：[音階索引(0~6), 間隔毫秒, 力度]
+  // 兩段古韻示範（對應《史記・刺客列傳》易水送別）
   var DEMOS = {
     bianzhi: {
-      label: "變徵悲聲",
-      striker: "bamboo",
+      name: "變徵悲聲",
       octave: 0,
+      striker: "bamboo",
       steps: [
-        [3, 0, 0.95],     // 變徵
-        [4, 420, 0.82],   // 徵
-        [3, 380, 0.95],   // 變徵
-        [2, 460, 0.82],   // 角
-        [0, 520, 0.9],    // 宮
-        [3, 520, 1.0],    // 變徵
-        [2, 360, 0.8],    // 角
-        [1, 360, 0.78],   // 商
-        [0, 520, 0.95]    // 宮
+        [3, 0], [2, 460], [1, 900], [0, 1420],
+        [3, 2100], [4, 2550], [3, 3050], [2, 3580], [1, 4120], [0, 4700]
       ]
     },
     yu: {
-      label: "慷慨羽聲",
+      name: "慷慨羽聲",
+      octave: 1,
       striker: "bamboo",
-      octave: 0,
       steps: [
-        [5, 0, 1.0],      // 羽
-        [5, 220, 0.88],   // 羽
-        [6, 220, 0.92],   // 變宮
-        [5, 260, 1.0],    // 羽
-        [4, 240, 0.88],   // 徵
-        [2, 260, 0.85],   // 角
-        [4, 220, 0.9],    // 徵
-        [5, 240, 1.0],    // 羽
-        [6, 220, 0.95],   // 變宮
-        [5, 360, 1.0]     // 羽
+        [5, 0], [5, 290], [4, 580], [5, 860], [6, 1140], [5, 1450],
+        [4, 1840], [2, 2160], [4, 2480], [5, 2800], [5, 3140], [6, 3480], [5, 3860]
       ]
     }
   };
 
   var state = {
-    isManager: false,
-    apiNeedsDeploy: false,
-    eventActive: false,
-    currentEvent: null,
-    visitorEventLabel: "",
-    gateMode: "visitor", // "visitor" | "dev"
-    selectedHours: 3,
     octave: 0,
     striker: "bamboo",
     isSweeping: false,
     lastSweepIdx: -1,
-    demoTimers: [],
     activeDemo: null,
+    demoTimers: [],
+    isRecording: false,
     recStartMs: 0,
     recTimerId: null,
-    recUsedMic: false,
-    takes: [],
+    recordings: [],
     playingId: null,
     playingAudio: null,
-    playingUrl: null,
-    armedDeleteId: null
+    waveRafId: null
   };
 
   var el = {};
+  var crowd = null;
 
   function $(id) {
     return document.getElementById(id);
   }
 
-  function authBase() {
-    if (typeof root.PEACHBLOSSOM_AUTH_BASE === "string" && root.PEACHBLOSSOM_AUTH_BASE.trim()) {
-      return root.PEACHBLOSSOM_AUTH_BASE.replace(/\/$/, "");
-    }
-    var h = root.location.hostname;
-    if (h === "localhost" || h === "127.0.0.1") {
-      return "http://" + h + ":8787";
-    }
-    return "https://auth.peachspring.cc";
-  }
-
-  function apiRequest(path, body) {
-    var opt = { credentials: "include", cache: "no-store", headers: {} };
-    if (body !== undefined) {
-      opt.method = "POST";
-      opt.headers["Content-Type"] = "application/json";
-      opt.body = JSON.stringify(body);
-    }
-    return fetch(authBase() + path, opt).then(
-      function (res) {
-        return res.json().then(
-          function (data) {
-            data._status = res.status;
-            return data;
-          },
-          function () {
-            return { ok: false, error: "http_" + res.status, _status: res.status };
-          }
-        );
-      },
-      function () {
-        return { ok: false, error: "network", _status: 0 };
-      }
-    );
-  }
-
-  function errMsg(code) {
-    return ERR_TEXT[code] || "操作失敗（" + (code || "未知錯誤") + "）";
-  }
-
-  function escHtml(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
-
   function formatDuration(sec) {
-    var total = Math.max(0, Math.round(sec || 0));
-    var m = Math.floor(total / 60);
-    var s = total % 60;
-    return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+    var s = Math.max(0, Math.round(sec || 0));
+    var mm = String(Math.floor(s / 60)).padStart(2, "0");
+    var ss = String(s % 60).padStart(2, "0");
+    return mm + ":" + ss;
   }
 
-  function formatDateTime(tsMs) {
-    try {
-      return new Intl.DateTimeFormat("zh-Hant", {
-        month: "numeric",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false
-      }).format(new Date(tsMs));
-    } catch (_) {
-      return new Date(tsMs).toLocaleString();
-    }
+  function formatDateTime(ts) {
+    var d = new Date(ts);
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    var hh = String(d.getHours()).padStart(2, "0");
+    var mm = String(d.getMinutes()).padStart(2, "0");
+    return m + "/" + day + " " + hh + ":" + mm;
   }
 
-  function randomCode() {
-    var bytes = new Uint8Array(4);
-    if (root.crypto && root.crypto.getRandomValues) {
-      root.crypto.getRandomValues(bytes);
-    } else {
-      for (var i = 0; i < 4; i++) bytes[i] = Math.floor(Math.random() * 256);
+  function showRecNotice(msg) {
+    if (!msg) {
+      el.recNotice.hidden = true;
+      el.recNotice.textContent = "";
+      return;
     }
-    var out = "";
-    for (var j = 0; j < 4; j++) {
-      out += CODE_ALPHABET[bytes[j] % CODE_ALPHABET.length];
-    }
-    return "ZHU-" + out;
+    el.recNotice.textContent = msg;
+    el.recNotice.hidden = false;
   }
 
   /* =========================
-     IndexedDB 錄音保存層
+     IndexedDB 藏音匣保存層
      ========================= */
-  var dbPromise = null;
-
-  function openDb() {
-    if (dbPromise) return dbPromise;
-    dbPromise = new Promise(function (resolve, reject) {
+  function openDB() {
+    return new Promise(function (resolve, reject) {
       if (!root.indexedDB) {
         reject(new Error("瀏覽器不支援 IndexedDB"));
         return;
       }
       var req = root.indexedDB.open(DB_NAME, 1);
-      req.onupgradeneeded = function () {
-        var db = req.result;
+      req.onupgradeneeded = function (e) {
+        var db = e.target.result;
         if (!db.objectStoreNames.contains(STORE_NAME)) {
           var store = db.createObjectStore(STORE_NAME, { keyPath: "id" });
-          store.createIndex("owner", "owner", { unique: false });
+          store.createIndex("createdAt", "createdAt", { unique: false });
         }
       };
       req.onsuccess = function () { resolve(req.result); };
-      req.onerror = function () { reject(req.error || new Error("開啟錄音庫失敗")); };
+      req.onerror = function () { reject(req.error || new Error("開啟資料庫失敗")); };
     });
-    return dbPromise;
   }
 
-  function dbGetAllTakes() {
-    return openDb().then(function (db) {
+  function dbGetAll() {
+    return openDB().then(function (db) {
       return new Promise(function (resolve, reject) {
         var tx = db.transaction(STORE_NAME, "readonly");
         var req = tx.objectStore(STORE_NAME).getAll();
         req.onsuccess = function () {
-          var list = (req.result || []).slice().sort(function (a, b) {
-            return b.createdAt - a.createdAt;
-          });
+          var list = req.result || [];
+          list.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
           resolve(list);
         };
         req.onerror = function () { reject(req.error); };
@@ -209,19 +113,19 @@
     });
   }
 
-  function dbPutTake(take) {
-    return openDb().then(function (db) {
+  function dbPut(item) {
+    return openDB().then(function (db) {
       return new Promise(function (resolve, reject) {
         var tx = db.transaction(STORE_NAME, "readwrite");
-        tx.objectStore(STORE_NAME).put(take);
+        tx.objectStore(STORE_NAME).put(item);
         tx.oncomplete = function () { resolve(); };
         tx.onerror = function () { reject(tx.error); };
       });
     });
   }
 
-  function dbDeleteTake(id) {
-    return openDb().then(function (db) {
+  function dbDelete(id) {
+    return openDB().then(function (db) {
       return new Promise(function (resolve, reject) {
         var tx = db.transaction(STORE_NAME, "readwrite");
         tx.objectStore(STORE_NAME).delete(id);
@@ -232,355 +136,49 @@
   }
 
   /* =========================
-     進入權限與活動密碼管理
-     ========================= */
-  function syncManagerUi() {
-    if (state.isManager) {
-      el.passManageBtn.hidden = false;
-      el.eventActiveTag.hidden = true;
-      el.passChipDot.classList.toggle("is-open", state.eventActive);
-      el.passChipLabel.textContent = state.eventActive ? "活動開放中" : "活動密碼";
-    } else {
-      el.passManageBtn.hidden = true;
-      if (state.visitorEventLabel) {
-        el.eventActiveTag.hidden = false;
-        el.eventActiveTag.textContent = state.visitorEventLabel;
-      } else {
-        el.eventActiveTag.hidden = true;
-      }
-    }
-
-    if (!el.passModal.hidden) {
-      renderPassModal();
-    }
-  }
-
-  function enterStudio() {
-    el.eventGate.hidden = true;
-    el.studio.hidden = false;
-    syncManagerUi();
-    loadTakes();
-    startWaveLoop();
-  }
-
-  function renderGateView() {
-    el.eventGate.hidden = false;
-    el.studio.hidden = true;
-    el.gateChecking.hidden = true;
-    el.gateOffline.hidden = true;
-    el.gateModeBar.hidden = false;
-
-    if (state.gateMode === "dev") {
-      el.gateVisitor.hidden = true;
-      el.gateDev.hidden = false;
-      el.gateModeSwitch.textContent = "← 返回活動密碼入口";
-      el.devError.textContent = "";
-      setTimeout(function () { el.devPassword.focus(); }, 30);
-      return;
-    }
-
-    el.gateDev.hidden = true;
-    el.gateVisitor.hidden = false;
-    el.gateModeSwitch.textContent = "我是開發者／老師 →";
-
-    if (state.eventActive) {
-      el.eventForm.hidden = false;
-      el.gateClosed.hidden = true;
-      el.gateDesc.hidden = false;
-      el.eventError.textContent = "";
-      if (state.visitorEventLabel) {
-        el.gateEventBadge.hidden = false;
-        el.gateEventBadge.textContent = "本次活動：" + state.visitorEventLabel;
-      } else {
-        el.gateEventBadge.hidden = false;
-        el.gateEventBadge.textContent = "活動開放中";
-      }
-      setTimeout(function () { el.eventPassword.focus(); }, 30);
-    } else {
-      el.eventForm.hidden = true;
-      el.gateClosed.hidden = false;
-      el.gateDesc.hidden = true;
-      el.gateEventBadge.hidden = true;
-    }
-  }
-
-  function showGateOffline(msg) {
-    el.eventGate.hidden = false;
-    el.studio.hidden = true;
-    el.gateChecking.hidden = true;
-    el.gateVisitor.hidden = true;
-    el.gateDev.hidden = true;
-    el.gateModeBar.hidden = true;
-    el.gateOffline.hidden = false;
-    el.gateOfflineMsg.textContent = msg;
-  }
-
-  function checkAccess() {
-    if (el.studio.hidden) {
-      el.eventGate.hidden = false;
-      el.gateChecking.hidden = false;
-      el.gateVisitor.hidden = true;
-      el.gateDev.hidden = true;
-      el.gateOffline.hidden = true;
-      el.gateModeBar.hidden = true;
-    }
-
-    apiRequest("/event-pass/" + APP_ID + "/status").then(function (d) {
-      if (d._status === 0) {
-        showGateOffline(ERR_TEXT.network);
-        return;
-      }
-
-      // 若中央 Worker 尚未重新部署新路由，降級檢查 /auth/session 讓開發者照樣直接進入
-      if (d._status === 404) {
-        state.apiNeedsDeploy = true;
-        apiRequest("/auth/session").then(function (s) {
-          if (s._status === 0) {
-            showGateOffline(ERR_TEXT.network);
-            return;
-          }
-          var role = s.authenticated && s.user ? s.user.role : "";
-          if (role === "admin" || role === "teacher") {
-            state.isManager = true;
-            state.eventActive = false;
-            state.currentEvent = null;
-            enterStudio();
-          } else {
-            state.isManager = false;
-            state.eventActive = false;
-            state.gateMode = "visitor";
-            renderGateView();
-          }
-        });
-        return;
-      }
-
-      state.apiNeedsDeploy = false;
-      state.isManager = Boolean(d.isManager);
-      state.eventActive = Boolean(d.active);
-      state.currentEvent = d.current || null;
-      state.visitorEventLabel = d.label || (d.current && d.current.label) || "";
-
-      if (d.allowed || state.isManager) {
-        enterStudio();
-      } else {
-        state.gateMode = "visitor";
-        renderGateView();
-      }
-    });
-  }
-
-  function handleEventSubmit(e) {
-    e.preventDefault();
-    var pw = el.eventPassword.value.trim();
-    if (!pw) {
-      el.eventError.textContent = ERR_TEXT.password_required;
-      el.eventPassword.focus();
-      return;
-    }
-
-    el.eventError.textContent = "";
-    el.eventSubmit.disabled = true;
-
-    apiRequest("/event-pass/" + APP_ID + "/verify", { password: pw }).then(function (d) {
-      el.eventSubmit.disabled = false;
-      if (!d.ok) {
-        el.eventError.textContent = errMsg(d.error);
-        if (d.error === "event_closed") {
-          state.eventActive = false;
-          renderGateView();
-        } else {
-          el.eventPassword.select();
-        }
-        return;
-      }
-      el.eventPassword.value = "";
-      state.visitorEventLabel = d.label || state.visitorEventLabel;
-      enterStudio();
-    });
-  }
-
-  function handleDevSubmit(e) {
-    e.preventDefault();
-    var pw = el.devPassword.value.trim();
-    if (!pw) {
-      el.devError.textContent = ERR_TEXT.password_required;
-      el.devPassword.focus();
-      return;
-    }
-
-    el.devError.textContent = "";
-    el.devSubmit.disabled = true;
-
-    apiRequest("/auth/password/login", { password: pw }).then(function (d) {
-      el.devSubmit.disabled = false;
-      if (!d.ok) {
-        el.devError.textContent = errMsg(d.error);
-        el.devPassword.select();
-        return;
-      }
-      el.devPassword.value = "";
-      checkAccess();
-    });
-  }
-
-  /* =========================
-     活動密碼管理彈窗（開發者／老師）
-     ========================= */
-  function setPassFormMsg(msg, isErr) {
-    el.passFormMsg.textContent = msg || "";
-    el.passFormMsg.classList.toggle("is-err", Boolean(isErr));
-  }
-
-  function renderPassModal() {
-    if (state.apiNeedsDeploy) {
-      el.passDeployWarn.hidden = false;
-      el.passDeployWarn.textContent =
-        "雲端活動密碼 API 尚未部署：請在 workers/auth 執行 npx wrangler deploy，之後產生的活動密碼就會即時同步到學生端。";
-    } else {
-      el.passDeployWarn.hidden = true;
-      el.passDeployWarn.textContent = "";
-    }
-
-    var cur = state.currentEvent;
-    if (state.eventActive && cur) {
-      el.passStatusPill.textContent = "活動開放中";
-      el.passStatusPill.classList.add("is-open");
-      el.passExpireText.textContent = cur.expiresAt
-        ? "有效至 " + formatDateTime(cur.expiresAt * 1000)
-        : "手動關閉前持續有效";
-      el.passCodeStage.hidden = false;
-      el.passIdleHint.hidden = true;
-      el.passCodeDisplay.textContent = cur.code;
-      if (cur.label) {
-        el.passLabelDisplay.hidden = false;
-        el.passLabelDisplay.textContent = "活動備註：" + cur.label;
-      } else {
-        el.passLabelDisplay.hidden = true;
-      }
-      el.passOpenBtn.textContent = "更換為新活動密碼";
-    } else {
-      el.passStatusPill.textContent = "目前未開放";
-      el.passStatusPill.classList.remove("is-open");
-      el.passExpireText.textContent = "僅開發者／老師可直接進入";
-      el.passCodeStage.hidden = true;
-      el.passIdleHint.hidden = false;
-      el.passOpenBtn.textContent = "生成並開放本次活動";
-    }
-  }
-
-  function openPassModal() {
-    if (!state.isManager) return;
-    setPassFormMsg("", false);
-    if (!el.passCodeInput.value.trim()) {
-      el.passCodeInput.value = randomCode();
-    }
-    renderPassModal();
-    el.passModal.hidden = false;
-    el.passCodeInput.focus();
-  }
-
-  function handlePassGenerateSubmit(e) {
-    e.preventDefault();
-    if (!state.isManager) return;
-    if (state.apiNeedsDeploy) {
-      setPassFormMsg("請先部署 workers/auth 後再啟用雲端活動密碼。", true);
-      return;
-    }
-
-    var code = el.passCodeInput.value.trim() || randomCode();
-    var label = el.passLabelInput.value.trim();
-    el.passCodeInput.value = code;
-    el.passOpenBtn.disabled = true;
-    setPassFormMsg("", false);
-
-    apiRequest("/event-pass/" + APP_ID + "/manage", {
-      action: "open",
-      code: code,
-      label: label,
-      durationHours: state.selectedHours > 0 ? state.selectedHours : null
-    }).then(function (d) {
-      el.passOpenBtn.disabled = false;
-      if (!d.ok) {
-        setPassFormMsg(errMsg(d.error), true);
-        return;
-      }
-      state.eventActive = true;
-      state.currentEvent = d.current;
-      syncManagerUi();
-      renderPassModal();
-      setPassFormMsg("本次活動密碼已啟用：" + d.current.code, false);
-    });
-  }
-
-  function handleCloseEvent() {
-    if (!state.isManager || state.apiNeedsDeploy) return;
-    el.passCloseEventBtn.disabled = true;
-    setPassFormMsg("", false);
-
-    apiRequest("/event-pass/" + APP_ID + "/manage", { action: "close" }).then(function (d) {
-      el.passCloseEventBtn.disabled = false;
-      if (!d.ok) {
-        setPassFormMsg(errMsg(d.error), true);
-        return;
-      }
-      state.eventActive = false;
-      state.currentEvent = null;
-      syncManagerUi();
-      renderPassModal();
-      setPassFormMsg("已關閉本次活動，一般訪客目前無法進入。", false);
-    });
-  }
-
-  function handleCopyCode() {
-    var code = state.currentEvent && state.currentEvent.code;
-    if (!code) return;
-    var done = function () {
-      var prev = el.passCopyBtn.textContent;
-      el.passCopyBtn.textContent = "已複製！";
-      setTimeout(function () { el.passCopyBtn.textContent = prev; }, 1400);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(done, function () {
-        setPassFormMsg("請直接反白複製密碼：" + code, false);
-      });
-    } else {
-      setPassFormMsg("請直接反白複製密碼：" + code, false);
-    }
-  }
-
-  /* =========================
-     渲染七聲築面與互動
+     樂器面板建置與互動
      ========================= */
   function buildStringsBoard() {
-    var html = root.ZhuAudio.SCALE.map(function (note, idx) {
-      var hanziCls = note.name.length > 1 ? "pad-hanzi pad-hanzi--two" : "pad-hanzi";
-      var bianBadge = note.isBian ? '<span class="pad-bian-tag">變調</span>' : "";
-      return (
-        '<div class="note-col" data-note="' + idx + '">' +
-          '<div class="string-lane" data-strike="' + idx + '" aria-hidden="true">' +
-            '<span class="string-hui"></span>' +
-            '<span class="string-wire"></span>' +
-            '<span class="strike-ripple"></span>' +
-            '<span class="bamboo-flash"></span>' +
-          '</div>' +
-          '<button type="button" class="pad-btn" data-strike="' + idx + '" aria-label="敲擊' + note.name + '音，簡譜 ' + note.solfege + '">' +
-            bianBadge +
-            '<span class="pad-solfege">' + note.solfege + '</span>' +
-            '<span class="' + hanziCls + '">' + note.name + '</span>' +
-            '<span class="pad-kbd">' + note.key + '</span>' +
-          '</button>' +
-        '</div>'
-      );
-    }).join("");
+    var scale = root.ZhuAudio.SCALE;
+    el.stringsBoard.innerHTML = "";
 
-    el.stringsBoard.innerHTML = html;
+    scale.forEach(function (note, idx) {
+      var col = document.createElement("div");
+      col.className = "note-col" + (note.isBian ? " is-bian" : "");
+      col.setAttribute("data-note", String(idx));
+
+      var lane = document.createElement("div");
+      lane.className = "string-lane";
+      lane.setAttribute("data-strike", String(idx));
+      lane.setAttribute("title", "敲擊「" + note.name + "」弦");
+      lane.innerHTML =
+        '<div class="string-wire"></div>' +
+        '<span class="string-hui" aria-hidden="true"></span>' +
+        '<div class="strike-ripple"></div>' +
+        '<div class="bamboo-flash"></div>';
+
+      var pad = document.createElement("button");
+      pad.type = "button";
+      pad.className = "pad-btn";
+      pad.setAttribute("data-strike", String(idx));
+      pad.setAttribute("aria-label", note.name + "，簡譜 " + note.solfege + "，快捷鍵 " + note.key);
+      pad.innerHTML =
+        (note.isBian ? '<span class="pad-bian-tag">變調</span>' : "") +
+        '<span class="pad-solfege">' + note.solfege + "</span>" +
+        '<span class="pad-hanzi' + (note.name.length > 1 ? " pad-hanzi--two" : "") + '">' + note.name + "</span>" +
+        '<span class="pad-kbd">' + note.key + "</span>";
+
+      col.appendChild(lane);
+      col.appendChild(pad);
+      el.stringsBoard.appendChild(col);
+    });
   }
 
   function triggerNote(idx, opts) {
     if (idx < 0 || idx >= root.ZhuAudio.SCALE.length) return;
+    var usedOctave = (opts && typeof opts.octave === "number") ? opts.octave : state.octave;
     var res = root.ZhuAudio.strike(idx, {
-      octave: (opts && typeof opts.octave === "number") ? opts.octave : state.octave,
+      octave: usedOctave,
       striker: (opts && opts.striker) || state.striker,
       velocity: (opts && opts.velocity) || 0.92
     });
@@ -601,7 +199,7 @@
       }, 430);
     }
 
-    var octLabel = state.octave === -1 ? "低音區" : state.octave === 1 ? "高音區" : "中音區";
+    var octLabel = usedOctave === -1 ? "低音區" : usedOctave === 1 ? "高音區" : "中音區";
     el.noteSeal.textContent = res.note.shortName;
     el.noteSeal.classList.remove("is-pop");
     void el.noteSeal.offsetWidth;
@@ -610,6 +208,10 @@
 
     el.noteName.textContent = res.note.name + "（" + res.note.solfege + "）";
     el.noteSub.textContent = res.note.trait + " ・ " + octLabel + " · " + Math.round(res.freq) + " Hz";
+
+    if (crowd) {
+      crowd.onStrike(idx, res.freq, res.note, usedOctave);
+    }
   }
 
   function noteIndexFromElement(target) {
@@ -646,9 +248,8 @@
     root.addEventListener("pointerup", endSweep);
     root.addEventListener("pointercancel", endSweep);
 
-    // 鍵盤快捷鍵（A-J 或 1-7）
     root.addEventListener("keydown", function (e) {
-      if (el.studio.hidden || !el.infoModal.hidden || !el.passModal.hidden) return;
+      if (!el.infoModal.hidden) return;
       var tag = (e.target && e.target.tagName) || "";
       if (tag === "INPUT" || tag === "TEXTAREA" || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.repeat) return;
@@ -709,40 +310,38 @@
     var demo = DEMOS[key];
     if (!demo) return;
     state.activeDemo = key;
-
     var activeBtn = document.querySelector('[data-demo="' + key + '"]');
     if (activeBtn) activeBtn.classList.add("is-playing");
 
-    var elapsed = 0;
+    // 同步高亮對應音區鈕，讓學生直覺感受變徵（中音）與慷慨羽聲（高音衝冠）的對比
+    state.octave = demo.octave;
+    document.querySelectorAll("[data-octave]").forEach(function (b) {
+      b.classList.toggle("is-active", Number(b.getAttribute("data-octave")) === demo.octave);
+    });
+
+    var lastDelay = 0;
     demo.steps.forEach(function (step) {
-      elapsed += step[1];
+      var noteIdx = step[0];
+      var delay = step[1];
+      if (delay > lastDelay) lastDelay = delay;
       var tid = setTimeout(function () {
-        triggerNote(step[0], {
-          octave: demo.octave,
-          striker: demo.striker,
-          velocity: step[2]
-        });
-      }, elapsed);
+        triggerNote(noteIdx, { octave: demo.octave, striker: demo.striker, velocity: 0.9 });
+      }, delay);
       state.demoTimers.push(tid);
     });
 
-    var endTid = setTimeout(function () {
-      stopDemo();
-    }, elapsed + 520);
+    var endTid = setTimeout(stopDemo, lastDelay + 650);
     state.demoTimers.push(endTid);
   }
 
   /* =========================
-     音波光帶 Canvas 動畫
+     雙層泥金流光聲浪儀
      ========================= */
-  var waveLoopStarted = false;
-
-  function startWaveLoop() {
-    if (waveLoopStarted || !el.waveCanvas) return;
-    waveLoopStarted = true;
+  function startWaveVisualizer() {
+    if (state.waveRafId) return;
     var canvas = el.waveCanvas;
     var ctx2d = canvas.getContext("2d");
-    var dataArr = new Uint8Array(128);
+    var dataArr = new Uint8Array(256);
 
     function draw() {
       var w = canvas.width;
@@ -777,7 +376,6 @@
         }
       }
 
-      // 外層柔和金霧光暈
       ctx2d.save();
       ctx2d.lineWidth = 5.5;
       ctx2d.strokeStyle = "rgba(233, 196, 114, 0.16)";
@@ -785,323 +383,304 @@
       ctx2d.stroke();
       ctx2d.restore();
 
-      // 主描金聲線
       ctx2d.lineWidth = 2.1;
       ctx2d.strokeStyle = grad;
       traceWave(0.92);
       ctx2d.stroke();
 
-      root.requestAnimationFrame(draw);
+      state.waveRafId = root.requestAnimationFrame(draw);
     }
 
-    root.requestAnimationFrame(draw);
+    draw();
   }
 
   /* =========================
-     錄音與保存功能
+     藏音匣錄音與作品管理
      ========================= */
-  function showRecNotice(msg) {
-    if (!msg) {
-      el.recNotice.hidden = true;
-      el.recNotice.textContent = "";
-      return;
+  function stopCurrentPlayback() {
+    if (state.playingAudio) {
+      state.playingAudio.pause();
+      if (state.playingAudio._objectUrl) {
+        URL.revokeObjectURL(state.playingAudio._objectUrl);
+      }
+      state.playingAudio = null;
     }
-    el.recNotice.hidden = false;
-    el.recNotice.textContent = msg;
+    state.playingId = null;
+    document.querySelectorAll(".play-btn").forEach(function (b) {
+      b.textContent = "播放";
+    });
   }
 
-  function resetRecUi() {
+  function startRecording() {
+    showRecNotice("");
+    stopCurrentPlayback();
+    var withMic = Boolean(el.micCheckbox.checked);
+
+    root.ZhuAudio.startRecording({ withMic: withMic }).then(function (info) {
+      state.isRecording = true;
+      state.recStartMs = Date.now();
+      el.recToggleBtn.classList.add("is-recording");
+      el.recBtnLabel.textContent = "停止並保存";
+      el.recStateText.textContent = info.micActive ? "錄音中（築聲＋人聲）" : "錄音中（純築聲）";
+      el.recStateText.classList.add("is-live");
+      el.micCheckbox.disabled = true;
+
+      if (info.micWarning) {
+        showRecNotice(info.micWarning);
+      }
+
+      el.recTimer.textContent = "00:00";
+      clearInterval(state.recTimerId);
+      state.recTimerId = setInterval(function () {
+        var elapsed = (Date.now() - state.recStartMs) / 1000;
+        el.recTimer.textContent = formatDuration(elapsed);
+      }, 250);
+    }).catch(function () {
+      showRecNotice("無法啟動錄音引擎，請先點擊任意琴鍵喚醒音訊後再試一次。");
+    });
+  }
+
+  function stopAndSaveRecording() {
     clearInterval(state.recTimerId);
     state.recTimerId = null;
+    state.isRecording = false;
+
     el.recToggleBtn.classList.remove("is-recording");
     el.recBtnLabel.textContent = "開始錄音";
     el.recStateText.textContent = "靜候起音";
     el.recStateText.classList.remove("is-live");
-    el.recTimer.textContent = "00:00";
     el.micCheckbox.disabled = false;
-  }
 
-  function toggleRecording() {
-    showRecNotice("");
-    if (root.ZhuAudio.isRecording()) {
-      var res = root.ZhuAudio.stopRecording();
-      resetRecUi();
-      if (!res || !res.blob || res.duration < 0.15) {
-        showRecNotice("錄音時間太短，未保存。請按下開始錄音後敲幾個音再停止。");
-        return;
-      }
+    var result = root.ZhuAudio.stopRecording();
+    el.recTimer.textContent = "00:00";
 
-      var seq = state.takes.length + 1;
-      var take = {
-        id: "take-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-        owner: "local",
-        title: "擊築小曲 #" + seq,
-        createdAt: Date.now(),
-        duration: res.duration,
-        withMic: state.recUsedMic || res.withMic,
-        blob: res.blob
-      };
-
-      dbPutTake(take)
-        .then(function () {
-          state.takes.unshift(take);
-          renderTakes();
-          showRecNotice("已保存「" + take.title + "」到你的錄音匣！");
-        })
-        .catch(function () {
-          state.takes.unshift(take);
-          renderTakes();
-          showRecNotice("已錄製完成（此瀏覽器無法寫入本機資料庫，建議立即點「下載 WAV」保存）。");
-        });
+    if (!result || !result.blob || result.duration < 0.25) {
+      showRecNotice("錄音時間太短，未保存。請按下「開始錄音」後敲幾下古築再停止。");
       return;
     }
 
-    stopPlayback();
-    var wantMic = !!el.micCheckbox.checked;
-    el.micCheckbox.disabled = true;
+    var seqNum = state.recordings.length + 1;
+    var item = {
+      id: "zhu_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+      title: "易水清韻 #" + seqNum,
+      createdAt: Date.now(),
+      duration: result.duration,
+      withMic: result.withMic,
+      blob: result.blob
+    };
 
-    root.ZhuAudio.startRecording(wantMic).then(function (r) {
-      state.recUsedMic = !!r.withMic;
-      if (r.warning) showRecNotice(r.warning);
-
-      state.recStartMs = Date.now();
-      el.recToggleBtn.classList.add("is-recording");
-      el.recBtnLabel.textContent = "停止並保存";
-      el.recStateText.textContent = state.recUsedMic ? "錄音中（築聲＋人聲）" : "錄音中（純築聲）";
-      el.recStateText.classList.add("is-live");
-      el.recTimer.textContent = "00:00";
-
-      clearInterval(state.recTimerId);
-      state.recTimerId = setInterval(function () {
-        var sec = (Date.now() - state.recStartMs) / 1000;
-        el.recTimer.textContent = formatDuration(sec);
-      }, 250);
+    dbPut(item).then(function () {
+      state.recordings.unshift(item);
+      renderRecordings();
+      showRecNotice("已保存「" + item.title + "」（" + formatDuration(item.duration) + "）至我的藏音匣。");
+    }).catch(function () {
+      state.recordings.unshift(item);
+      renderRecordings();
+      showRecNotice("本機瀏覽器限制離線資料庫寫入；錄音仍暫存於本頁，建議立即點「下載」保存。");
     });
   }
 
-  function loadTakes() {
-    dbGetAllTakes()
-      .then(function (list) {
-        state.takes = list;
-        renderTakes();
-      })
-      .catch(function () {
-        state.takes = [];
-        renderTakes();
+  function loadRecordings() {
+    dbGetAll().then(function (list) {
+      state.recordings = list;
+      renderRecordings();
+    }).catch(function () {
+      state.recordings = [];
+      renderRecordings();
+    });
+  }
+
+  function renderRecordings() {
+    var list = state.recordings;
+    el.recCountBadge.textContent = list.length + " 首作品";
+    el.recordingsList.innerHTML = "";
+
+    if (!list.length) {
+      var empty = document.createElement("div");
+      empty.className = "rec-empty";
+      empty.innerHTML = "尚未收錄任何作品。<br>點「<strong>開始錄音</strong>」再敲擊七聲，停止後即自動留存於此，重新整理亦不遺失。";
+      el.recordingsList.appendChild(empty);
+      return;
+    }
+
+    list.forEach(function (item) {
+      var row = document.createElement("article");
+      row.className = "rec-item";
+      row.setAttribute("data-rec-id", item.id);
+
+      var top = document.createElement("div");
+      top.className = "rec-item-top";
+
+      var titleWrap = document.createElement("div");
+      titleWrap.className = "rec-title-wrap";
+
+      var titleInput = document.createElement("input");
+      titleInput.type = "text";
+      titleInput.className = "rec-title-input";
+      titleInput.value = item.title;
+      titleInput.maxLength = 40;
+      titleInput.setAttribute("aria-label", "錄音曲名");
+      titleInput.addEventListener("change", function () {
+        var clean = titleInput.value.trim() || item.title;
+        titleInput.value = clean;
+        item.title = clean;
+        dbPut(item).catch(function () {});
       });
-  }
 
-  function stopPlayback() {
-    if (state.playingAudio) {
-      state.playingAudio.pause();
-      state.playingAudio.src = "";
-      state.playingAudio = null;
-    }
-    if (state.playingUrl) {
-      URL.revokeObjectURL(state.playingUrl);
-      state.playingUrl = null;
-    }
-    state.playingId = null;
-    syncPlaybackUi();
-  }
+      titleWrap.appendChild(titleInput);
 
-  function syncPlaybackUi() {
-    el.recordingsList.querySelectorAll("[data-play]").forEach(function (btn) {
-      var id = btn.getAttribute("data-play");
-      btn.textContent = id === state.playingId ? "暫停" : "播放";
-    });
-  }
-
-  function togglePlayTake(id) {
-    if (state.playingId === id && state.playingAudio) {
-      stopPlayback();
-      return;
-    }
-
-    var take = state.takes.find(function (t) { return t.id === id; });
-    if (!take || !take.blob) return;
-
-    stopPlayback();
-    var url = URL.createObjectURL(take.blob);
-    var audio = new Audio(url);
-    state.playingId = id;
-    state.playingAudio = audio;
-    state.playingUrl = url;
-    syncPlaybackUi();
-
-    var row = el.recordingsList.querySelector('.rec-item[data-id="' + id + '"]');
-    var range = row ? row.querySelector(".rec-range") : null;
-    var durEl = row ? row.querySelector(".rec-dur") : null;
-
-    audio.addEventListener("timeupdate", function () {
-      var total = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : take.duration;
-      if (range && total > 0) {
-        range.value = String(Math.min(1000, Math.round((audio.currentTime / total) * 1000)));
+      var meta = document.createElement("div");
+      meta.className = "rec-meta";
+      if (item.withMic) {
+        var micTag = document.createElement("span");
+        micTag.className = "mic-tag";
+        micTag.textContent = "含人聲";
+        meta.appendChild(micTag);
       }
-      if (durEl) {
-        durEl.textContent = formatDuration(audio.currentTime) + " / " + formatDuration(total);
-      }
+      var dateSpan = document.createElement("span");
+      dateSpan.textContent = formatDateTime(item.createdAt);
+      meta.appendChild(dateSpan);
+
+      top.appendChild(titleWrap);
+      top.appendChild(meta);
+
+      var player = document.createElement("div");
+      player.className = "rec-item-player";
+
+      var playBtn = document.createElement("button");
+      playBtn.type = "button";
+      playBtn.className = "play-btn";
+      playBtn.textContent = state.playingId === item.id ? "暫停" : "播放";
+
+      var range = document.createElement("input");
+      range.type = "range";
+      range.className = "rec-range";
+      range.min = "0";
+      range.max = "1000";
+      range.value = "0";
+      range.setAttribute("aria-label", "播放進度");
+
+      var durLabel = document.createElement("span");
+      durLabel.className = "rec-dur";
+      durLabel.textContent = "00:00 / " + formatDuration(item.duration);
+
+      playBtn.addEventListener("click", function () {
+        if (state.playingId === item.id && state.playingAudio) {
+          stopCurrentPlayback();
+          return;
+        }
+        stopCurrentPlayback();
+        var url = URL.createObjectURL(item.blob);
+        var audio = new Audio(url);
+        audio._objectUrl = url;
+        state.playingAudio = audio;
+        state.playingId = item.id;
+        playBtn.textContent = "暫停";
+
+        audio.addEventListener("timeupdate", function () {
+          var total = audio.duration && isFinite(audio.duration) ? audio.duration : item.duration;
+          if (total > 0) {
+            range.value = String(Math.round((audio.currentTime / total) * 1000));
+          }
+          durLabel.textContent = formatDuration(audio.currentTime) + " / " + formatDuration(total);
+        });
+
+        audio.addEventListener("ended", function () {
+          range.value = "0";
+          durLabel.textContent = "00:00 / " + formatDuration(item.duration);
+          stopCurrentPlayback();
+        });
+
+        audio.play().catch(function () {
+          stopCurrentPlayback();
+          showRecNotice("播放被瀏覽器阻擋，請再點擊一次播放鍵。");
+        });
+      });
+
+      range.addEventListener("input", function () {
+        if (state.playingId === item.id && state.playingAudio) {
+          var total = state.playingAudio.duration && isFinite(state.playingAudio.duration)
+            ? state.playingAudio.duration
+            : item.duration;
+          if (total > 0) {
+            state.playingAudio.currentTime = (Number(range.value) / 1000) * total;
+          }
+        }
+      });
+
+      var actions = document.createElement("div");
+      actions.className = "rec-actions";
+
+      var dlBtn = document.createElement("button");
+      dlBtn.type = "button";
+      dlBtn.className = "mini-btn";
+      dlBtn.textContent = "下載 WAV";
+      dlBtn.addEventListener("click", function () {
+        var url = URL.createObjectURL(item.blob);
+        var a = document.createElement("a");
+        a.href = url;
+        var safeName = item.title.replace(/[\\/:*?"<>|]/g, "_");
+        a.download = safeName + ".wav";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      });
+
+      var delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "mini-btn mini-btn--danger";
+      delBtn.textContent = "刪除";
+      var delTimer = null;
+      delBtn.addEventListener("click", function () {
+        if (!delBtn.classList.contains("is-armed")) {
+          delBtn.classList.add("is-armed");
+          delBtn.textContent = "確認刪除？";
+          delTimer = setTimeout(function () {
+            delBtn.classList.remove("is-armed");
+            delBtn.textContent = "刪除";
+          }, 2600);
+          return;
+        }
+        clearTimeout(delTimer);
+        if (state.playingId === item.id) stopCurrentPlayback();
+        dbDelete(item.id).catch(function () {}).then(function () {
+          state.recordings = state.recordings.filter(function (r) { return r.id !== item.id; });
+          renderRecordings();
+          showRecNotice("已刪除「" + item.title + "」。");
+        });
+      });
+
+      actions.appendChild(dlBtn);
+      actions.appendChild(delBtn);
+
+      player.appendChild(playBtn);
+      player.appendChild(range);
+      player.appendChild(durLabel);
+      player.appendChild(actions);
+
+      row.appendChild(top);
+      row.appendChild(player);
+      el.recordingsList.appendChild(row);
     });
-
-    audio.addEventListener("ended", function () {
-      if (range) range.value = "0";
-      if (durEl) durEl.textContent = "00:00 / " + formatDuration(take.duration);
-      stopPlayback();
-    });
-
-    audio.play().catch(function () {
-      stopPlayback();
-      showRecNotice("無法播放這段錄音，請試試下載 WAV 檔案。");
-    });
-  }
-
-  function downloadTake(id) {
-    var take = state.takes.find(function (t) { return t.id === id; });
-    if (!take || !take.blob) return;
-    var safeName = (take.title || "擊築錄音").replace(/[\\/:*?"<>|]/g, "_").trim() || "擊築錄音";
-    var url = URL.createObjectURL(take.blob);
-    var a = document.createElement("a");
-    a.href = url;
-    a.download = safeName + ".wav";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-  }
-
-  function renameTake(id, newTitle) {
-    var take = state.takes.find(function (t) { return t.id === id; });
-    if (!take) return;
-    var clean = String(newTitle || "").trim().slice(0, 40) || "未命名擊築曲";
-    if (take.title === clean) return;
-    take.title = clean;
-    dbPutTake(take).catch(function () {});
-  }
-
-  function deleteTake(id) {
-    if (state.armedDeleteId !== id) {
-      state.armedDeleteId = id;
-      renderTakes();
-      return;
-    }
-    state.armedDeleteId = null;
-    if (state.playingId === id) stopPlayback();
-    state.takes = state.takes.filter(function (t) { return t.id !== id; });
-    dbDeleteTake(id).catch(function () {});
-    renderTakes();
-  }
-
-  function renderTakes() {
-    el.recCountBadge.textContent = state.takes.length + " 首作品";
-
-    if (!state.takes.length) {
-      el.recordingsList.innerHTML =
-        '<div class="rec-empty">目前還沒有錄音作品。<br>按上方「開始錄音」，敲一段變徵或羽聲再按「停止並保存」，作品就會存在這裡。</div>';
-      return;
-    }
-
-    el.recordingsList.innerHTML = state.takes.map(function (t) {
-      var isPlaying = t.id === state.playingId;
-      var isArmed = t.id === state.armedDeleteId;
-      return (
-        '<article class="rec-item" data-id="' + escHtml(t.id) + '">' +
-          '<div class="rec-item-top">' +
-            '<div class="rec-title-wrap">' +
-              '<input class="rec-title-input" type="text" maxlength="40" value="' + escHtml(t.title) + '" data-rename="' + escHtml(t.id) + '" aria-label="修改曲名">' +
-            '</div>' +
-            '<div class="rec-meta">' +
-              (t.withMic ? '<span class="mic-tag">含人聲</span>' : "") +
-              '<span>' + escHtml(formatDateTime(t.createdAt)) + '</span>' +
-            '</div>' +
-          '</div>' +
-          '<div class="rec-item-player">' +
-            '<button type="button" class="play-btn" data-play="' + escHtml(t.id) + '">' + (isPlaying ? "暫停" : "播放") + '</button>' +
-            '<input type="range" class="rec-range" min="0" max="1000" value="0" data-seek="' + escHtml(t.id) + '" aria-label="播放進度">' +
-            '<span class="rec-dur">00:00 / ' + formatDuration(t.duration) + '</span>' +
-            '<div class="rec-actions">' +
-              '<button type="button" class="mini-btn" data-download="' + escHtml(t.id) + '">下載 WAV</button>' +
-              '<button type="button" class="mini-btn mini-btn--danger' + (isArmed ? " is-armed" : "") + '" data-delete="' + escHtml(t.id) + '">' + (isArmed ? "確定刪除？" : "刪除") + '</button>' +
-            '</div>' +
-          '</div>' +
-        '</article>'
-      );
-    }).join("");
   }
 
   function bindRecorderEvents() {
-    el.recToggleBtn.addEventListener("click", toggleRecording);
-
-    el.recordingsList.addEventListener("click", function (e) {
-      var btn = e.target.closest("button");
-      if (!btn) return;
-      if (btn.hasAttribute("data-play")) {
-        state.armedDeleteId = null;
-        togglePlayTake(btn.getAttribute("data-play"));
-        return;
-      }
-      if (btn.hasAttribute("data-download")) {
-        state.armedDeleteId = null;
-        downloadTake(btn.getAttribute("data-download"));
-        return;
-      }
-      if (btn.hasAttribute("data-delete")) {
-        deleteTake(btn.getAttribute("data-delete"));
-      }
-    });
-
-    el.recordingsList.addEventListener("change", function (e) {
-      if (e.target.hasAttribute("data-rename")) {
-        renameTake(e.target.getAttribute("data-rename"), e.target.value);
-      }
-    });
-
-    el.recordingsList.addEventListener("input", function (e) {
-      if (e.target.hasAttribute("data-seek")) {
-        var id = e.target.getAttribute("data-seek");
-        if (state.playingId === id && state.playingAudio && Number.isFinite(state.playingAudio.duration)) {
-          state.playingAudio.currentTime = (Number(e.target.value) / 1000) * state.playingAudio.duration;
-        }
+    el.recToggleBtn.addEventListener("click", function () {
+      if (state.isRecording) {
+        stopAndSaveRecording();
+      } else {
+        startRecording();
       }
     });
   }
 
-  function bindGateAndModalEvents() {
-    el.eventForm.addEventListener("submit", handleEventSubmit);
-    el.devForm.addEventListener("submit", handleDevSubmit);
-    el.gateRetry.addEventListener("click", checkAccess);
-    el.gateRefresh.addEventListener("click", checkAccess);
-    el.gateModeSwitch.addEventListener("click", function () {
-      state.gateMode = state.gateMode === "visitor" ? "dev" : "visitor";
-      renderGateView();
-    });
-
-    // 活動密碼管理彈窗
-    el.passManageBtn.addEventListener("click", openPassModal);
-    el.passClose.addEventListener("click", function () { el.passModal.hidden = true; });
-    el.passModal.addEventListener("click", function (e) {
-      if (e.target === el.passModal) el.passModal.hidden = true;
-    });
-    el.passRandomBtn.addEventListener("click", function () {
-      el.passCodeInput.value = randomCode();
-      el.passCodeInput.select();
-    });
-    el.passGenForm.addEventListener("submit", handlePassGenerateSubmit);
-    el.passCloseEventBtn.addEventListener("click", handleCloseEvent);
-    el.passCopyBtn.addEventListener("click", handleCopyCode);
-
-    document.querySelectorAll("[data-hours]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        state.selectedHours = Number(btn.getAttribute("data-hours"));
-        document.querySelectorAll("[data-hours]").forEach(function (b) {
-          b.classList.toggle("is-active", b === btn);
-        });
-      });
-    });
-
-    // 「築？」小百科彈窗
+  /* =========================
+     典故彈窗事件
+     ========================= */
+  function bindModalEvents() {
     el.infoBtn.addEventListener("click", function () {
       el.infoModal.hidden = false;
-      el.infoClose.focus();
     });
     el.infoClose.addEventListener("click", function () {
       el.infoModal.hidden = true;
@@ -1109,60 +688,16 @@
     el.infoModal.addEventListener("click", function (e) {
       if (e.target === el.infoModal) el.infoModal.hidden = true;
     });
-
     root.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") {
-        if (!el.passModal.hidden) el.passModal.hidden = true;
-        else if (!el.infoModal.hidden) el.infoModal.hidden = true;
+      if (e.key === "Escape" && !el.infoModal.hidden) {
+        el.infoModal.hidden = true;
       }
     });
   }
 
   function init() {
     el = {
-      eventGate: $("event-gate"),
-      gateChecking: $("gate-checking"),
-      gateVisitor: $("gate-visitor"),
-      gateEventBadge: $("gate-event-badge"),
-      gateDesc: $("gate-desc"),
-      eventForm: $("event-form"),
-      eventPassword: $("event-password"),
-      eventSubmit: $("event-submit"),
-      eventError: $("event-error"),
-      gateClosed: $("gate-closed"),
-      gateRefresh: $("gate-refresh"),
-      gateDev: $("gate-dev"),
-      devForm: $("dev-form"),
-      devPassword: $("dev-password"),
-      devSubmit: $("dev-submit"),
-      devError: $("dev-error"),
-      gateOffline: $("gate-offline"),
-      gateOfflineMsg: $("gate-offline-msg"),
-      gateRetry: $("gate-retry"),
-      gateModeBar: $("gate-mode-bar"),
-      gateModeSwitch: $("gate-mode-switch"),
       studio: $("studio"),
-      eventActiveTag: $("event-active-tag"),
-      passManageBtn: $("pass-manage-btn"),
-      passChipDot: $("pass-chip-dot"),
-      passChipLabel: $("pass-chip-label"),
-      passModal: $("pass-modal"),
-      passClose: $("pass-close"),
-      passDeployWarn: $("pass-deploy-warn"),
-      passStatusPill: $("pass-status-pill"),
-      passExpireText: $("pass-expire-text"),
-      passCodeStage: $("pass-code-stage"),
-      passCodeDisplay: $("pass-code-display"),
-      passLabelDisplay: $("pass-label-display"),
-      passCopyBtn: $("pass-copy-btn"),
-      passCloseEventBtn: $("pass-close-event-btn"),
-      passIdleHint: $("pass-idle-hint"),
-      passGenForm: $("pass-gen-form"),
-      passCodeInput: $("pass-code-input"),
-      passRandomBtn: $("pass-random-btn"),
-      passLabelInput: $("pass-label-input"),
-      passOpenBtn: $("pass-open-btn"),
-      passFormMsg: $("pass-form-msg"),
       infoBtn: $("info-btn"),
       infoModal: $("info-modal"),
       infoClose: $("info-close"),
@@ -1171,6 +706,11 @@
       noteSub: $("note-sub"),
       waveCanvas: $("wave-canvas"),
       stringsBoard: $("strings-board"),
+      crowdStage: $("crowd-stage"),
+      crowdList: $("crowd-list"),
+      crowdCaption: $("crowd-caption"),
+      crowdMeterFill: $("crowd-meter-fill"),
+      crowdMeterText: $("crowd-meter-text"),
       recToggleBtn: $("rec-toggle-btn"),
       recBtnLabel: $("rec-btn-label"),
       recTimer: $("rec-timer"),
@@ -1182,10 +722,26 @@
     };
 
     buildStringsBoard();
+
+    if (root.ZhuCrowd) {
+      crowd = root.ZhuCrowd.create({
+        stageEl: el.crowdStage,
+        listEl: el.crowdList,
+        captionEl: el.crowdCaption,
+        meterFillEl: el.crowdMeterFill,
+        meterTextEl: el.crowdMeterText,
+        onFigureTap: function (idx) {
+          stopDemo();
+          triggerNote(idx);
+        }
+      });
+    }
+
     bindInstrumentEvents();
     bindRecorderEvents();
-    bindGateAndModalEvents();
-    checkAccess();
+    bindModalEvents();
+    startWaveVisualizer();
+    loadRecordings();
   }
 
   if (document.readyState === "loading") {
