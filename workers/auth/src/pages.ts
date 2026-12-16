@@ -4,6 +4,7 @@ const APP_NAMES: Record<string, string> = {
   "shanhaijing-monopoly": "山海經大富翁",
   jingqing: "荊卿十年",
   "jing-qing": "荊卿",
+  "jingke-neice": "荊軻十年內測版",
 };
 
 function esc(s: string): string {

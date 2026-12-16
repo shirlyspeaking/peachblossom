@@ -4,7 +4,9 @@ import { wendieForUser } from "./wendie";
 import type { Env, UserRow } from "./types";
 import JingqingData from "../../../jingqing/js/data.js";
 import JingQingNewData from "../../../jing-qing/js/data.js";
+import JingkeNeiceData from "../../../jingke-neice/js/data.js";
 import JingqingGrade from "../../../jingqing/js/grade.js";
+import JingkeNeiceGrade from "../../../jingke-neice/js/grade.js";
 
 /** 荊卿十年譯牆：跟遊戲同一套，意思差不多對才收。評閱服務連不上時交回關鍵詞判讀。 */
 async function jingqingMeaningPass(
@@ -37,6 +39,7 @@ async function jingqingMeaningPass(
 const APPS: Record<string, { passages: Record<string, unknown>; order: string[] }> = {
   jingqing: { passages: JingqingData.byId, order: JingqingData.order },
   "jing-qing": { passages: JingQingNewData.byId, order: JingQingNewData.order },
+  "jingke-neice": { passages: JingkeNeiceData.byId, order: JingkeNeiceData.order },
 };
 const PHASES = ["submit", "vote", "final"] as const;
 type Phase = (typeof PHASES)[number];
@@ -257,16 +260,17 @@ export async function tryWall(
     const phase = await phaseOf(env, appId, v.group);
     if (phase !== "submit") return json({ ok: false, error: "wall_closed", phase }, 409, corsOrigin);
     let score = 100;
-    if (appId === "jing-qing" || appId === "jingqing") {
-      const origNorm = JingqingGrade.norm((passage as { original?: string }).original || "");
-      if (origNorm && JingqingGrade.norm(text).includes(origNorm)) {
+    if (appId === "jing-qing" || appId === "jingqing" || appId === "jingke-neice") {
+      const gradeApi = appId === "jingke-neice" ? JingkeNeiceGrade : JingqingGrade;
+      const origNorm = gradeApi.norm((passage as { original?: string }).original || "");
+      if (origNorm && gradeApi.norm(text).includes(origNorm)) {
         return json({ ok: false, error: "not_passed", reason: "copy" }, 422, corsOrigin);
       }
-      if (appId === "jingqing") {
+      if (appId === "jingqing" || appId === "jingke-neice") {
         const judged = await jingqingMeaningPass(passage as { original?: string; reference?: string }, text);
         if (judged === false) return json({ ok: false, error: "not_passed", reason: "miss" }, 422, corsOrigin);
         if (judged === null) {
-          const result = JingqingGrade.grade(passage, text) as { ok: boolean; score?: number; reason: string };
+          const result = gradeApi.grade(passage, text) as { ok: boolean; score?: number; reason: string };
           if (!result.ok) return json({ ok: false, error: "not_passed", reason: result.reason }, 422, corsOrigin);
           score = result.score ?? 0;
         }

@@ -23,7 +23,7 @@ import type { Env } from "./types";
 
 const APP_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 /** 僅允許已知 appId 走中央登入，避免任意字串濫用 auth 端點 */
-const LOGIN_APPS = ["font-admin", "peachspring-home", "shanhaijing-monopoly", "jingqing", "jing-qing", "ji-zhu"];
+const LOGIN_APPS = ["font-admin", "peachspring-home", "shanhaijing-monopoly", "jingqing", "jing-qing", "jingke-neice", "ji-zhu"];
 
 function json(
   data: unknown,
@@ -232,7 +232,7 @@ async function handleAppAccess(
     return json({ allowed, appId }, 200, corsOrigin);
   }
 
-  if (appId === "shanhaijing-monopoly" || appId === "jingqing" || appId === "jing-qing") {
+  if (appId === "shanhaijing-monopoly" || appId === "jingqing" || appId === "jing-qing" || appId === "jingke-neice") {
     return json({ allowed: true, appId }, 200, corsOrigin);
   }
 
