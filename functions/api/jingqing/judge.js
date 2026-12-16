@@ -1,17 +1,18 @@
 /**
  * 荊卿十年：句子翻譯評閱（Cloudflare Pages Function）
- * 呼叫 DeepSeek，只回「通過」或「不通過」。意思跟原文差不多對即通過。
- * Pages 未設定 DEEPSEEK_API_KEY 時，轉打 workers/enjoyread-quiz。
+ * 呼叫 DeepSeek，只回「通過」或「不通過」：整句順序正確，關鍵詞譯出或譯成接近合理的意思，就通過。
+ * Pages 未設定 DEEPSEEK_API_KEY 時，交給 workers/enjoyread-quiz 的 /chat（同一套評閱標準）。
  */
 
 const WORKER_BASE = "https://peachblossom-enjoyread-quiz.shirlyspeaking.workers.dev";
 
 const SYSTEM_PROMPT =
-  "你評閱13到14歲學生用白話翻譯的一句《史記》。只看整句意思跟原文是不是差不多，不看用詞像不像參考譯文。" +
-  "結果只分兩種：通過 (pass: true) 或不通過 (pass: false)。不要打分數。" +
-  "通過：意思差不多對，讀的人能懂這句在說什麼。換句話說、少掉次要修飾、口語改寫，都算通過。" +
-  "不通過：意思明顯不對、說反了、離題，或整句仍是文言原文。" +
-  "hint 用繁體中文。通過時 12 字以內肯定，不要寫出參考譯文。不通過時 20 字以內點出一個最關鍵的偏差，不要寫出整句正確答案。" +
+  "你是文言文翻譯評閱員，評閱13到14歲學生把一句《史記》譯成白話。結果只分兩種：通過 (pass: true) 或不通過 (pass: false)，不要打分數。" +
+  "通過要同時做到：一、整句順序和主客關係正確（誰對誰做了什麼、事情先後，都跟原文一致）；二、關鍵詞都譯出來，或譯成接近、合理的意思（同義改寫、口語說法都算）。" +
+  "不必逐字對應參考譯文，少掉次要修飾也可以通過。" +
+  "字詞的解釋一律以參考譯法為準：學生的理解若與參考譯法一致或相近，就算譯對，不可另用別的解釋判錯。" +
+  "不通過：主客顛倒、順序錯亂、關鍵詞漏譯或譯錯、意思說反、離題，或整句仍是文言原文。" +
+  "hint 用繁體中文。通過時 12 字以內肯定，不要寫出參考譯文。不通過時 20 字以內點出最關鍵的一個問題，不要寫出整句正確答案。" +
   '只回 JSON：{"pass":true,"hint":"..."}';
 
 function json(data, status = 200) {
@@ -113,25 +114,29 @@ async function callDeepSeek(env, userContent) {
   return text;
 }
 
-async function forwardToWorker(payload) {
-  const first = await fetch(`${WORKER_BASE}/jingqing/judge`, {
+async function judgeViaChat(payload) {
+  const res = await fetch(`${WORKER_BASE}/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({
+      articleTitle: "《史記・刺客列傳》翻譯評閱",
+      articleContent: SYSTEM_PROMPT,
+      messages: [{ role: "user", content: userContentOf(payload) + "\n請依上面的評閱標準判定，只回 JSON。" }],
+    }),
   });
-  if (first.ok) {
-    const d = await first.json();
-    if (typeof d.pass === "boolean") {
-      return json({
-        ok: true,
-        pass: d.pass,
-        verdict: d.pass ? "通過" : "不通過",
-        hint: clipChars(d.hint || "", 28) || (d.pass ? "意思差不多，這句通過。" : "意思還不對，再看這句在說什麼。"),
-        provider: "deepseek-worker",
-      });
-    }
-    const mapped = fromLegacy(d);
-    return json({ ...mapped, provider: "deepseek-worker" });
+  if (!res.ok) throw new Error(`chat_${res.status}`);
+  const d = await res.json();
+  const parsed = extractJson(d.answer || "");
+  if (typeof parsed.pass !== "boolean") throw new Error("chat_bad_json");
+  return parsed;
+}
+
+async function forwardToWorker(payload) {
+  try {
+    const parsed = await judgeViaChat(payload);
+    return json({ ...verdictOf(parsed), provider: "deepseek-worker-chat" });
+  } catch {
+    /* 交回舊的分數接口 */
   }
 
   const fallback = await fetch(`${WORKER_BASE}/rushi/judge`, {
@@ -149,6 +154,21 @@ async function forwardToWorker(payload) {
   }
   const fd = await fallback.json();
   return json({ ...fromLegacy(fd), provider: "deepseek-worker-rushi" });
+}
+
+function userContentOf({ original, reference, answer }) {
+  return `原文：${original}\n參考譯法（僅供對照意思，勿要求逐字相同、勿複述）：${reference || "（無）"}\n學生譯文：${answer}`;
+}
+
+function verdictOf(parsed) {
+  const pass = parsed.pass === true;
+  const hint = clipChars(typeof parsed.hint === "string" ? parsed.hint : "", 28);
+  return {
+    ok: true,
+    pass,
+    verdict: pass ? "通過" : "不通過",
+    hint: hint || (pass ? "順序和關鍵詞都對，通過。" : "順序或關鍵詞還不對，再看一次。"),
+  };
 }
 
 export async function onRequestPost({ request, env }) {
@@ -172,19 +192,9 @@ export async function onRequestPost({ request, env }) {
     }
   }
 
-  const userContent = `原文：${original}\n參考譯法（僅供對照意思，勿要求逐字相同、勿複述）：${reference || "（無）"}\n學生譯文：${answer}`;
   try {
-    const raw = await callDeepSeek(env, userContent);
-    const parsed = extractJson(raw);
-    const pass = Boolean(parsed.pass);
-    const hint = clipChars(typeof parsed.hint === "string" ? parsed.hint : "", 28);
-    return json({
-      ok: true,
-      pass,
-      verdict: pass ? "通過" : "不通過",
-      hint: hint || (pass ? "意思差不多，這句通過。" : "意思還不對，再看這句在說什麼。"),
-      provider: "deepseek-pages",
-    });
+    const raw = await callDeepSeek(env, userContentOf({ original, reference, answer }));
+    return json({ ...verdictOf(extractJson(raw)), provider: "deepseek-pages" });
   } catch (e) {
     return json({ ok: false, error: e instanceof Error ? e.message : String(e) }, 502);
   }
