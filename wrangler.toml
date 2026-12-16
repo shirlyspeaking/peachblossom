@@ -1,7 +1,17 @@
 # Workers Builds 從倉庫根目錄執行 `wrangler deploy` / `wrangler preview`。
-# 沒有這份設定時，建置會立刻因缺少進入點失敗。
 # 桃花源靜態站仍由 Cloudflare Pages 發布，這裡不綁網域。
+# 這個 Worker 提供荊卿十年的簡單登入（使用者名稱＋密碼）與譯牆，網址在 *.workers.dev。
+# 帳號資料表見 workers/peachblossom/migrations；初始帳號清單不放進 git。
 name = "peachblossom"
-main = "workers/ci-placeholder/worker.js"
+main = "workers/peachblossom/index.ts"
 compatibility_date = "2026-04-28"
-workers_dev = false
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "peachblossom-auth"
+database_id = "03e6ae07-db56-417f-bd2f-d998565082c6"
+
+[vars]
+ALLOWED_ORIGINS = "https://peachspring.cc,https://www.peachspring.cc,http://localhost:8000,http://127.0.0.1:8000"
+AUTH_ADMIN_EMAILS = ""

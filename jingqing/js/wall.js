@@ -18,25 +18,31 @@
     not_voting: "現在不是投票階段。",
     reason_required: "投票時要選一個理由。",
     other_group: "只能投自己班上的譯文。",
-    wrong_password: "文牒號或口令不對，請再看一次。",
+    missing_fields: "每一格都要填。",
+    wrong_password: "使用者名稱或密碼不對，請再看一次。",
+    wrong_reset_code: "使用者名稱或重設碼不對。重設碼在老師發的帳號單上。",
+    wrong_old_password: "原來的密碼不對。",
+    password_too_short: "新密碼至少要 4 個字。",
+    password_too_long: "新密碼最多 40 個字。",
+    password_mismatch: "兩次輸入的新密碼不一樣。",
+    account_disabled: "這個帳號停用了，請問老師。",
+    too_many_attempts: "錯太多次了，請十分鐘後再試。",
     name_required: "請填名字。",
-    already_applied: "這個名字和班級已經申請過。請向老師領取上次的文牒。",
-    apply_too_often: "申請太多次了，請一小時後再試。",
-    apply_daily_full: "今天的文牒發完了，請明天再申請。",
-    mail_failed: "文牒沒寄出去，請稍後再試。",
-    mail_not_configured: "寄信還沒設定好，請先告訴老師。",
-    too_many_attempts: "錯太多次了，請十五分鐘後再試。",
+    forbidden: "只有老師帳號能用。",
+    no_such_user: "找不到這個帳號。",
     note_too_long: "到此一言最多 60 字。",
     network: "連不上登入服務。遊戲照樣能玩，譯牆要等連上才能用。"
   };
 
+  var TOKEN_KEY = "jingqing.token";
+
   function authBase() {
-    if (typeof root.PEACHBLOSSOM_AUTH_BASE === "string" && root.PEACHBLOSSOM_AUTH_BASE) {
-      return root.PEACHBLOSSOM_AUTH_BASE.replace(/\/$/, "");
+    if (typeof root.JINGQING_API_BASE === "string" && root.JINGQING_API_BASE) {
+      return root.JINGQING_API_BASE.replace(/\/$/, "");
     }
     var h = root.location.hostname;
-    if (h === "localhost" || h === "127.0.0.1") return "http://" + h + ":8787";
-    return "https://auth.peachspring.cc";
+    if (h === "localhost" || h === "127.0.0.1") return "http://" + h + ":8788";
+    return "https://peachblossom.shirlyspeaking.workers.dev";
   }
 
   function esc(s) {
@@ -45,8 +51,25 @@
     });
   }
 
+  function getToken() {
+    try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; }
+  }
+  function setToken(t) {
+    try {
+      if (t) localStorage.setItem(TOKEN_KEY, t);
+      else localStorage.removeItem(TOKEN_KEY);
+    } catch (e) { /* 隱私模式 */ }
+  }
+
+  function authHeaders() {
+    var h = {};
+    var t = getToken();
+    if (t) h.Authorization = "Bearer " + t;
+    return h;
+  }
+
   function request(path, body) {
-    var opt = { credentials: "include", cache: "no-store", headers: {} };
+    var opt = { cache: "no-store", headers: authHeaders() };
     if (body !== undefined) {
       opt.method = "POST";
       opt.headers["Content-Type"] = "application/json";
@@ -68,27 +91,39 @@
   var session = { checked: false, user: null, offline: false };
   var listeners = [];
 
+  function notify() { listeners.forEach(function (fn) { fn(session); }); }
+
   function refreshSession() {
-    return request("/auth/session").then(function (d) {
+    if (!getToken()) {
+      session.checked = true;
+      session.offline = false;
+      session.user = null;
+      notify();
+      return Promise.resolve(session);
+    }
+    return request("/jq/session").then(function (d) {
       session.checked = true;
       session.offline = d._status === 0;
-      session.user = d.authenticated ? d.user : null;
-      listeners.forEach(function (fn) { fn(session); });
+      if (d.ok && !d.authenticated) setToken("");
+      session.user = d.authenticated ? d.user : session.offline ? session.user : null;
+      notify();
       return session;
     });
   }
 
-  function login(pass, token) {
-    return request("/auth/password/login", { pass: pass, token: token }).then(function (d) {
+  function login(username, password) {
+    return request("/jq/login", { username: username, password: password }).then(function (d) {
       if (!d.ok) return { ok: false, error: errText(d.error) };
+      setToken(d.token);
       return refreshSession().then(function () { return { ok: true }; });
     });
   }
 
   function logout() {
-    return fetch(authBase() + "/auth/apps/" + APP + "/logout", { method: "POST", credentials: "include" })
-      .catch(function () {})
-      .then(refreshSession);
+    return request("/jq/logout", {}).then(function () {
+      setToken("");
+      return refreshSession();
+    });
   }
 
   function push(pid, text) {
@@ -115,57 +150,81 @@
 
   function loginFormHtml(msg) {
     return (
-      '<div class="login-box">' +
-      "<p>填老師發給你的<b>文牒號</b>和<b>口令</b>。大小寫和連字號都不影響，同一套可以一直用。</p>" +
+      '<div class="login-box" data-mode="login">' +
+      '<div class="login-pane" data-pane="login">' +
+      "<p>填老師發給你的<b>使用者名稱</b>和<b>密碼</b>。</p>" +
       (msg ? '<p class="empty">' + esc(msg) + "</p>" : "") +
-      '<div class="row"><input id="wall-pass" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="文牒號 ABCD" maxlength="14">' +
-      '<input id="wall-token" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="口令 EFGH-JKMN" maxlength="20"></div>' +
-      '<div class="row"><button class="btn btn-seal" id="wall-login">憑牒登入</button></div>' +
-      '<div class="err" id="wall-err" role="alert"></div>' +
-      '<hr style="border:0;border-top:1px dashed var(--line);margin:.8rem 0">' +
-      "<p>第一次來？填名字和班級，文牒會寄到老師信箱。</p>" +
-      '<div class="row"><input id="wall-name" type="text" maxlength="20" placeholder="名字">' +
-      '<input id="wall-group" type="text" maxlength="20" placeholder="班級"></div>' +
-      '<div class="row"><button class="btn" id="wall-apply">申請通關文牒</button></div>' +
-      '<div class="err" id="wall-aerr" role="alert"></div>' +
-      '<p class="empty" id="wall-aok"></p></div>'
+      '<label>使用者名稱<input id="wall-user" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="例如 jq01" maxlength="32"></label>' +
+      '<label>密碼<input id="wall-pw" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" maxlength="40"></label>' +
+      '<div class="row"><button class="btn btn-seal" id="wall-login">登入</button>' +
+      '<button class="btn btn-text btn-sm" data-pane-go="reset">忘記密碼？</button></div>' +
+      '<div class="err" id="wall-err" role="alert"></div></div>' +
+      '<div class="login-pane" data-pane="reset" hidden>' +
+      "<p>用帳號單上的<b>重設碼</b>設一個新密碼。沒有重設碼，請老師幫你重設。</p>" +
+      '<label>使用者名稱<input id="rs-user" type="text" autocapitalize="off" spellcheck="false" maxlength="32"></label>' +
+      '<label>重設碼<input id="rs-code" type="text" autocapitalize="off" spellcheck="false" maxlength="12"></label>' +
+      '<label>新密碼<input id="rs-pw" type="password" autocomplete="new-password" maxlength="40"></label>' +
+      '<label>再打一次新密碼<input id="rs-pw2" type="password" autocomplete="new-password" maxlength="40"></label>' +
+      '<div class="row"><button class="btn btn-seal" id="rs-go">重設密碼</button>' +
+      '<button class="btn btn-text btn-sm" data-pane-go="login">← 回登入</button></div>' +
+      '<div class="err" id="rs-err" role="alert"></div><p class="empty" id="rs-ok"></p></div>' +
+      "</div>"
     );
   }
 
+  function showPane(container, name) {
+    container.querySelectorAll("[data-pane]").forEach(function (p) { p.hidden = p.getAttribute("data-pane") !== name; });
+    var first = container.querySelector('[data-pane="' + name + '"] input');
+    if (first) first.focus();
+  }
+
   function bindLogin(container, onDone) {
-    var pass = container.querySelector("#wall-pass");
-    var token = container.querySelector("#wall-token");
+    var user = container.querySelector("#wall-user");
+    var pw = container.querySelector("#wall-pw");
     var btn = container.querySelector("#wall-login");
     var err = container.querySelector("#wall-err");
     function go() {
       err.textContent = "";
       btn.disabled = true;
-      login(pass.value, token.value).then(function (r) {
+      login(user.value, pw.value).then(function (r) {
         btn.disabled = false;
         if (r.ok) onDone();
         else err.textContent = r.error;
       });
     }
     btn.addEventListener("click", go);
-    token.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
-    var apply = container.querySelector("#wall-apply");
-    apply.addEventListener("click", function () {
-      var aerr = container.querySelector("#wall-aerr");
-      var aok = container.querySelector("#wall-aok");
-      aerr.textContent = "";
-      aok.textContent = "";
-      apply.disabled = true;
-      request("/auth/pass/apply", {
-        name: container.querySelector("#wall-name").value,
-        group: container.querySelector("#wall-group").value,
-        appName: "荊卿十年"
+    pw.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
+    user.addEventListener("keydown", function (e) { if (e.key === "Enter") pw.focus(); });
+    container.addEventListener("click", function (e) {
+      var t = e.target.closest("[data-pane-go]");
+      if (!t) return;
+      if (t.getAttribute("data-pane-go") === "reset") container.querySelector("#rs-user").value = user.value;
+      showPane(container, t.getAttribute("data-pane-go"));
+    });
+    var rsBtn = container.querySelector("#rs-go");
+    rsBtn.addEventListener("click", function () {
+      var rerr = container.querySelector("#rs-err");
+      var rok = container.querySelector("#rs-ok");
+      rerr.textContent = "";
+      rok.textContent = "";
+      var p1 = container.querySelector("#rs-pw").value, p2 = container.querySelector("#rs-pw2").value;
+      if (p1 !== p2) { rerr.textContent = errText("password_mismatch"); return; }
+      rsBtn.disabled = true;
+      request("/jq/reset", {
+        username: container.querySelector("#rs-user").value,
+        resetCode: container.querySelector("#rs-code").value,
+        newPassword: p1
       }).then(function (d) {
-        apply.disabled = false;
-        if (d.ok) aok.textContent = "已寄到老師信箱（" + (d.sentTo || "") + "）。請向老師領取文牒號和口令，之後用同一套登入。";
-        else aerr.textContent = errText(d.error);
+        rsBtn.disabled = false;
+        if (!d.ok) { rerr.textContent = errText(d.error); return; }
+        user.value = container.querySelector("#rs-user").value;
+        pw.value = "";
+        showPane(container, "login");
+        err.textContent = "";
+        container.querySelector('[data-pane="login"] p').textContent = "密碼重設好了。用新密碼登入。";
       });
     });
-    setTimeout(function () { pass.focus(); }, 30);
+    setTimeout(function () { user.focus(); }, 30);
   }
 
   function openLogin(modalRoot, onDone) {
@@ -177,6 +236,93 @@
     var m = modalRoot.firstChild;
     m.querySelector("[data-close]").addEventListener("click", function () { modalRoot.innerHTML = ""; });
     bindLogin(m, function () { modalRoot.innerHTML = ""; if (onDone) onDone(); });
+  }
+
+  /** 已登入：改名字、改密碼、登出；老師另有帳號管理 */
+  function openAccount(modalRoot, onChange) {
+    var u = session.user;
+    if (!u) return openLogin(modalRoot, onChange);
+    modalRoot.innerHTML =
+      '<div class="modal" role="dialog" aria-modal="true" aria-label="我的帳號"><article>' +
+      '<header><h2>我的帳號</h2><button class="btn btn-text" data-close>關閉</button></header>' +
+      '<div class="login-box account-box">' +
+      "<p>使用者名稱 <b>" + esc(u.username) + "</b>" + (u.group ? "・" + esc(u.group) : "") + (u.isTeacher ? "・老師" : "") + "</p>" +
+      '<label>顯示名稱（譯牆上別人看到的名字）<input id="ac-name" type="text" maxlength="20" value="' + esc(u.name) + '"></label>' +
+      '<div class="row"><button class="btn btn-sm" id="ac-name-go">改名字</button><span class="empty" id="ac-name-msg"></span></div>' +
+      '<hr class="dash">' +
+      '<label>原來的密碼<input id="ac-old" type="password" autocomplete="current-password" maxlength="40"></label>' +
+      '<label>新密碼（至少 4 個字）<input id="ac-new" type="password" autocomplete="new-password" maxlength="40"></label>' +
+      '<label>再打一次新密碼<input id="ac-new2" type="password" autocomplete="new-password" maxlength="40"></label>' +
+      '<div class="row"><button class="btn btn-sm btn-seal" id="ac-pw-go">改密碼</button></div>' +
+      '<div class="err" id="ac-err" role="alert"></div><p class="empty" id="ac-ok"></p>' +
+      '<hr class="dash">' +
+      '<div class="row">' + (u.isTeacher ? '<button class="btn btn-teal" id="ac-admin">帳號管理</button>' : "") +
+      '<button class="btn" id="ac-logout">登出</button></div>' +
+      '<div id="ac-admin-body"></div>' +
+      "</div></article></div>";
+    var m = modalRoot.firstChild;
+    m.querySelector("[data-close]").addEventListener("click", function () { modalRoot.innerHTML = ""; });
+    m.querySelector("#ac-name-go").addEventListener("click", function () {
+      var msg = m.querySelector("#ac-name-msg");
+      request("/jq/profile", { name: m.querySelector("#ac-name").value }).then(function (d) {
+        if (!d.ok) { msg.textContent = errText(d.error); return; }
+        msg.textContent = "改好了。";
+        refreshSession().then(function () { if (onChange) onChange(); });
+      });
+    });
+    m.querySelector("#ac-pw-go").addEventListener("click", function () {
+      var err = m.querySelector("#ac-err"), ok = m.querySelector("#ac-ok");
+      err.textContent = "";
+      ok.textContent = "";
+      var p1 = m.querySelector("#ac-new").value, p2 = m.querySelector("#ac-new2").value;
+      if (p1 !== p2) { err.textContent = errText("password_mismatch"); return; }
+      request("/jq/password", { oldPassword: m.querySelector("#ac-old").value, newPassword: p1 }).then(function (d) {
+        if (!d.ok) { err.textContent = errText(d.error); return; }
+        ok.textContent = "密碼改好了。下次用新密碼登入。";
+        ["#ac-old", "#ac-new", "#ac-new2"].forEach(function (s) { m.querySelector(s).value = ""; });
+      });
+    });
+    m.querySelector("#ac-logout").addEventListener("click", function () {
+      logout().then(function () { modalRoot.innerHTML = ""; if (onChange) onChange(); });
+    });
+    var adminBtn = m.querySelector("#ac-admin");
+    if (adminBtn) adminBtn.addEventListener("click", function () { loadAdmin(m.querySelector("#ac-admin-body")); });
+  }
+
+  function loadAdmin(box) {
+    box.innerHTML = '<p class="empty">讀取帳號……</p>';
+    request("/jq/admin/users").then(function (d) {
+      if (!d.ok) { box.innerHTML = '<p class="err">' + esc(errText(d.error)) + "</p>"; return; }
+      box.innerHTML =
+        '<p class="empty">按「重設密碼」會產生新的密碼和重設碼，只顯示這一次，請抄給學生。名字和班級改完按「存」。</p>' +
+        '<div class="stats-wrap"><table class="kw-table stats admin-users"><thead><tr><th>帳號</th><th>名字</th><th>班級</th><th>最後登入</th><th></th></tr></thead><tbody>' +
+        d.users.map(function (x) {
+          return '<tr data-u="' + esc(x.username) + '"><td>' + esc(x.username) + (x.role === "teacher" ? "（老師）" : "") + (x.locked ? "・鎖定中" : "") + "</td>" +
+            '<td><input class="adm-name" maxlength="20" value="' + esc(x.name) + '"></td>' +
+            '<td><input class="adm-group" maxlength="20" value="' + esc(x.group) + '"></td>' +
+            "<td>" + (x.lastLoginAt ? new Date(x.lastLoginAt * 1000).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "未登入") + "</td>" +
+            '<td><button class="btn btn-sm" data-adm-save>存</button><button class="btn btn-sm btn-seal" data-adm-reset>重設密碼</button><span class="adm-msg"></span></td></tr>';
+        }).join("") + "</tbody></table></div>";
+    });
+    if (box.getAttribute("data-bound")) return;
+    box.setAttribute("data-bound", "1");
+    box.addEventListener("click", function (e) {
+      var t = e.target.closest("button");
+      if (!t) return;
+      var tr = t.closest("tr");
+      var username = tr.getAttribute("data-u");
+      var msg = tr.querySelector(".adm-msg");
+      if (t.hasAttribute("data-adm-save")) {
+        request("/jq/admin/update", { username: username, name: tr.querySelector(".adm-name").value, group: tr.querySelector(".adm-group").value })
+          .then(function (d) { msg.textContent = d.ok ? " 已存" : " " + errText(d.error); });
+      }
+      if (t.hasAttribute("data-adm-reset")) {
+        if (!root.confirm("重設 " + username + " 的密碼？舊密碼會立刻失效。")) return;
+        request("/jq/admin/reset", { username: username }).then(function (d) {
+          msg.innerHTML = d.ok ? ' 新密碼 <b class="mono">' + esc(d.password) + '</b>・重設碼 <b class="mono">' + esc(d.resetCode) + "</b>" : " " + esc(errText(d.error));
+        });
+      }
+    });
   }
 
   /** 譯牆：stations 依序成頁籤，localPassed 讓還沒推過的句子顯示「一鍵推上」 */
@@ -419,7 +565,7 @@
         return;
       }
       if (t.hasAttribute("data-export")) {
-        fetch(authBase() + "/wall/" + APP + "/teacher/export?group=" + encodeURIComponent(state.group), { credentials: "include" })
+        fetch(authBase() + "/wall/" + APP + "/teacher/export?group=" + encodeURIComponent(state.group), { headers: authHeaders() })
           .then(function (r) { return r.blob(); })
           .then(function (b) {
             var a = document.createElement("a");
@@ -451,6 +597,7 @@
     postNote: postNote,
     syncProgress: syncProgress,
     openLogin: openLogin,
+    openAccount: openAccount,
     openWall: openWall
   };
 })(window);
