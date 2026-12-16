@@ -295,6 +295,59 @@
 
   var walk = { target: null, keys: {}, raf: 0, last: 0, trailAcc: 0, after: null };
 
+  // Waypoints (map %) between consecutive stations, keyed by the leg's destination.
+  // 榆次→邯鄲 shares the painted road with 衛→榆次, so it runs as a parallel lane.
+  var ROUTE_LEGS = {
+    yuci: { via: [[45.6, 70.6], [43.2, 68.6], [38.2, 67.2], [33.2, 64.2], [28.2, 60.2], [23.2, 55.4], [19.4, 50.4]] },
+    handan: { via: [[19.4, 50.4], [23.2, 55.4], [28.2, 60.2], [33.2, 64.2], [38.2, 67.2], [43.2, 68.6], [48, 67.4], [52.2, 64.6], [55.4, 60.4]], lane: 9 },
+    gate: { via: [[61.4, 51.2], [64.2, 47.4], [66.2, 43.8], [68.1, 40.4]] },
+    tavern: { via: [[75, 40.2], [83, 40], [88.4, 38.4]] },
+    books: { via: [[86.4, 31.6], [75.5, 26], [67, 23]] },
+    tian: { via: [[69, 17.6], [78.5, 16.2], [84, 18.2]] }
+  };
+  var TEA_LEG = [[76, 41.6], [81.6, 47.2], [84, 52]];
+
+  function smoothPath(pts) {
+    var d = "M" + pts[0][0].toFixed(1) + " " + pts[0][1].toFixed(1);
+    for (var i = 0; i < pts.length - 1; i++) {
+      var p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      d += " C" + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + " " + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) +
+        " " + (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + " " + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) +
+        " " + p2[0].toFixed(1) + " " + p2[1].toFixed(1);
+    }
+    return d;
+  }
+
+  function laneShift(pts, off) {
+    return pts.map(function (p, i) {
+      var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      var dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+      var w = Math.min(1, i, pts.length - 1 - i);
+      return [p[0] - (dy / len) * off * w, p[1] + (dx / len) * off * w];
+    });
+  }
+
+  function routeSvg(nxt) {
+    var px = function (p) { return [p[0] * 12.8, p[1] * 7.2]; };
+    var paths = "";
+    D.stations.forEach(function (st, i) {
+      var leg = ROUTE_LEGS[st.id];
+      if (!leg || i === 0) return;
+      var prev = D.stations[i - 1];
+      var pts = [[prev.map.x, prev.map.y]].concat(leg.via, [[st.map.x, st.map.y]]).map(px);
+      if (leg.lane) pts = laneShift(pts, leg.lane);
+      var state = passed(st.id) ? "done" : nxt && st.id === nxt.id && passed(prev.id) ? "next" : "todo";
+      var d = smoothPath(pts);
+      paths += '<path class="leg-halo leg-' + state + '" d="' + d + '"/><path class="leg leg-' + state + '" d="' + d + '"/>';
+    });
+    var gate = D.stations.filter(function (s) { return s.id === "gate"; })[0];
+    if (gate) {
+      var tea = [[gate.map.x, gate.map.y]].concat(TEA_LEG, [[D.TEA.map.x, D.TEA.map.y]]).map(px);
+      paths = '<path class="leg-tea" d="' + smoothPath(tea) + '"/>' + paths;
+    }
+    return '<svg class="map-route" viewBox="0 0 1280 720" preserveAspectRatio="none" aria-hidden="true">' + paths + "</svg>";
+  }
+
   function renderMap() {
     view = "map";
     var hero = heroStation();
@@ -326,15 +379,16 @@
     app.innerHTML =
       topbarHtml(allPassed() ? '<button class="btn btn-sm btn-seal" data-act="bonus">限時搶答</button>' : "") +
       '<main class="map-layout"><div>' +
-      '<div class="map-frame" id="map" style="background-image:url(images/journey-map.webp?v=20261216c)">' +
-      '<div class="map-route" aria-hidden="true"></div>' +
+      '<div class="map-frame" id="map" style="background-image:url(images/journey-map.webp?v=20261216d)">' +
+      routeSvg(nxt) +
       '<span class="geo-label geo-qin" style="left:5%;top:27%">秦<small>咸陽在西</small></span>' +
-      '<span class="geo-label" style="left:72%;top:53%">易水</span>' +
+      '<span class="river-label" style="left:73.4%;top:49.8%;transform:translate(-50%,-50%) rotate(12deg)">易水</span>' +
+      '<span class="river-label river-he" style="left:91%;top:68.4%;transform:translate(-50%,-50%) rotate(-11deg)">黃河</span>' +
       markers +
       '<div class="avatar" id="avatar"><img src="' + hero.portrait + '" alt="' + esc(hero.ageLabel) + '的荊軻"></div>' +
       '<div class="prompt hidden" id="prompt"></div>' +
       "</div>" +
-      '<p class="map-help">地圖照戰國時的方位畫：上北下南。西邊標了秦，燕都南邊的河是易水。荊軻走的路是亮紅色，跟黃河、易水分開。榆次在太行山西邊，邯鄲在山東邊，濮陽靠黃河，燕都薊在易水以北（約今北京）。點地面讓荊軻走過去，或用方向鍵、WASD；走近發光的圓圈按「進入」或 Enter。</p>' +
+      '<p class="map-help">地圖照戰國時的方位畫：上北下南。西邊標了秦；燕都南邊那條水是易水，下方黃色的寬河是黃河。朱紅線是荊軻依次走的路：實線已走過，流動的虛線是下一段，點線是還沒走的。榆次在太行山西邊，邯鄲在山東邊，濮陽靠黃河，燕都薊在易水以北（約今北京）。點地面讓荊軻走過去，或用方向鍵、WASD；走近發光的圓圈按「進入」或 Enter。</p>' +
       "</div>" +
       '<aside class="side">' +
       '<section class="panel"><h3>荊軻</h3><div class="hero-card"><img src="' + hero.portrait + '" alt="">' +

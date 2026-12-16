@@ -161,17 +161,27 @@ button { cursor: pointer; }
   position: absolute; z-index: 4; transform: translate(-50%, -100%);
   display: flex; gap: 0.3rem; align-items: center; white-space: nowrap;
 }
-.trail { position: absolute; z-index: 1; width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 78, 46, 0.95); box-shadow: 0 0 6px rgba(255, 196, 120, 0.85); transform: translate(-50%, -50%); animation: fade 1.6s forwards; pointer-events: none; }
+.trail { position: absolute; z-index: 1; width: 8px; height: 8px; border-radius: 50%; background: rgba(168, 40, 28, 0.85); box-shadow: 0 0 0 2px rgba(246, 236, 214, 0.7); transform: translate(-50%, -50%); animation: fade 1.6s forwards; pointer-events: none; }
 @keyframes fade { to { opacity: 0; transform: translate(-50%, -50%) scale(0.3); } }
 .map-route {
-  position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: url("../images/journey-route.png?v=20261216c") center / 100% 100% no-repeat;
-  animation: route-flash 1.15s ease-in-out infinite;
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible;
 }
-@keyframes route-flash {
-  0%, 100% { opacity: 0.55; filter: brightness(0.82); }
-  50% { opacity: 1; filter: brightness(1.65) drop-shadow(0 0 5px rgba(255, 220, 160, 0.95)); }
+.map-route path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.map-route .leg-halo { stroke: rgba(246, 236, 214, 0.78); stroke-width: 9; }
+.map-route .leg { stroke: #a8281c; stroke-width: 4.2; }
+.map-route .leg-done { stroke-width: 4.6; }
+.map-route .leg-halo.leg-todo { stroke-width: 9; stroke: rgba(246, 236, 214, 0.6); stroke-dasharray: 0.1 13; }
+.map-route .leg.leg-todo { stroke: #a8281c; stroke-width: 5.6; stroke-dasharray: 0.1 13; opacity: 0.9; }
+.map-route .leg.leg-next { stroke-dasharray: 14 9; animation: leg-flow 2.6s linear infinite; }
+.map-route .leg-halo.leg-next { stroke-width: 10; stroke: rgba(250, 242, 222, 0.9); }
+.map-route .leg-tea { stroke: #4f6f6a; stroke-width: 2.6; stroke-dasharray: 2 8; opacity: 0.8; }
+@keyframes leg-flow { to { stroke-dashoffset: -46; } }
+.river-label {
+  position: absolute; z-index: 2; pointer-events: none; white-space: nowrap;
+  font-family: var(--brush); font-size: clamp(1.1rem, 2vw, 1.7rem); letter-spacing: 0.35em;
+  color: #2f4f5a; text-shadow: 0 0 3px #f2e8d2, 0 0 6px #f2e8d2, 0 0 10px rgba(242, 232, 210, 0.9);
 }
+.river-label.river-he { color: #7a5418; }
 .geo-label {
   position: absolute; z-index: 2; transform: translate(-50%, -50%); pointer-events: none;
   font-family: var(--serif); font-weight: 900; letter-spacing: 0.14em; text-align: center;
@@ -188,10 +198,11 @@ button { cursor: pointer; }
   .marker .label { font-size: 0.78rem; padding: 0.04rem 0.3rem; }
   .marker .ring { width: 16px; height: 16px; border-width: 2px; }
   .geo-label { font-size: 0.88rem; padding: 0.04rem 0.3rem; }
+  .river-label { font-size: 0.9rem; letter-spacing: 0.2em; }
   .geo-qin { top: 15% !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .map-route { animation: none; opacity: 1; filter: none; }
+  .map-route .leg.leg-next { animation: none; }
 }
 
 .side { display: grid; gap: 0.8rem; align-content: start; }
