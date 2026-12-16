@@ -120,15 +120,18 @@ button { cursor: pointer; }
   border: 0; background: none; padding: 0; display: grid; justify-items: center; gap: 2px;
 }
 .marker .ring {
-  width: clamp(18px, 2.6vw, 30px); height: clamp(18px, 2.6vw, 30px); border-radius: 50%;
+  width: clamp(22px, 3.1vw, 36px); height: clamp(22px, 3.1vw, 36px); border-radius: 50%;
   border: 3px solid rgba(201, 162, 74, 0.6); background: rgba(22, 20, 16, 0.5);
 }
 .marker .label {
-  font-family: var(--serif); font-weight: 700; font-size: clamp(0.62rem, 1.05vw, 0.85rem);
-  padding: 0.05rem 0.4rem; border-radius: 4px; white-space: nowrap;
-  background: rgba(22, 20, 16, 0.82); color: var(--paper); border: 1px solid var(--line);
+  font-family: var(--serif); font-weight: 700; font-size: clamp(0.95rem, 1.65vw, 1.35rem);
+  padding: 0.08rem 0.5rem; border-radius: 4px; white-space: nowrap;
+  background: rgba(22, 20, 16, 0.88); color: var(--paper); border: 1px solid var(--line);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
 }
-.marker .label small { color: var(--muted); font-weight: 500; margin-left: 0.25rem; font-size: 0.85em; }
+.marker .label small {
+  display: block; color: var(--muted); font-weight: 500; margin: 0.04rem 0 0; font-size: 0.72em;
+}
 .marker.next .ring {
   border-color: var(--lamp); background: rgba(240, 194, 122, 0.35);
   box-shadow: 0 0 0 0 rgba(240, 194, 122, 0.8); animation: pulse 1.6s infinite;
@@ -158,9 +161,38 @@ button { cursor: pointer; }
   position: absolute; z-index: 4; transform: translate(-50%, -100%);
   display: flex; gap: 0.3rem; align-items: center; white-space: nowrap;
 }
-.trail { position: absolute; z-index: 1; width: 8px; height: 8px; border-radius: 50%; background: rgba(240, 194, 122, 0.8); transform: translate(-50%, -50%); animation: fade 1.6s forwards; pointer-events: none; }
+.trail { position: absolute; z-index: 1; width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 78, 46, 0.95); box-shadow: 0 0 6px rgba(255, 196, 120, 0.85); transform: translate(-50%, -50%); animation: fade 1.6s forwards; pointer-events: none; }
 @keyframes fade { to { opacity: 0; transform: translate(-50%, -50%) scale(0.3); } }
-.map-help { color: var(--muted); font-size: 0.85rem; margin: 0.5rem 0.2rem 0; }
+.map-route {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: url("../images/journey-route.png?v=20261216c") center / 100% 100% no-repeat;
+  animation: route-flash 1.15s ease-in-out infinite;
+}
+@keyframes route-flash {
+  0%, 100% { opacity: 0.55; filter: brightness(0.82); }
+  50% { opacity: 1; filter: brightness(1.65) drop-shadow(0 0 5px rgba(255, 220, 160, 0.95)); }
+}
+.geo-label {
+  position: absolute; z-index: 2; transform: translate(-50%, -50%); pointer-events: none;
+  font-family: var(--serif); font-weight: 900; letter-spacing: 0.14em; text-align: center;
+  font-size: clamp(1.05rem, 1.9vw, 1.55rem); line-height: 1.15;
+  color: #3a2414; background: rgba(244, 232, 204, 0.92);
+  border: 1px solid rgba(122, 72, 36, 0.55); border-radius: 4px;
+  padding: 0.08rem 0.45rem; box-shadow: 0 1px 2px rgba(58, 36, 20, 0.18);
+}
+.geo-label small {
+  display: block; font-size: 0.62em; font-weight: 700; letter-spacing: 0.06em; color: #6b4630;
+}
+.map-help { color: var(--muted); font-size: 0.95rem; margin: 0.5rem 0.2rem 0; }
+@media (max-width: 720px) {
+  .marker .label { font-size: 0.78rem; padding: 0.04rem 0.3rem; }
+  .marker .ring { width: 16px; height: 16px; border-width: 2px; }
+  .geo-label { font-size: 0.88rem; padding: 0.04rem 0.3rem; }
+  .geo-qin { top: 15% !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-route { animation: none; opacity: 1; filter: none; }
+}
 
 .side { display: grid; gap: 0.8rem; align-content: start; }
 .panel {

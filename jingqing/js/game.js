@@ -326,12 +326,15 @@
     app.innerHTML =
       topbarHtml(allPassed() ? '<button class="btn btn-sm btn-seal" data-act="bonus">限時搶答</button>' : "") +
       '<main class="map-layout"><div>' +
-      '<div class="map-frame" id="map" style="background-image:url(images/journey-map.webp)">' +
+      '<div class="map-frame" id="map" style="background-image:url(images/journey-map.webp?v=20261216c)">' +
+      '<div class="map-route" aria-hidden="true"></div>' +
+      '<span class="geo-label geo-qin" style="left:5%;top:27%">秦<small>咸陽在西</small></span>' +
+      '<span class="geo-label" style="left:72%;top:53%">易水</span>' +
       markers +
       '<div class="avatar" id="avatar"><img src="' + hero.portrait + '" alt="' + esc(hero.ageLabel) + '的荊軻"></div>' +
       '<div class="prompt hidden" id="prompt"></div>' +
       "</div>" +
-      '<p class="map-help">地圖照戰國時的方位畫：上北下南。榆次在太行山西邊，邯鄲在山東邊，濮陽靠黃河，燕都薊在易水以北（約今北京）。點地面讓荊軻走過去，或用方向鍵、WASD；走近發光的圓圈按「進入」或 Enter。</p>' +
+      '<p class="map-help">地圖照戰國時的方位畫：上北下南。西邊標了秦，燕都南邊的河是易水。荊軻走的路是亮紅色，跟黃河、易水分開。榆次在太行山西邊，邯鄲在山東邊，濮陽靠黃河，燕都薊在易水以北（約今北京）。點地面讓荊軻走過去，或用方向鍵、WASD；走近發光的圓圈按「進入」或 Enter。</p>' +
       "</div>" +
       '<aside class="side">' +
       '<section class="panel"><h3>荊軻</h3><div class="hero-card"><img src="' + hero.portrait + '" alt="">' +
