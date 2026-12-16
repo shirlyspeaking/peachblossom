@@ -193,7 +193,6 @@ button { cursor: pointer; }
 .geo-label small {
   display: block; font-size: 0.62em; font-weight: 700; letter-spacing: 0.06em; color: #6b4630;
 }
-.map-help { color: var(--muted); font-size: 0.95rem; margin: 0.5rem 0.2rem 0; }
 @media (max-width: 720px) {
   .marker .label { font-size: 0.78rem; padding: 0.04rem 0.3rem; }
   .marker .ring { width: 16px; height: 16px; border-width: 2px; }
@@ -500,8 +499,10 @@ button.wcard { cursor: pointer; text-align: left; }
 .wcard.locked { color: var(--paper); border-style: dashed; }
 
 /* 親手輸入 */
-.typed-flag { margin: -0.3rem 0 0; font-size: 0.85rem; color: #8fc2b9; }
-.typed-flag.bad { color: #ff9c86; }
+.typed-flag { margin: 0; padding: 0.45rem 0.7rem; border-radius: 8px; font-size: 0.92rem; line-height: 1.5;
+  color: #f3dfb4; background: rgba(214, 170, 92, 0.14); border: 1px solid rgba(214, 170, 92, 0.45); animation: flag-in 0.35s ease-out; }
+.typed-flag[hidden] { display: none; }
+@keyframes flag-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
 /* 場景動畫 */
 .stage .bg.kb { animation: kenburns 22s ease-in-out infinite alternate; }

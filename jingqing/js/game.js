@@ -283,7 +283,6 @@
       '<div class="years">愛心全空</div>' +
       '<div class="hearts-big"><i class="heart"></i><i class="heart"></i><i class="heart"></i></div>' +
       "<p>三條命都用完了。荊軻這一路要從衛國濮陽重新走起：譯簿、字卡、金餅都會清空。</p>" +
-      '<p class="empty">已經推上譯牆的譯文和刻字不受影響。重新上路時，你又有 ' + START_LIVES + " 顆愛心。</p>" +
       '<div class="row" style="justify-content:center"><button class="btn btn-seal" id="restart">從頭開始</button></div>' +
       "</article></div>";
     modalRoot.querySelector("#restart").addEventListener("click", function () {
@@ -313,8 +312,6 @@
       '<button class="btn btn-seal" id="buy-heart"' + (full || !afford ? " disabled" : "") + ">" +
       (full ? "愛心已滿" : afford ? "買一顆（−" + HEART_PRICE + " 金餅）" : "金餅不夠") + "</button></div>" +
       '<div class="shop-info"><p>你有 <span class="coin-icon" aria-hidden="true"></span> <b>' + coins() + "</b> 枚金餅、<b>" + S.lives + "</b> 顆愛心。</p>" +
-      "<p>規則：每答錯一次（譯文不通過、選錯、點錯）就空一顆愛心；全部空了，就得從頭開始。</p>" +
-      "<p>賺金餅：每站小遊戲 1 枚，譯通一句 2 到 3 枚（一次就對再加 1），找句、填空各 1 枚；七站走完的限時搶答，每一輪每答對一題 " + BONUS_COINS + " 枚。只有親手一字一字打的譯文才算。</p>" +
       '<p class="empty" id="shop-msg"></p></div></div>' +
       "</article></div>";
     bindClose();
@@ -390,7 +387,7 @@
       (allPassed() ? '<button class="btn" data-act="bonus">限時搶答</button><button class="btn" data-act="scroll">譯卷</button>' : "") +
       authChipHtml() +
       "</div>" +
-      '<div class="cover-ages">' + ages + "<small>約二十八歲 → 近四十歲（年齡是遊戲設定，史書沒有寫）</small></div>" +
+      '<div class="cover-ages">' + ages + "</div>" +
       "</div></section>";
   }
 
@@ -476,7 +473,7 @@
     }).join("");
     var held = S.cards.length
       ? '<div class="card-row">' + S.cards.map(function (c) { return '<span class="wcard">' + esc(D.CARDS[c].w) + "<small>" + esc(D.CARDS[c].mean) + "</small></span>"; }).join("") + "</div>"
-      : '<p class="empty">還沒有字卡。在各站的小遊戲裡拿，或打開錦囊問小司馬。</p>';
+      : '<p class="empty">還沒有字卡。</p>';
     var guide = S.msg || defaultGuide();
 
     app.innerHTML =
@@ -491,7 +488,6 @@
       '<div class="avatar" id="avatar"><img src="' + hero.portrait + '" alt="' + esc(hero.ageLabel) + '的荊軻"></div>' +
       '<div class="prompt hidden" id="prompt"></div>' +
       "</div>" +
-      '<p class="map-help">地圖照戰國時的方位畫：上北下南。西邊標了秦；燕都南邊那條水是易水，下方黃色的寬河是黃河。朱紅線是荊軻依次走的路：實線已走過，流動的虛線是下一段，點線是還沒走的。榆次在太行山西邊，邯鄲在山東邊，濮陽靠黃河，燕都薊在易水以北（約今北京）。點地面讓荊軻走過去，或用方向鍵、WASD；走近發光的圓圈按「進入」或 Enter。</p>' +
       "</div>" +
       '<aside class="side">' +
       '<section class="panel"><h3>荊軻</h3><div class="hero-card"><img src="' + hero.portrait + '" alt="">' +
@@ -502,7 +498,7 @@
       "<div><h3>" + esc(guide[0]) + '說</h3><p class="helper-say">' + esc(guide[1]) + "</p></div></section>" +
       '<section class="panel"><h3>地點</h3><ul class="place-list">' + list + "</ul></section>" +
       '<section class="panel"><h3>字卡冊</h3>' + held +
-      (mistakeIds().length ? '<p class="empty" style="margin:.5rem 0 0">錯題本有 ' + mistakeIds().length + ' 個字詞，打開「譯簿」複習；限時搶答會優先出。</p>' : "") + "</section>" +
+      "</section>" +
       "</aside></main>";
 
     var map = document.getElementById("map");
@@ -973,7 +969,6 @@
       extra = '<button class="btn" data-act="drink">再喝一碗（酒意 +1）</button>';
     }
     return '<div class="intro-foot"><span class="beat-dots" aria-label="第 ' + (sc.lineIdx + 1) + " / " + lines.length + ' 句">' + dots + "</span>" +
-      '<p class="empty">' + esc(st.order + "・" + st.name) + "：看上面的畫，讀框裡的話。</p>" +
       '<div class="row">' + (more ? '<button class="btn btn-seal" data-act="line">繼續</button>' : '<button class="btn btn-seal" data-act="next">繼續</button>') + extra + "</div></div>";
   }
 
@@ -1017,8 +1012,7 @@
 
   function answerBoxHtml(value, placeholder) {
     return '<textarea class="answer" id="answer" maxlength="80" placeholder="' + esc(placeholder) + '" autocomplete="off" spellcheck="false">' + esc(value) + "</textarea>" +
-      '<p class="typed-flag' + (sc.typed ? "" : " bad") + '" id="typed-flag">' +
-      (sc.typed ? "✍ 親手一字一字打，答對才拿得到金餅。" : "✋ 偵測到貼上：這次譯對也不計金餅。把框清空、自己重打就能恢復。") + "</p>";
+      '<p class="typed-flag" id="typed-flag"' + (sc.typed ? " hidden" : "") + ">" + PASTE_NOTE + "</p>";
   }
 
   function translatePanel(st) {
@@ -1027,13 +1021,13 @@
       return lineHtml(HELPER, "酒意太濃了，字都在晃。回地圖去易水茶棚喝碗熱茶，醒了再回來譯。", "warn") +
         '<div class="row"><button class="btn btn-seal" data-act="map">去茶棚</button></div>';
     }
-    var html = '<div class="task task-translate"><h4>把上面框裡的原文譯成白話：整句順序對、關鍵詞譯出來就通過（可得 ' + st.coins + " 枚金餅，一次就對再加 1）</h4>";
+    var html = '<div class="task task-translate"><h4>把上面框裡的原文譯成白話</h4>';
     if (sc.gloss) html += '<div class="gloss">' + sc.gloss + "</div>";
     html += answerBoxHtml(sc.g.draft != null ? sc.g.draft : p.passed ? p.text : "", "例如：他……") +
       '<div class="row"><button class="btn btn-seal" data-act="' + (sc.holdPass ? "next" : "submit") + '"' + (sc.judging ? " disabled" : "") + ">" +
       (sc.judging ? "評閱中……" : sc.holdPass ? "繼續" : "送出譯文") + "</button>" +
-      '<span class="grow empty">發光的字可以點：有字卡直接看，沒有就問小司馬（前 ' + FREE_ASKS + " 次免費，已問 " + sc.asks + " 次）。</span>" +
-      (p.misses >= 3 && !sc.review && !sc.holdPass ? '<button class="btn btn-sm btn-text" data-act="peek">看官方對照（記為「對照過」，不得金餅、不能推上譯牆）</button>' : "") +
+      '<span class="grow"></span>' +
+      (p.misses >= 3 && !sc.review && !sc.holdPass ? '<button class="btn btn-sm btn-text" data-act="peek">看官方對照</button>' : "") +
       "</div>";
     if (sc.feedback) html += lineHtml(sc.feedback[0], sc.feedback[1], sc.holdPass ? "ok" : "warn");
     return html + "</div>";
@@ -1053,7 +1047,7 @@
         html += '<dl class="ref"><dt>你的譯文</dt><dd>' + esc(sc.g.fillText) + "</dd><dt>參考譯文</dt><dd>" + esc(f.reference) + "</dd></dl>" +
           '<div class="row"><button class="btn btn-seal" data-act="next">繼續</button></div>';
       } else {
-        html += "<h4>再把荊軻這一句譯成白話（順序對、關鍵詞譯出就通過，得 1 枚金餅）</h4>" +
+        html += "<h4>再把荊軻這一句譯成白話</h4>" +
           answerBoxHtml(sc.g.draft || "", "荊軻的回答是……") +
           '<div class="row"><button class="btn btn-seal" data-act="fillsubmit"' + (sc.judging ? " disabled" : "") + ">" +
           (sc.judging ? "評閱中……" : "送出") + "</button>" +
@@ -1169,13 +1163,13 @@
     } else if (g.type === "stare") {
       html += '<div class="meter"><i id="stare-meter"></i></div>' +
         '<div class="row"><button class="btn btn-seal hold-btn" id="hold"' + (sc.g.done ? " disabled" : "") + ">按住・迎著他的眼睛</button>" +
-        '<span class="empty" id="stare-msg">' + (sc.g.done ? "你沒有移開。他也沒有。" : "按住不放，約三秒。") + "</span></div>";
+        '<span class="empty" id="stare-msg">' + (sc.g.done ? "你沒有移開。他也沒有。" : "") + "</span></div>";
     } else if (g.type === "zhu") {
-      html += '<p class="zhu-mode" id="zhu-mode">' + (sc.g.done ? "宮・商・角・徵・羽" : "樂時用宮調或角調，泣時轉徵調。拍子快慢不一，聽著和。") + "</p>" +
+      html += '<p class="zhu-mode" id="zhu-mode">' + "宮・商・角・徵・羽" + "</p>" +
         '<div class="zhu-track" id="zhu"><div class="zhu-target"></div></div>' +
         '<div class="row"><button class="btn btn-seal" id="zhu-hit" disabled>和（空白鍵）</button>' +
         '<button class="btn" id="zhu-start"' + (sc.g.done ? " disabled" : "") + ">" + (sc.g.tries ? "再擊一次" : "擊筑") + "</button>" +
-        '<span class="empty" id="zhu-msg">' + (sc.g.done ? "相樂也。" : "要和上 " + ZHU_NEED + " / " + ZHU_NOTES + " 拍。") + "</span></div>";
+        '<span class="empty" id="zhu-msg">' + (sc.g.done ? "相樂也。" : "") + "</span></div>";
     } else if (g.type === "turn") {
       var on = sc.g.on || [];
       html += '<div class="tokens">' + g.tokens.map(function (t, i) {
@@ -1424,35 +1418,38 @@
 
   /* ---------- 翻譯 ---------- */
 
-  /** 貼上、拖放、或不經輸入法一次塞進一大段字，都算「不是親手打的」 */
+  var PASTE_NOTE = "小提醒：半句以上直接貼上，不合「親手翻譯」的規則，這句譯對也拿不到金餅喔。貼一兩個詞沒關係；把框清空、自己打一遍，金餅就回來了。";
+  var PASTE_WORD_MAX = 5;
+
+  /** 只貼一個詞（五個字以內）不算；半句以上一次塞進來，才算不是親手譯的 */
+  function bulkLen(text) {
+    return String(text || "").replace(/[\s\u3000-\u303f\uff00-\uff0f\uff1a-\uff20.,;:!?'"()\[\]…—「」『』《》〈〉、]/g, "").length;
+  }
+  function onAnswer(e) { return !!(e.target && e.target.id === "answer" && sc); }
   function watchTyping(e) {
-    if (!e.target || e.target.id !== "answer" || !sc) return;
-    var t = e.inputType || "";
-    var bulk = t === "insertText" && !e.isComposing && e.data && e.data.length > 4;
-    if (/^insertFrom(Paste|Drop|Yank|PasteAsQuotation)$/.test(t) || t === "insertReplacementText" || bulk) markPasted();
+    if (!onAnswer(e) || e.inputType !== "insertText" || e.isComposing) return;
+    if (bulkLen(e.data) > PASTE_WORD_MAX) markPasted();
   }
   function markPasted() {
     if (!sc.typed) return;
     sc.typed = false;
     var flag = document.getElementById("typed-flag");
-    if (flag) {
-      flag.className = "typed-flag bad";
-      flag.textContent = "✋ 偵測到貼上：這次譯對也不計金餅。把框清空、自己重打就能恢復。";
-    }
+    if (flag) flag.hidden = false;
   }
   app.addEventListener("beforeinput", watchTyping);
-  app.addEventListener("paste", function (e) { if (e.target && e.target.id === "answer" && sc) markPasted(); });
-  app.addEventListener("drop", function (e) { if (e.target && e.target.id === "answer" && sc) markPasted(); });
+  app.addEventListener("paste", function (e) {
+    if (onAnswer(e) && bulkLen(e.clipboardData && e.clipboardData.getData("text")) > PASTE_WORD_MAX) markPasted();
+  });
+  app.addEventListener("drop", function (e) {
+    if (onAnswer(e) && bulkLen(e.dataTransfer && e.dataTransfer.getData("text")) > PASTE_WORD_MAX) markPasted();
+  });
   app.addEventListener("input", function (e) {
-    if (!e.target || e.target.id !== "answer" || !sc) return;
+    if (!onAnswer(e)) return;
     sc.g.draft = e.target.value;
     if (!e.target.value.trim() && !sc.typed) {
       sc.typed = true;
       var flag = document.getElementById("typed-flag");
-      if (flag) {
-        flag.className = "typed-flag";
-        flag.textContent = "✍ 親手一字一字打，答對才拿得到金餅。";
-      }
+      if (flag) flag.hidden = true;
     }
   });
 
@@ -1580,12 +1577,11 @@
         p.misses = 0;
         p.verdict = "通過";
         p.verdictHint = res.hint || "順序和關鍵詞都對，通過。";
-        sc.feedback = [HELPER, "通過。" + p.verdictHint];
+        sc.feedback = [HELPER, "通過。" + p.verdictHint + (sc.typed ? "" : "不過這句有半句以上是貼上的，這次沒有金餅喔；下次自己打一遍就能拿。")];
         sc.holdPass = true;
         sc.failed = false;
         if (!sc.review) markAutoWalk();
         if (sc.typed) award(st.id + ":tr", st.coins + (firstTry ? 1 : 0));
-        else say(HELPER, "這句通過了，可是是貼上的，金餅不算。");
         save();
         if (sc.review) {
           sc.holdPass = false;
@@ -1647,7 +1643,7 @@
       if (res.pass) {
         sc.g.fillDone = true;
         sc.g.fillText = text;
-        sc.g.fillVerdict = "通過。" + (res.hint || "順序和關鍵詞都對，通過。");
+        sc.g.fillVerdict = "通過。" + (res.hint || "順序和關鍵詞都對，通過。") + (sc.typed ? "" : "不過這句有半句以上是貼上的，這次沒有金餅喔。");
         sc.feedback = null;
         sc.failed = false;
         if (sc.typed && !sc.g.fillPeek) award(st.id + ":fill", 1);
@@ -1806,7 +1802,7 @@
           return '<button class="' + cls + '" data-bopt="' + o + '"' + (b.answered ? " disabled" : "") + ">" + esc(q.kind === "word" ? D.CARDS[o].w : D.CARDS[o].mean) + "</button>";
         }).join("") + "</div>" +
         (b.answered ? '<p class="gloss">' + esc(k.w) + "（" + esc(k.py) + "）：" + esc(k.note) + '</p><div class="row"><button class="btn btn-seal" data-bnext>' + (b.i + 1 < qs.length ? "下一題" : "看成績") + "</button></div>" : "") +
-        "<p class=\"empty\">答對 " + b.right + " 題・每答對一題得 " + BONUS_COINS + " 枚金餅，每一輪都算</p>" +
+        "<p class=\"empty\">答對 " + b.right + " 題</p>" +
         "</article></div>";
       var m = modalRoot.firstChild;
       m.querySelector("[data-close]").addEventListener("click", function () { clearInterval(b.timer); modalRoot.innerHTML = ""; rerender(); });
@@ -1875,13 +1871,13 @@
     }).join("");
     modalRoot.innerHTML =
       '<div class="modal" role="dialog" aria-modal="true" aria-label="譯簿"><article><header><h2>譯簿</h2><button class="btn btn-text" data-close>關閉</button></header>' +
-      '<p class="empty">官方對照和關鍵詞卡要等你自己譯通才打開。金餅：' + coins() + " 枚。</p>" + mistakesHtml() + items + "</article></div>";
+      mistakesHtml() + items + "</article></div>";
     bindClose();
   }
 
   function mistakesHtml() {
     var ids = mistakeIds();
-    return '<section class="mistake-book"><h4>錯題本 <small>問過錦囊、搶答答錯、看過對照的字詞；限時搶答會優先出，答對一次就減一</small></h4>' +
+    return '<section class="mistake-book"><h4>錯題本</h4>' +
       (ids.length
         ? '<table class="kw-table"><tbody>' + ids.map(function (c) {
           var k = D.CARDS[c];
