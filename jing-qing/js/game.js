@@ -1337,9 +1337,10 @@ function cleanHint(text) {
           reference: st.reference,
           answer: answer
         }, 12000).then(function (d) {
-          if (!d || (typeof d.ok !== "boolean" && typeof d.score !== "number")) throw new Error("bad_rushi_response");
-          var pass = Boolean(d.ok || (typeof d.score === "number" && d.score >= 75));
-          return { pass: pass, hint: cleanHint(d.reply) };
+          if (!d || (typeof d.ok !== "boolean" && typeof d.score !== "number" && typeof d.pass !== "boolean")) throw new Error("bad_rushi_response");
+          var reply = String(d.reply || d.hint || "");
+          var pass = Boolean(d.pass === true || d.ok || /意思差不多|大致正確|意思對/.test(reply) || (typeof d.score === "number" && d.score >= 45));
+          return { pass: pass, hint: cleanHint(pass && !d.ok && d.pass !== true ? "意思差不多，這句通過。" : reply) };
         });
       })
       .catch(function () {

@@ -6,6 +6,34 @@ import JingqingData from "../../../jingqing/js/data.js";
 import JingQingNewData from "../../../jing-qing/js/data.js";
 import JingqingGrade from "../../../jingqing/js/grade.js";
 
+/** 荊卿十年譯牆：跟遊戲同一套，意思差不多對才收。評閱服務連不上時交回關鍵詞判讀。 */
+async function jingqingMeaningPass(
+  passage: { original?: string; reference?: string },
+  text: string
+): Promise<boolean | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const res = await fetch("https://peachspring.cc/api/jingqing/judge", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        original: passage.original || "",
+        reference: passage.reference || "",
+        answer: text,
+      }),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { pass?: boolean };
+    return typeof data.pass === "boolean" ? data.pass : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const APPS: Record<string, { passages: Record<string, unknown>; order: string[] }> = {
   jingqing: { passages: JingqingData.byId, order: JingqingData.order },
   "jing-qing": { passages: JingQingNewData.byId, order: JingQingNewData.order },
@@ -229,10 +257,19 @@ export async function tryWall(
     const phase = await phaseOf(env, appId, v.group);
     if (phase !== "submit") return json({ ok: false, error: "wall_closed", phase }, 409, corsOrigin);
     let score = 100;
-    if (appId === "jing-qing") {
+    if (appId === "jing-qing" || appId === "jingqing") {
       const origNorm = JingqingGrade.norm((passage as { original?: string }).original || "");
       if (origNorm && JingqingGrade.norm(text).includes(origNorm)) {
         return json({ ok: false, error: "not_passed", reason: "copy" }, 422, corsOrigin);
+      }
+      if (appId === "jingqing") {
+        const judged = await jingqingMeaningPass(passage as { original?: string; reference?: string }, text);
+        if (judged === false) return json({ ok: false, error: "not_passed", reason: "miss" }, 422, corsOrigin);
+        if (judged === null) {
+          const result = JingqingGrade.grade(passage, text) as { ok: boolean; score?: number; reason: string };
+          if (!result.ok) return json({ ok: false, error: "not_passed", reason: result.reason }, 422, corsOrigin);
+          score = result.score ?? 0;
+        }
       }
     } else {
       const result = JingqingGrade.grade(passage, text) as { ok: boolean; score?: number; reason: string };

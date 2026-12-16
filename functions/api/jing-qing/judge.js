@@ -119,12 +119,22 @@ async function forwardToWorker(payload) {
     return json({ ok: false, error: `upstream_${fallback.status}: ${t.slice(0, 120)}` }, 502);
   }
   const fd = await fallback.json();
-  const pass = Boolean(fd.ok || (typeof fd.score === "number" && fd.score >= 75));
+  const reply = String(fd.reply || "");
+  const score = Number(fd.score);
+  const pass = Boolean(
+    fd.pass === true ||
+      fd.ok ||
+      /意思差不多|大致正確|意思對/.test(reply) ||
+      (Number.isFinite(score) && score >= 45)
+  );
   return json({
     ok: true,
     pass,
     verdict: pass ? "通過" : "不通過",
-    hint: clipChars(fd.reply || (pass ? "主要字詞到位，句子通順。" : "再對照關鍵字詞修修看。"), 28),
+    hint: clipChars(
+      pass && !fd.ok ? "意思差不多，這句通過。" : reply || (pass ? "意思差不多，這句通過。" : "意思還不對，再看這句在說什麼。"),
+      28
+    ),
     provider: "deepseek-worker-rushi",
   });
 }
@@ -158,9 +168,9 @@ export async function onRequestPost({ request, env }) {
   const systemPrompt =
     "你是中學生《史記》漫畫填空的評閱老師。學生先找到對應原文，再把白話翻譯填進漫畫對話或旁白框。" +
     "判定只分「通過」(pass: true) 與「不通過」(pass: false)。" +
-    "判定原則：只要主要字詞的意思有翻出來、整句符合故事情節且合理通順，即判通過；不要求逐字對應、不要求照抄參考譯文、可接受白話改寫或角色口吻。" +
-    "只有直接照抄原文、意思相反、漏掉主要字詞核心意思、或完全離題不合故事時，才判不通過。" +
-    "hint 用繁體中文：通過時給一句 14 字以內的簡短肯定（不要貼出標準譯文）；不通過時只用 22 字以內點出漏掉或誤解的一個關鍵字詞，嚴禁寫出整句正確答案。" +
+    "通過：整句意思跟原文差不多對，讀的人能懂這句在說什麼。換句話說、少掉次要修飾、口語或角色口吻，都算通過。不要求每個字詞都出現。" +
+    "不通過：意思明顯不對、說反了、離題，或整句仍是文言原文。" +
+    "hint 用繁體中文：通過時 12 字以內肯定（不要貼出標準譯文）；不通過時 20 字以內點出一個最關鍵的偏差，嚴禁寫出整句正確答案。" +
     '只回傳 JSON：{"pass":true,"hint":"..."}';
 
   const userContent =

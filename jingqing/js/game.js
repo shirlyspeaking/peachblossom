@@ -18,6 +18,8 @@
   var HELPER = "小司馬";
   var HELPER_IMG = "images/helper-sima.webp";
   var NARR = "史記";
+  var JUDGE_PAGES = "/api/jingqing/judge";
+  var JUDGE_WORKER = "https://peachblossom-enjoyread-quiz.shirlyspeaking.workers.dev";
 
   var app = document.getElementById("app");
   var modalRoot = document.getElementById("modal-root");
@@ -590,6 +592,8 @@
     sc.feedback = null;
     sc.gloss = null;
     sc.typed = true;
+    sc.holdPass = false;
+    sc.judging = false;
     renderScene();
   }
 
@@ -721,18 +725,15 @@
         '<div class="row"><button class="btn btn-seal" data-act="map">去茶棚</button></div>';
     }
     var html = lineHtml(st.speaker === "燕人" || st.speaker === "書販" || st.speaker === "衛元君" ? NARR : st.speaker, st.original);
-    html += '<div class="task"><h4>用你自己的話譯出這一句（可得 ' + st.coins + ' 枚金餅，一次就對再加 1）</h4><div class="original">' + originalHtml(st) + speakBtn(st.reading || st.original, "原文") + "</div>" +
+    html += '<div class="task"><h4>用你自己的話譯出這一句（意思差不多對就通過；可得 ' + st.coins + ' 枚金餅，一次就對再加 1）</h4><div class="original">' + originalHtml(st) + speakBtn(st.reading || st.original, "原文") + "</div>" +
       '<p class="empty" style="margin:0">發光的字可以點：有字卡就直接看；沒有就打開錦囊問小司馬（這一站前 ' + FREE_ASKS + " 次免費，之後一次 1 枚金餅；已問 " + sc.asks + " 次）。</p>";
     if (sc.gloss) html += '<div class="gloss">' + sc.gloss + "</div>";
     html += answerBoxHtml(sc.g.draft != null ? sc.g.draft : p.passed ? p.text : "", "例如：他……") +
-      '<div class="row"><button class="btn btn-seal" data-act="submit">送出譯文</button><span class="grow"></span>' +
-      (p.misses >= 3 && !sc.review ? '<button class="btn btn-sm btn-text" data-act="peek">看官方對照（這句記為「對照過」，不得金餅、不能推上譯牆）</button>' : "") +
+      '<div class="row"><button class="btn btn-seal" data-act="' + (sc.holdPass ? "next" : "submit") + '"' + (sc.judging ? " disabled" : "") + ">" +
+      (sc.judging ? "評閱中……" : sc.holdPass ? "繼續" : "送出譯文") + "</button><span class=\"grow\"></span>" +
+      (p.misses >= 3 && !sc.review && !sc.holdPass ? '<button class="btn btn-sm btn-text" data-act="peek">看官方對照（這句記為「對照過」，不得金餅、不能推上譯牆）</button>' : "") +
       "</div></div>";
-    if (sc.feedback) html += lineHtml(sc.feedback[0], sc.feedback[1], "warn");
-    if (p.misses > 0 && !sc.review) {
-      var hint = st.hints[Math.min(p.misses - 1, st.hints.length - 1)];
-      html += lineHtml(HELPER, "提示：" + hint);
-    }
+    if (sc.feedback) html += lineHtml(sc.feedback[0], sc.feedback[1], sc.holdPass ? "ok" : "warn");
     return html;
   }
 
@@ -748,12 +749,14 @@
     if (sc.g.picked != null) {
       html += lineHtml("荊軻", f.original + "。", "ok");
       if (sc.g.fillDone) {
+        if (sc.g.fillVerdict) html += lineHtml(HELPER, sc.g.fillVerdict, "ok");
         html += '<dl class="ref"><dt>你的譯文</dt><dd>' + esc(sc.g.fillText) + "</dd><dt>參考譯文</dt><dd>" + esc(f.reference) + "</dd></dl>" +
           '<div class="row"><button class="btn btn-seal" data-act="next">繼續</button></div>';
       } else {
-        html += "<h4>再把這一句譯成白話（答對得 1 枚金餅）</h4>" +
+        html += "<h4>再把這一句譯成白話（意思差不多對就通過，得 1 枚金餅）</h4>" +
           answerBoxHtml(sc.g.draft || "", "荊軻的回答是……") +
-          '<div class="row"><button class="btn btn-seal" data-act="fillsubmit">送出</button>' +
+          '<div class="row"><button class="btn btn-seal" data-act="fillsubmit"' + (sc.judging ? " disabled" : "") + ">" +
+          (sc.judging ? "評閱中……" : "送出") + "</button>" +
           ((sc.g.fillMiss || 0) >= 2 ? '<button class="btn btn-sm btn-text" data-act="fillpeek">看參考譯文</button>' : "") + "</div>";
         if (sc.feedback) html += lineHtml(sc.feedback[0], sc.feedback[1], "warn");
       }
@@ -778,7 +781,8 @@
     if (st.afterNote) html += lineHtml(HELPER, st.afterNote);
     html += '<dl class="ref"><dt>你的譯文' + (p.peeked ? "（對照過）" : "") + "</dt><dd>" + esc(p.text) + "</dd>" +
       "<dt>官方對照</dt><dd>" + esc(st.reference) + "</dd>" +
-      "<dt>判分要點（意思到了約八成就過）</dt><dd>" + esc(st.keypoints) + "</dd></dl>";
+      "<dt>評閱</dt><dd>" + (p.peeked ? "對照過，這句不另評" : esc(p.verdict || "通過") + (p.verdictHint ? "。" + esc(p.verdictHint) : "")) + "</dd>" +
+      "<dt>字詞對照（不必逐字翻出）</dt><dd>" + esc(st.keypoints) + "</dd></dl>";
     html += '<div class="task"><h4>關鍵詞卡</h4>' + keywordTable(st) + "</div>";
     html += '<div class="row">';
     if (!p.peeked) {
@@ -1071,65 +1075,181 @@
     }
   });
 
+  function postJson(url, body, ms) {
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 14000) : 0;
+    return fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      clearTimeout(timer);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }, function (err) {
+      clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  /** 只收「通過／不通過」。舊接口若只回分數，60 分或評語已說差不多，都算通過。 */
+  function tidyHint(s) {
+    s = String(s || "").trim();
+    if (s.indexOf("」") !== -1 && (s.indexOf("「") === -1 || s.indexOf("」") < s.indexOf("「"))) s = "「" + s;
+    return s;
+  }
+
+  function asVerdict(d) {
+    if (!d) throw new Error("bad_response");
+    if (typeof d.pass === "boolean") {
+      return {
+        pass: d.pass,
+        hint: tidyHint(d.hint || (d.pass ? "意思差不多，這句通過。" : "意思還不對，再看這句在說什麼。"))
+      };
+    }
+    if (typeof d.score === "number") {
+      var reply = tidyHint(d.reply || "");
+      var pass = d.ok === true || /意思差不多|大致正確|意思對/.test(reply) || d.score >= 45;
+      var failHint = reply.replace(/原文是[^。]{0,40}。?/g, "").replace(/[，,]\s*$/, "").trim();
+      return {
+        pass: pass,
+        hint: pass ? (d.ok === true && reply ? reply : "意思差不多，這句通過。") : (failHint || "意思還不對，再看這句在說什麼。")
+      };
+    }
+    if (d.ok === false) throw new Error(d.error || "bad_response");
+    throw new Error("bad_response");
+  }
+
+  function judgeMeaning(original, reference, answer) {
+    var payload = { original: original, reference: reference, answer: answer };
+    return postJson(JUDGE_PAGES, payload, 14000).then(asVerdict).catch(function () {
+      return postJson(JUDGE_WORKER + "/jingqing/judge", payload, 14000).then(asVerdict);
+    }).catch(function () {
+      return postJson(JUDGE_WORKER + "/rushi/judge", payload, 14000).then(asVerdict);
+    });
+  }
+
+  function blockedLocally(puzzle, text) {
+    var normText = G.norm(text);
+    if (!normText) return "empty";
+    var orig = G.norm(puzzle.original);
+    if (orig && normText.indexOf(orig) !== -1) return "copy";
+    return "";
+  }
+
   function submitAnswer() {
+    if (!sc || sc.judging || sc.holdPass) return;
     var st = D.byId[sc.id];
     var box = document.getElementById("answer");
+    if (!box) return;
     var text = box.value.trim();
     sc.g.draft = box.value;
-    var r = G.grade(st, text);
-    var p = prog(st.id);
-    if (r.ok) {
-      var firstTry = !p.passed && p.misses === 0;
-      p.passed = true;
-      p.text = text;
-      p.peeked = false;
-      p.misses = 0;
-      sc.feedback = null;
-      if (sc.typed) award(st.id + ":tr", st.coins + (firstTry ? 1 : 0));
-      else say(HELPER, "這句譯通了，可是是貼上的，金餅不算。");
-      save();
-      if (sc.review) {
-        sc.steps = ["done"];
-        sc.i = 0;
+    var blocked = blockedLocally(st, text);
+    if (blocked === "empty") {
+      sc.feedback = st.replies.empty;
+      sc.fx = "shake";
+      return renderScene();
+    }
+    if (blocked === "copy") {
+      sc.feedback = st.replies.copy;
+      sc.fx = "shake";
+      return renderScene();
+    }
+    sc.judging = true;
+    sc.feedback = [HELPER, "小司馬正在看這句的意思。"];
+    renderScene();
+    var targetId = sc.id;
+    judgeMeaning(st.original, st.reference, text).then(function (res) {
+      if (!sc || sc.id !== targetId || step() !== "translate") return;
+      sc.judging = false;
+      var p = prog(st.id);
+      if (res.pass) {
+        var firstTry = !p.passed && p.misses === 0;
+        p.passed = true;
+        p.text = text;
+        p.peeked = false;
+        p.misses = 0;
+        p.verdict = "通過";
+        p.verdictHint = res.hint || "意思差不多，這句通過。";
+        sc.feedback = [HELPER, "通過。" + p.verdictHint];
+        sc.holdPass = true;
+        if (sc.typed) award(st.id + ":tr", st.coins + (firstTry ? 1 : 0));
+        else say(HELPER, "這句通過了，可是是貼上的，金餅不算。");
+        save();
+        if (sc.review) {
+          sc.holdPass = false;
+          sc.steps = ["done"];
+          sc.i = 0;
+          sc.fx = "pass";
+          return renderScene();
+        }
+        sc.fx = "pass";
         return renderScene();
       }
-      sc.fx = "pass";
-      return advance();
-    }
-    if (!p.passed) p.misses += 1;
-    sc.guessCredit = true;
-    save();
-    var reply;
-    if (r.reason === "empty") reply = st.replies.empty;
-    else if (r.reason === "copy") reply = st.replies.copy;
-    else if (r.reason === "reject") reply = st.replies.reject;
-    else reply = st.replies[r.senseId] || [HELPER, "意思還差一點。再看看發光的字。"];
-    sc.feedback = reply;
-    sc.fx = "shake";
-    renderScene();
+      if (!p.passed) p.misses += 1;
+      p.verdict = "不通過";
+      p.verdictHint = res.hint || "意思還不對，再看這句在說什麼。";
+      sc.guessCredit = true;
+      save();
+      sc.feedback = [HELPER, "不通過。" + p.verdictHint];
+      sc.fx = "shake";
+      renderScene();
+    }).catch(function () {
+      if (!sc || sc.id !== targetId) return;
+      sc.judging = false;
+      sc.feedback = [HELPER, "評閱這時連不上，你的譯文還在。請再送一次。"];
+      sc.fx = "shake";
+      renderScene();
+    });
   }
 
   function submitFill() {
+    if (!sc || sc.judging) return;
     var st = D.byId[sc.id];
     var f = st.fill;
     var box = document.getElementById("answer");
+    if (!box) return;
     var text = box.value.trim();
     sc.g.draft = box.value;
-    var r = G.grade(f, text);
-    if (r.ok) {
-      sc.g.fillDone = true;
-      sc.g.fillText = text;
-      sc.feedback = null;
-      if (sc.typed && !sc.g.fillPeek) award(st.id + ":fill", 1);
-      sc.fx = "pass";
+    var blocked = blockedLocally(f, text);
+    if (blocked === "empty") {
+      sc.feedback = [HELPER, "荊軻還沒開口。寫一句白話。"];
+      sc.fx = "shake";
       return renderScene();
     }
-    sc.g.fillMiss = (sc.g.fillMiss || 0) + 1;
-    if (r.reason === "empty") sc.feedback = [HELPER, "荊軻還沒開口。寫一句白話。"];
-    else if (r.reason === "copy") sc.feedback = [HELPER, "這還是原文。用你自己的話說。"];
-    else sc.feedback = f.replies[r.senseId] || [HELPER, "意思還差一點。"];
-    sc.fx = "shake";
+    if (blocked === "copy") {
+      sc.feedback = [HELPER, "這還是原文。用你自己的話說。"];
+      sc.fx = "shake";
+      return renderScene();
+    }
+    sc.judging = true;
+    sc.feedback = [HELPER, "小司馬正在看這句的意思。"];
     renderScene();
+    var targetId = sc.id;
+    judgeMeaning(f.original, f.reference, text).then(function (res) {
+      if (!sc || sc.id !== targetId || step() !== "fill") return;
+      sc.judging = false;
+      if (res.pass) {
+        sc.g.fillDone = true;
+        sc.g.fillText = text;
+        sc.g.fillVerdict = "通過。" + (res.hint || "意思差不多，這句通過。");
+        sc.feedback = null;
+        if (sc.typed && !sc.g.fillPeek) award(st.id + ":fill", 1);
+        sc.fx = "pass";
+        return renderScene();
+      }
+      sc.g.fillMiss = (sc.g.fillMiss || 0) + 1;
+      sc.feedback = [HELPER, "不通過。" + (res.hint || "意思還不對，再看這句在說什麼。")];
+      sc.fx = "shake";
+      renderScene();
+    }).catch(function () {
+      if (!sc || sc.id !== targetId) return;
+      sc.judging = false;
+      sc.feedback = [HELPER, "評閱這時連不上，你的譯文還在。請再送一次。"];
+      sc.fx = "shake";
+      renderScene();
+    });
   }
 
   function pickClause(i) {
