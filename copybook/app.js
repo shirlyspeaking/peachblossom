@@ -1142,6 +1142,42 @@
         frame.src = buildSheetWindowUrl(shape, ww, wh, themePrimaryColor(), fill);
     }
 
+    /**
+     * 方格字帖（非園林窗）在整張紙上偏上。
+     * 依剩餘空白把格子下移到中上，內容太滿時維持上緣留白、不裁字。
+     */
+    function placeSquareGridUpperMiddle(psize) {
+        if (!preview) return;
+        if (preview.classList.contains('preview--page-shaped')) return;
+        if (preview.classList.contains('preview--windowed')) return;
+        var mmH = psize === 'a4l' ? 210 : 297;
+        var pages = preview.querySelectorAll('.page');
+        for (var i = 0; i < pages.length; i++) {
+            var pageEl = pages[i];
+            pageEl.style.height = mmH + 'mm';
+            pageEl.style.minHeight = mmH + 'mm';
+            pageEl.style.maxHeight = 'none';
+            pageEl.style.paddingTop = '18mm';
+            var contentH = 0;
+            var kids = pageEl.children;
+            for (var k = 0; k < kids.length; k++) {
+                if (kids[k].classList && kids[k].classList.contains('grid')) {
+                    contentH += kids[k].offsetHeight;
+                }
+            }
+            var cs = window.getComputedStyle(pageEl);
+            var padTop = parseFloat(cs.paddingTop) || 0;
+            var padBottom = parseFloat(cs.paddingBottom) || 0;
+            var spare = pageEl.clientHeight - padTop - padBottom - contentH;
+            if (spare <= 12) {
+                pageEl.style.height = 'auto';
+                pageEl.style.paddingTop = '18mm';
+                continue;
+            }
+            pageEl.style.paddingTop = Math.round(padTop + spare * 0.28) + 'px';
+        }
+    }
+
     function applyAllPageFrames() {
         if (!preview) return;
         var shape = currentPageShape();
@@ -1479,6 +1515,7 @@
             preview.appendChild(pageEl);
         }
 
+        placeSquareGridUpperMiddle(psize);
         applyZoom();
         applyAllPageFrames();
 
