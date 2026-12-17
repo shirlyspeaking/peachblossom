@@ -1006,9 +1006,17 @@ input[type="range"] {
     background: transparent;
 }
 
+/* 單格窗形：字居中並內縮，不貼窗框邊 */
+.preview--windowed .cell-inner {
+    width: 84%;
+    height: 84%;
+    margin: auto;
+    box-sizing: border-box;
+}
+
 /*
  * 字帖外型：A4 紙面／花箋維持方形滿版；
- * 只有中間寫字區套上園林窗框，字落在窗心方正安全區。
+ * 只有中間寫字區套上園林窗框，字帖居中於窗心，四周留白不碰邊。
  */
 .sheet-window,
 .preview--bg-sheet .page > .sheet-window,
