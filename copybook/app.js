@@ -9,9 +9,9 @@
         settings = {};
     }
 
-    /* ---- Theme Picker（左側下拉） ---- */
+    /* ---- 頁面配色（左側三色按鈕） ---- */
     var appReady = false;
-    var themeSelect = document.getElementById('themeSelect');
+    var themeChips = document.querySelectorAll('.theme-chip');
     var THEMES = ['jun', 'ru', 'ding'];
     var LEGACY_THEMES = { silk: 'jun', longquan: 'ru', qinglv: 'ru', pink: 'jun', green: 'ru', blue: 'ru', silver: 'ding' };
 
@@ -19,7 +19,9 @@
         if (LEGACY_THEMES[name]) name = LEGACY_THEMES[name];
         if (THEMES.indexOf(name) < 0) name = 'jun';
         document.body.setAttribute('data-theme', name);
-        if (themeSelect && themeSelect.value !== name) themeSelect.value = name;
+        themeChips.forEach(function (chip) {
+            chip.setAttribute('aria-checked', chip.getAttribute('data-theme') === name ? 'true' : 'false');
+        });
         settings.theme = name;
         if (appReady) renderNow();
     }
@@ -32,17 +34,15 @@
         applyTheme(saved || 'jun');
     })();
 
-    if (themeSelect) {
-        themeSelect.addEventListener('change', function () {
-            applyTheme(themeSelect.value);
+    themeChips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+            applyTheme(chip.getAttribute('data-theme'));
             saveSettings();
         });
-    }
+    });
 
-    /* ---- 落英（左側下拉） ---- */
+    /* ---- 落英（常開，無開關） ---- */
     var petalsLayer = document.getElementById('petals');
-    var petalsSelect = document.getElementById('petalsSelect');
-    var btnPetals = document.getElementById('btnPetals');
     var PETAL_IMG_COUNT = 9;
     var fallingPetals = [];
     var petalFrame = 0;
@@ -198,25 +198,11 @@
         if (on) buildPetals();
         document.body.classList.toggle('petals-off', !on);
         if (on) startPetals();
-        if (btnPetals) btnPetals.setAttribute('aria-pressed', on ? 'true' : 'false');
-        if (petalsSelect) petalsSelect.value = on ? 'on' : 'off';
-        settings.petals = on;
+        settings.petals = true;
     }
 
-    applyPetals(settings.petals !== false);
-    if (petalsSelect) {
-        petalsSelect.value = settings.petals === false ? 'off' : 'on';
-        petalsSelect.addEventListener('change', function () {
-            applyPetals(petalsSelect.value !== 'off');
-            saveSettings();
-        });
-    }
-    if (btnPetals) {
-        btnPetals.addEventListener('click', function () {
-            applyPetals(btnPetals.getAttribute('aria-pressed') !== 'true');
-            saveSettings();
-        });
-    }
+    /* 落英固定開啟 */
+    applyPetals(true);
 
     /* ---- Controls ---- */
     var textInput = document.getElementById('textInput');

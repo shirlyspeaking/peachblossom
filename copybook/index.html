@@ -12,25 +12,22 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@500;600&display=swap" rel="stylesheet">
     <link rel="preload" href="fonts/YshiPenShutiTC-Regular.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=99">
+    <link rel="stylesheet" href="style.css?v=100">
     <script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.4.5/dist/html2canvas-pro.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 </head>
 <body data-theme="jun">
     <div class="petals" id="petals" aria-hidden="true"></div>
 
-    <header class="site-header">
-        <div class="header-left">
-            <a href="../index.html" class="back-link">← 返回桃花源</a>
-            <div class="brand">
-                <h1>書法字帖</h1>
-                <span class="seal" aria-label="桃源印">桃源</span>
-            </div>
-        </div>
-    </header>
-
     <main class="layout">
-        <aside class="panel" id="panel" aria-label="字帖設定">
+        <aside class="side-col" id="panel" aria-label="字帖設定">
+            <header class="brand-block">
+                <a href="../index.html" class="back-link">← 返回桃花源</a>
+                <div class="brand">
+                    <h1>書法字帖</h1>
+                    <span class="seal" aria-label="桃源印">桃源</span>
+                </div>
+            </header>
             <div class="panel-sheet-head">
                 <span>字帖設定</span>
                 <button type="button" class="btn-text" id="btnPanelClose">收起</button>
@@ -54,21 +51,12 @@
                 </div>
 
                 <div class="settings">
-                    <div class="field-row">
-                        <div class="field">
-                            <label for="themeSelect">窯口配色</label>
-                            <select id="themeSelect">
-                                <option value="jun" selected>鈞窯</option>
-                                <option value="ru">汝窯</option>
-                                <option value="ding">定窯</option>
-                            </select>
-                        </div>
-                        <div class="field">
-                            <label for="petalsSelect">落英</label>
-                            <select id="petalsSelect">
-                                <option value="on" selected>開啟</option>
-                                <option value="off">關閉</option>
-                            </select>
+                    <div class="field">
+                        <span class="field-label" id="themeLabel">頁面配色</span>
+                        <div class="theme-picker" role="radiogroup" aria-labelledby="themeLabel">
+                            <button type="button" class="theme-chip" role="radio" data-theme="jun" aria-checked="true"><span class="theme-dot theme-dot--jun"></span>鈞窯</button>
+                            <button type="button" class="theme-chip" role="radio" data-theme="ru" aria-checked="false"><span class="theme-dot theme-dot--ru"></span>汝窯</button>
+                            <button type="button" class="theme-chip" role="radio" data-theme="ding" aria-checked="false"><span class="theme-dot theme-dot--ding"></span>定窯</button>
                         </div>
                     </div>
 
@@ -230,6 +218,6 @@
         </div>
     </div>
 
-<script src="app.js?v=106"></script>
+<script src="app.js?v=107"></script>
 </body>
 </html>
