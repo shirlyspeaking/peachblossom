@@ -1010,15 +1010,20 @@ input[type="range"] {
  * 字帖外型：A4 紙面／花箋維持方形滿版；
  * 只有中間寫字區套上園林窗框，字落在窗心方正安全區。
  */
-.sheet-window {
-    position: relative;
+.sheet-window,
+.preview--bg-sheet .page > .sheet-window,
+.preview--bg-upload .page > .sheet-window {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
     z-index: 2;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin: 8mm auto;
+    margin: 0;
     flex: 0 0 auto;
-    max-width: 100%;
+    max-width: none;
     box-sizing: border-box;
     overflow: visible;
 }
@@ -1039,11 +1044,13 @@ input[type="range"] {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
+    justify-content: center;
+    /* 園林窗內格與格緊貼，才能讓四角頂到窗邊 */
+    gap: 0;
     width: max-content;
     max-width: 100%;
     box-sizing: border-box;
+    overflow: hidden;
 }
 
 /* 窗心內的格子用窗框填色，避免白塊壓過窗緣線 */
@@ -1058,17 +1065,8 @@ input[type="range"] {
     background: transparent;
 }
 
-.preview--bg-sheet .page > .sheet-window,
-.preview--bg-upload .page > .sheet-window {
-    position: relative;
-    z-index: 2;
-}
-
 .preview--page-shaped .page {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    display: block;
 }
 
 .preview--page-shaped .sheet-window-body .grid + .grid {

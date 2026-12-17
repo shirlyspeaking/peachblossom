@@ -802,6 +802,41 @@
         return out.slice(0, cpl);
     }
 
+    /** 園林窗外型：依窗心比例選最佳每行字數，讓正方格盡量大、貼齊窗邊 */
+    function bestSheetCharsPerLine(charCount, safeW, safeH) {
+        var n = Math.max(1, charCount | 0);
+        var bestCpl = Math.min(DEFAULT_CHARS_PER_LINE, n);
+        var bestCell = 0;
+        var maxC = Math.min(16, n);
+        for (var c = 1; c <= maxC; c++) {
+            var rows = Math.ceil(n / c);
+            var cell = Math.min(safeW / c, safeH / rows);
+            if (cell > bestCell + 0.01) {
+                bestCell = cell;
+                bestCpl = c;
+            }
+        }
+        return Math.max(1, bestCpl);
+    }
+
+    function estimateSheetSafeSize(shape, psize) {
+        var paperW = PAPER_WIDTH_PX[psize] || PAPER_WIDTH_PX.a4;
+        var paperH = psize === 'a4l' ? PAPER_WIDTH_PX.a4 : paperW * (297 / 210);
+        var fill = SHEET_PAGE_FILL[shape] || 0.9;
+        var ratio = SHEET_SAFE_RATIO[shape] || 0.7;
+        var maxW = Math.max(120, paperW - 12);
+        var maxH = Math.max(120, paperH - 12);
+        var ww;
+        var wh;
+        var side = Math.floor(Math.min(maxW, maxH) * fill);
+        ww = Math.min(side, maxW);
+        wh = Math.min(side, maxH);
+        return {
+            w: Math.max(48, Math.floor(ww * ratio)),
+            h: Math.max(48, Math.floor(wh * ratio))
+        };
+    }
+
     function chunkPages(rows, lpp) {
         var n = Math.max(1, Math.min(20, parseInt(lpp, 10) || 12));
         var pages = [];
@@ -903,25 +938,27 @@
         octagon: 1,
         plum: 1
     };
-    /* 寫字區邊長／窗框邊長：愈小，窗外凸的瓣／弧愈明顯，字愈不會壓到窗框 */
+    /* 寫字區邊長／窗框邊長：貼近窗心內接方，讓格子角頂到窗邊 */
     var SHEET_SAFE_RATIO = {
-        begonia: 0.58,
-        moon: 0.6,
-        /* 正八角內接正方形約 0.707，略收一點以免邊角頂到斜邊 */
-        octagon: 0.7,
-        plum: 0.55
+        begonia: 0.7,
+        moon: 0.74,
+        /* 正八角內接正方形約 0.707，略放大讓角更貼斜邊 */
+        octagon: 0.72,
+        plum: 0.66
     };
-    /* 短內容時避免窗形被拉成一條扁帶，海棠／月洞才看得清楚 */
+    /* 短內容時避免窗形被拉成一條扁帶 */
     var SHEET_MIN_ASPECT = {
-        begonia: 0.92,
+        begonia: 1,
         moon: 1,
         octagon: 1,
-        plum: 0.95
+        plum: 1
     };
-    /* 相對紙面短邊的目標佔比：八角／月洞盡量做大、置中 */
+    /* 相對紙面短邊的目標佔比：各窗形都做大正方形並置中 */
     var SHEET_PAGE_FILL = {
-        octagon: 0.9,
-        moon: 0.88
+        begonia: 0.92,
+        moon: 0.92,
+        octagon: 0.94,
+        plum: 0.92
     };
 
     function pageShapeOutline(shape) {
@@ -999,7 +1036,7 @@
         return { win: win, frame: frame, body: body };
     }
 
-    /** 依紙面空間決定窗框，再把寫字區收進窗心方正安全區 */
+    /** 窗框絕對置中於紙面；寫字格撐滿窗心安全區，角頂到窗邊 */
     function fitSheetWindow(pageEl) {
         if (!pageEl) return;
         var win = pageEl.querySelector('.sheet-window');
@@ -1009,62 +1046,94 @@
         var shape = win.dataset.pageShape || currentPageShape();
         if (!PAGE_SHAPES[shape]) return;
         var ratio = SHEET_SAFE_RATIO[shape] || 0.7;
-        var maxW = Math.max(120, (pageEl.clientWidth || pageEl.offsetWidth) - 24);
-        var maxH = Math.max(120, (pageEl.clientHeight || pageEl.offsetHeight) - 24);
-        var safeMaxW = Math.floor(maxW * ratio);
-        var safeMaxH = Math.floor(maxH * ratio);
-
-        /* 先限制寫字區不超出安全區，格線過寬就改為彈性欄寬 */
-        body.style.maxWidth = safeMaxW + 'px';
-        var grids = body.querySelectorAll('.grid:not(.grid--vertical)');
-        for (var g = 0; g < grids.length; g++) {
-            var grid = grids[g];
-            var cols = grid.style.gridTemplateColumns || '';
-            var colCount = (grid.children && grid.children.length) || 12;
-            if (grid.classList.contains('grid--stroke')) {
-                grid.style.width = '100%';
-            } else if (grid.scrollWidth > safeMaxW + 1) {
-                grid.style.width = '100%';
-                grid.style.gridTemplateColumns = 'repeat(' + colCount + ', minmax(0, 1fr))';
-                var cells = grid.querySelectorAll('.cell');
-                for (var ci = 0; ci < cells.length; ci++) {
-                    cells[ci].style.width = 'auto';
-                    cells[ci].style.minWidth = '0';
-                    cells[ci].style.height = 'auto';
-                    cells[ci].style.minHeight = '0';
-                    cells[ci].style.aspectRatio = '1';
-                }
-            }
-        }
-
-        var cw = Math.min(Math.max(body.scrollWidth, body.offsetWidth, 1), safeMaxW);
-        var ch = Math.min(Math.max(body.scrollHeight, body.offsetHeight, 1), safeMaxH);
-        var ww = Math.min(maxW, Math.ceil(cw / ratio));
-        var wh = Math.min(maxH, Math.ceil(ch / ratio));
+        var maxW = Math.max(120, (pageEl.clientWidth || pageEl.offsetWidth) - 12);
+        var maxH = Math.max(120, (pageEl.clientHeight || pageEl.offsetHeight) - 12);
+        var pageFill = SHEET_PAGE_FILL[shape] || 0.9;
         var minAspect = SHEET_MIN_ASPECT[shape] || 0;
+        var ww;
+        var wh;
+
+        /* 一律以紙面短邊做大正方形窗，避免瘦高窗讓內容顯得偏一側 */
+        var side = Math.floor(Math.min(maxW, maxH) * pageFill);
+        ww = Math.min(side, maxW);
+        wh = Math.min(side, maxH);
         if (minAspect > 0 && wh / ww < minAspect) {
             wh = Math.min(maxH, Math.ceil(ww * minAspect));
         }
-        if (minAspect > 0 && ww / wh < minAspect && (shape === 'moon' || shape === 'octagon')) {
-            ww = Math.min(maxW, Math.ceil(wh * minAspect));
-        }
-        /* 八角／月洞：強制等寬高，並盡量放大佔滿紙面短邊 */
-        var pageFill = SHEET_PAGE_FILL[shape] || 0;
-        if (pageFill > 0) {
-            var side = Math.floor(Math.min(maxW, maxH) * pageFill);
-            var need = Math.ceil(Math.max(cw, ch) / ratio);
-            side = Math.max(side, Math.min(need, Math.min(maxW, maxH)));
-            side = Math.min(side, maxW, maxH);
-            ww = side;
-            wh = side;
-            body.style.maxWidth = Math.floor(side * ratio) + 'px';
-        }
+
+        var safeW = Math.max(48, Math.floor(ww * ratio));
+        var safeH = Math.max(48, Math.floor(wh * ratio));
+
         win.style.width = ww + 'px';
         win.style.height = wh + 'px';
         win.style.minWidth = ww + 'px';
         win.style.minHeight = wh + 'px';
         win.style.maxWidth = ww + 'px';
         win.style.maxHeight = wh + 'px';
+
+        body.style.width = safeW + 'px';
+        body.style.height = safeH + 'px';
+        body.style.maxWidth = safeW + 'px';
+        body.style.maxHeight = safeH + 'px';
+        body.style.minWidth = safeW + 'px';
+        body.style.minHeight = safeH + 'px';
+
+        var gap = 0;
+        var grids = body.querySelectorAll('.grid');
+        var rowCount = grids.length || 1;
+        var vGrid = body.querySelector('.grid--vertical');
+        if (vGrid) {
+            var vpc = parseInt(vGrid.style.getPropertyValue('--vpc'), 10) ||
+                (vGrid.children.length || 1);
+            var colsV = Math.max(1, Math.ceil(vGrid.children.length / Math.max(vpc, 1)));
+            var cellV = Math.floor(Math.min(safeW / colsV, (safeH - gap * Math.max(0, colsV - 1)) / vpc));
+            cellV = Math.max(18, cellV);
+            vGrid.style.width = (cellV * colsV) + 'px';
+            vGrid.style.height = (cellV * vpc) + 'px';
+            vGrid.style.setProperty('--vcell', cellV + 'px');
+            vGrid.style.gridTemplateRows = 'repeat(' + vpc + ', ' + cellV + 'px)';
+            vGrid.style.gridAutoColumns = cellV + 'px';
+            var vCells = vGrid.querySelectorAll('.cell');
+            for (var vi = 0; vi < vCells.length; vi++) {
+                vCells[vi].style.width = cellV + 'px';
+                vCells[vi].style.minWidth = cellV + 'px';
+                vCells[vi].style.height = cellV + 'px';
+                vCells[vi].style.minHeight = cellV + 'px';
+            }
+        } else {
+            var availH = safeH - gap * Math.max(0, rowCount - 1);
+            var colCount0 = (grids[0] && grids[0].children && grids[0].children.length) || 12;
+            /* 正方格盡量大：以較緊的邊決定邊長，讓字帖貼齊窗心 */
+            var cell = Math.max(
+                18,
+                Math.floor(Math.min(safeW / colCount0, availH / rowCount))
+            );
+            var glyphPx = Math.max(14, Math.round(cell * 0.78));
+            var gridW = cell * colCount0;
+            for (var g = 0; g < grids.length; g++) {
+                var grid = grids[g];
+                var colCount = (grid.children && grid.children.length) || colCount0;
+                grid.style.width = gridW + 'px';
+                grid.style.height = cell + 'px';
+                grid.style.gridTemplateColumns = 'repeat(' + colCount + ', ' + cell + 'px)';
+                grid.style.gridTemplateRows = cell + 'px';
+                var cells = grid.querySelectorAll('.cell');
+                for (var ci = 0; ci < cells.length; ci++) {
+                    cells[ci].style.width = cell + 'px';
+                    cells[ci].style.minWidth = cell + 'px';
+                    cells[ci].style.maxWidth = cell + 'px';
+                    cells[ci].style.height = cell + 'px';
+                    cells[ci].style.minHeight = cell + 'px';
+                    cells[ci].style.maxHeight = cell + 'px';
+                    cells[ci].style.aspectRatio = 'auto';
+                    var inners = cells[ci].querySelectorAll('.cell-inner');
+                    for (var ii = 0; ii < inners.length; ii++) {
+                        inners[ii].style.fontSize = glyphPx + 'px';
+                    }
+                }
+            }
+        }
+
         var fill = '#FFFEF9';
         try {
             var ps = window.getComputedStyle(document.body).getPropertyValue('--page-surface').trim();
@@ -1202,8 +1271,22 @@
             rows = buildColumns(text, cpc);
             pages = chunkPages(rows, cpp);
         } else {
-            rows = buildRows(text, cpl);
-            pages = chunkPages(rows, lpp);
+            if (sheetShaped) {
+                /* 去掉換行後估字數，依窗心選 cpl，讓正方格能頂到窗邊 */
+                var flatChars = stringToChars(text.replace(/\n/g, ''));
+                var safeEst = estimateSheetSafeSize(sheetShape, psize);
+                cpl = bestSheetCharsPerLine(flatChars.length || 1, safeEst.w, safeEst.h);
+                rows = [];
+                for (var fi = 0; fi < flatChars.length; fi += cpl) {
+                    rows.push(flatChars.slice(fi, fi + cpl).join(''));
+                }
+                if (!rows.length) rows.push('');
+                lpp = Math.max(rows.length, 1);
+                pages = chunkPages(rows, lpp);
+            } else {
+                rows = buildRows(text, cpl);
+                pages = chunkPages(rows, lpp);
+            }
         }
 
         preview.innerHTML = '';
