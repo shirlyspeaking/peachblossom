@@ -163,7 +163,7 @@
     return (
       '<div class="login-box" data-mode="login">' +
       '<div class="login-pane" data-pane="login">' +
-      "<p>填老師發給你的<b>使用者名稱</b>和<b>密碼</b>。登入後，進度存在這個帳號上，換一台電腦打開也接著上次。</p>" +
+      "<p>填老師發給你的<b>使用者名稱</b>和<b>密碼</b>。</p>" +
       (msg ? '<p class="empty">' + esc(msg) + "</p>" : "") +
       '<label>使用者名稱<input id="wall-user" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="例如 jq01" maxlength="32"></label>' +
       '<label>密碼<input id="wall-pw" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" maxlength="40"></label>' +
