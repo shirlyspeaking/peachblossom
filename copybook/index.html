@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@500;600&display=swap" rel="stylesheet">
     <link rel="preload" href="fonts/YshiPenShutiTC-Regular.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=89">
+    <link rel="stylesheet" href="style.css?v=90">
     <script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.4.5/dist/html2canvas-pro.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 </head>
@@ -161,6 +161,18 @@
                             </select>
                         </div>
                     </div>
+                    <div class="field">
+                        <label for="pageShape">字帖外型</label>
+                        <select id="pageShape">
+                            <option value="rect">方框</option>
+                            <option value="begonia">海棠窗</option>
+                            <option value="moon">月洞窗</option>
+                            <option value="hexagon">六角窗</option>
+                            <option value="octagon">八角窗</option>
+                            <option value="plum">梅花窗</option>
+                            <option value="fan">扇面</option>
+                        </select>
+                    </div>
                     <div class="field-row">
                         <div class="field">
                             <label for="layoutDirection">排版方向</label>
@@ -212,6 +224,6 @@
         </div>
     </div>
 
-    <script src="app.js?v=94"></script>
+    <script src="app.js?v=95"></script>
 </body>
 </html>

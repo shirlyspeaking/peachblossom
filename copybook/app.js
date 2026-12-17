@@ -218,6 +218,7 @@
     var fontPreset = document.getElementById('fontPreset');
     var gridType = document.getElementById('gridType');
     var cellShape = document.getElementById('cellShape');
+    var pageShape = document.getElementById('pageShape');
     var layoutDirection = document.getElementById('layoutDirection');
     var copyStyle = document.getElementById('copyStyle');
     var fontSize = document.getElementById('fontSize');
@@ -892,6 +893,146 @@
     }
 
     /**
+     * 整張字帖外型（蘇州園林窗）。方框以外會裁成窗形，並畫雙線窗框。
+     * 座標以頁面中心為原點、半邊為 1；畫到頁面時再依寬高拉伸。
+     */
+    var PAGE_SHAPES = {
+        begonia: 1,
+        moon: 1,
+        hexagon: 1,
+        octagon: 1,
+        plum: 1,
+        fan: 1
+    };
+    var PAGE_FRAME_SCALE = 0.96;
+    var PAGE_FRAME_INNER = 0.935;
+
+    function pageShapeOutline(shape) {
+        if (shape === 'fan') {
+            /* 扇面窗：上下緩弧、左右微收，直式滿頁也不會把字裁掉 */
+            return [
+                { x: -0.43, y: 0.44 },
+                { x: 0.43, y: 0.44, r: 2.4 },
+                { x: 0.48, y: -0.4 },
+                { x: -0.48, y: -0.4, r: 1.35 }
+            ];
+        }
+        /* 整頁海棠／梅花凹勢比單格更淺，滿頁時邊字比較站得住 */
+        if (shape === 'begonia') return lobedOutline(4, 0.26, 0.24, 0, 0);
+        if (shape === 'plum') return lobedOutline(5, 0.26, 0.23, -90, 0.012);
+        return cellShapeOutline(shape);
+    }
+
+    function mapShapePath(pts, w, h, scale) {
+        var d = '';
+        for (var i = 0; i < pts.length; i++) {
+            var x = svgNum((0.5 + pts[i].x * scale) * w);
+            var y = svgNum((0.5 + pts[i].y * scale) * h);
+            if (i === 0) {
+                d += 'M' + x + ' ' + y;
+            } else if (pts[i].r) {
+                /* 橢圓弧：直式／橫式紙面一起跟著拉伸，海棠／月洞才不會扁掉 */
+                var rx = svgNum(pts[i].r * scale * w);
+                var ry = svgNum(pts[i].r * scale * h);
+                d += 'A' + rx + ' ' + ry + ' 0 0 1 ' + x + ' ' + y;
+            } else {
+                d += 'L' + x + ' ' + y;
+            }
+        }
+        return d + 'Z';
+    }
+
+    function pageShapePathD(shape, w, h, scale) {
+        return mapShapePath(pageShapeOutline(shape), w, h, scale);
+    }
+
+    function buildPageFrameUrl(shape, w, h, color) {
+        var outer = pageShapePathD(shape, w, h, PAGE_FRAME_SCALE);
+        var inner = pageShapePathD(shape, w, h, PAGE_FRAME_INNER);
+        var body =
+            '<path d="' + outer + '" fill="none" stroke="' + color +
+            '" stroke-opacity="0.62" stroke-width="' + svgNum(Math.max(1.4, Math.min(w, h) * 0.004)) +
+            '" stroke-linejoin="round"/>' +
+            '<path d="' + inner + '" fill="none" stroke="' + color +
+            '" stroke-opacity="0.28" stroke-width="' + svgNum(Math.max(0.7, Math.min(w, h) * 0.0022)) +
+            '" stroke-linejoin="round"/>';
+        return 'data:image/svg+xml,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="' + svgNum(w) + '" height="' + svgNum(h) +
+            '" viewBox="0 0 ' + svgNum(w) + ' ' + svgNum(h) + '">' + body + '</svg>'
+        );
+    }
+
+    function currentPageShape() {
+        var v = pageShape && pageShape.value ? pageShape.value : 'rect';
+        return PAGE_SHAPES[v] ? v : 'rect';
+    }
+
+    function clearPageFrame(pageEl) {
+        if (!pageEl) return;
+        pageEl.classList.remove('page--shaped');
+        pageEl.style.clipPath = '';
+        pageEl.removeAttribute('data-page-shape');
+        var old = pageEl.querySelector('.page-frame');
+        if (old) old.remove();
+    }
+
+    function applyPageFrame(pageEl, shape) {
+        if (!pageEl) return;
+        var old = pageEl.querySelector('.page-frame');
+        if (old) old.remove();
+        pageEl.style.clipPath = '';
+        if (!PAGE_SHAPES[shape]) {
+            pageEl.classList.remove('page--shaped');
+            pageEl.removeAttribute('data-page-shape');
+            return;
+        }
+        var w = Math.max(1, pageEl.offsetWidth || pageEl.clientWidth);
+        var h = Math.max(1, pageEl.offsetHeight || pageEl.clientHeight);
+        if (w < 8 || h < 8) return;
+        var clip = pageShapePathD(shape, w, h, PAGE_FRAME_SCALE);
+        pageEl.dataset.pageShape = shape;
+        pageEl.classList.add('page--shaped');
+        pageEl.style.clipPath = 'path("' + clip + '")';
+        var img = document.createElement('img');
+        img.className = 'page-frame';
+        img.alt = '';
+        img.setAttribute('aria-hidden', 'true');
+        img.draggable = false;
+        img.src = buildPageFrameUrl(shape, w, h, themePrimaryColor());
+        pageEl.appendChild(img);
+    }
+
+    function applyAllPageFrames() {
+        if (!preview) return;
+        var shape = currentPageShape();
+        var pages = preview.querySelectorAll('.page');
+        for (var i = 0; i < pages.length; i++) {
+            applyPageFrame(pages[i], shape);
+        }
+        if (shape !== 'rect') preview.classList.add('preview--page-shaped');
+        else preview.classList.remove('preview--page-shaped');
+    }
+
+    /** PDF 匯出時把畫布裁成同一窗形，避免 html2canvas 吃不到 CSS clip-path */
+    function maskCanvasToPageShape(canvas, shape) {
+        if (!canvas || !PAGE_SHAPES[shape]) return canvas;
+        var w = canvas.width;
+        var h = canvas.height;
+        var out = document.createElement('canvas');
+        out.width = w;
+        out.height = h;
+        var ctx = out.getContext('2d');
+        if (!ctx || typeof Path2D === 'undefined') return canvas;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(canvas, 0, 0);
+        ctx.globalCompositeOperation = 'destination-in';
+        ctx.fillStyle = '#000';
+        ctx.fill(new Path2D(pageShapePathD(shape, w, h, PAGE_FRAME_SCALE)));
+        return out;
+    }
+
+    /**
      * 窗框與格內輔助線畫成一張 SVG，每格放一個 <img>。
      * html2canvas 畫不出 1px 的 CSS 漸層虛線，用圖片預覽與 PDF 才會一致。
      */
@@ -976,6 +1117,8 @@
             : Math.max(Math.round(fs * lh), fs + 8);
         var shape = cellShape && CELL_SHAPES[cellShape.value] ? cellShape.value : 'square';
         var windowed = shape !== 'square';
+        var sheetShape = currentPageShape();
+        var sheetShaped = sheetShape !== 'rect';
         glyphCapU = windowed ? CELL_SHAPES[shape].maxU : 0;
         strokeShapeScale = windowed ? CELL_SHAPES[shape].strokeScale : 1;
         var frameUrl = buildCellFrameUrl(
@@ -1027,6 +1170,7 @@
             (uploadUrl ? ' preview--bg-upload' : '') +
             (bgVal !== 'none' ? ' preview--bg-' + bgVal : '') +
             (windowed ? ' preview--windowed preview--shape-' + shape : '') +
+            (sheetShaped ? ' preview--page-shaped' : '') +
             ' preview--cellbg-' +
             cellBgVal;
         preview.style.removeProperty('--upload-bg');
@@ -1059,8 +1203,12 @@
         for (var p = 0; p < pages.length; p++) {
             var pageRows = pages[p];
             var pageEl = document.createElement('div');
-            pageEl.className = 'page' + (verticalMode ? ' page--vertical' : '');
+            pageEl.className =
+                'page' +
+                (verticalMode ? ' page--vertical' : '') +
+                (sheetShaped ? ' page--shaped' : '');
             pageEl.setAttribute('data-page-index', String(p + 1));
+            if (sheetShaped) pageEl.dataset.pageShape = sheetShape;
 
             if (useSheetBg) {
                 var bgImg = document.createElement('img');
@@ -1155,17 +1303,25 @@
                 } else {
                     var rowStr = pageRows[r];
                     var chars = padRowToLength(rowStr, cpl);
-                    grid.style.gridTemplateColumns = 'repeat(' + cpl + ', ' + cellSize + 'px)';
-                    grid.style.gridTemplateRows = cellSize + 'px';
+                    grid.style.setProperty('--shaped-cols', String(cpl));
+                    if (sheetShaped) {
+                        grid.style.gridTemplateColumns = 'repeat(' + cpl + ', minmax(0, 1fr))';
+                        grid.style.width = '100%';
+                    } else {
+                        grid.style.gridTemplateColumns = 'repeat(' + cpl + ', ' + cellSize + 'px)';
+                        grid.style.gridTemplateRows = cellSize + 'px';
+                    }
 
                     for (var c = 0; c < chars.length; c++) {
                         var ch = chars[c];
                         var cell2 = document.createElement('div');
                         cell2.className = cellClassForGrid(gtype);
-                        cell2.style.width = cellSize + 'px';
-                        cell2.style.minWidth = cellSize + 'px';
-                        cell2.style.height = cellSize + 'px';
-                        cell2.style.minHeight = cellSize + 'px';
+                        if (!sheetShaped) {
+                            cell2.style.width = cellSize + 'px';
+                            cell2.style.minWidth = cellSize + 'px';
+                            cell2.style.height = cellSize + 'px';
+                            cell2.style.minHeight = cellSize + 'px';
+                        }
 
                         var isLastCol = c === cpl - 1;
                         var isLastRow = r === pageRows.length - 1;
@@ -1186,6 +1342,7 @@
         }
 
         applyZoom();
+        applyAllPageFrames();
 
         if (typeof performance !== 'undefined') {
             var ms = performance.now() - t0;
@@ -1527,7 +1684,14 @@
                 var restore = flattenCharSvgs(pageEl);
                 try {
                     var canvas = await rasterizePage(pageEl, paper);
-                    blobs.push(await canvasToBlob(paintOpaqueCanvas(canvas, paper), type || 'image/png'));
+                    var opaque = paintOpaqueCanvas(canvas, paper);
+                    var shaped = pageEl.dataset.pageShape || currentPageShape();
+                    if (PAGE_SHAPES[shaped]) {
+                        opaque = maskCanvasToPageShape(opaque, shaped);
+                        blobs.push(await canvasToBlob(opaque, 'image/png'));
+                    } else {
+                        blobs.push(await canvasToBlob(opaque, type || 'image/png'));
+                    }
                 } finally {
                     restore();
                 }
@@ -1752,6 +1916,7 @@
         settings.size = fontSize ? fontSize.value : '';
         settings.grid = gridType ? gridType.value : '';
         settings.shape = cellShape ? cellShape.value : '';
+        settings.pageShape = pageShape ? pageShape.value : '';
         settings.layout = layoutDirection ? layoutDirection.value : '';
         settings.paper = pageSize ? pageSize.value : '';
         settings.bg = currentBg === 'upload' ? 'none' : currentBg;
@@ -1779,6 +1944,7 @@
         setSelectIfValid(copyStyle, settings.style);
         setSelectIfValid(gridType, settings.grid);
         setSelectIfValid(cellShape, settings.shape);
+        setSelectIfValid(pageShape, settings.pageShape);
         setSelectIfValid(layoutDirection, settings.layout);
         setSelectIfValid(pageSize, settings.paper);
         var size = parseInt(settings.size, 10);
@@ -1797,12 +1963,17 @@
         saveSettings();
     }
 
-    [fontPreset, gridType, cellShape, layoutDirection, copyStyle, fontSize, pageSize].forEach(function (el) {
+    [fontPreset, gridType, cellShape, pageShape, layoutDirection, copyStyle, fontSize, pageSize].forEach(function (el) {
         if (!el) return;
         el.addEventListener('input', onSettingChange);
         el.addEventListener('change', onSettingChange);
     });
-    if (pageSize) pageSize.addEventListener('change', applyZoom);
+    if (pageSize) {
+        pageSize.addEventListener('change', function () {
+            applyZoom();
+            applyAllPageFrames();
+        });
+    }
     if (textInput) {
         textInput.addEventListener('input', function () {
             scheduleRender();
@@ -1937,7 +2108,10 @@
     var resizeTimer = null;
     window.addEventListener('resize', function () {
         if (resizeTimer) cancelAnimationFrame(resizeTimer);
-        resizeTimer = requestAnimationFrame(applyZoom);
+        resizeTimer = requestAnimationFrame(function () {
+            applyZoom();
+            applyAllPageFrames();
+        });
     });
     window.addEventListener('scroll', updatePetalZones, { passive: true });
 
