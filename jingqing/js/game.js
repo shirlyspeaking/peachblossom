@@ -437,7 +437,7 @@
     var cont = S.started && !allPassed();
     var waitingCloud = !W.session.checked || (W.session.user && !cloudReady);
     app.innerHTML =
-      '<section class="cover" style="background-image:url(images/keyart.webp)"><div class="cover-inner">' +
+      '<section class="cover" style="background-image:url(images/keyart.webp?v=20261217c)"><div class="cover-inner">' +
       '<div class="cover-kicker">史記・刺客列傳　譯文行路</div>' +
       "<h1>荊卿十年</h1>" +
       "<p>跟著年輕的司馬遷，從衛國濮陽走到燕國都城薊。七個地方，七句原文，荊軻從快三十歲走到快四十歲。每個人物會說一句《史記》原文，你親手把它譯成白話，荊軻才往下一站走；答對得「金餅」，七站走完還有限時字詞搶答。你有三顆愛心：每錯一次空一顆，全空就得從頭走；金餅可以在商店換愛心。登入之後，進度存在這個帳號上，換一台電腦打開也接著走；譯文可以推上全班的譯牆，每站也能在牆上刻一句「到此一言」。</p>" +

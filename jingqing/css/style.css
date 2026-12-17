@@ -70,11 +70,18 @@ button { cursor: pointer; }
 /* 封面 */
 .cover {
   min-height: 100vh; position: relative; display: grid; align-items: end;
-  background: var(--ink) center / cover no-repeat;
+  background: var(--ink) 78% center / cover no-repeat;
 }
 .cover::before {
   content: ""; position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(22, 20, 16, 0.1) 0%, rgba(22, 20, 16, 0.55) 55%, var(--ink) 96%);
+  background:
+    linear-gradient(90deg, rgba(48, 22, 20, 0.58) 0%, rgba(48, 22, 20, 0.34) 38%, rgba(48, 22, 20, 0) 64%),
+    linear-gradient(180deg, rgba(22, 20, 16, 0) 52%, rgba(22, 20, 16, 0.5) 82%, var(--ink) 100%);
+}
+@media (max-width: 640px) {
+  .cover::before {
+    background: linear-gradient(180deg, rgba(48, 22, 20, 0.12) 0%, rgba(40, 20, 18, 0.62) 30%, rgba(30, 18, 16, 0.74) 70%, var(--ink) 100%);
+  }
 }
 .cover-inner { position: relative; padding: 2rem clamp(1.2rem, 5vw, 4rem) 3.5rem; max-width: 880px; }
 .cover-kicker { color: var(--gold); letter-spacing: 0.3em; font-size: 0.9rem; }
