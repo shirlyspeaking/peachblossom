@@ -900,39 +900,25 @@
     var PAGE_SHAPES = {
         begonia: 1,
         moon: 1,
-        hexagon: 1,
         octagon: 1,
-        plum: 1,
-        fan: 1
+        plum: 1
     };
     /* 寫字區邊長／窗框邊長：愈小，窗外凸的瓣／弧愈明顯，字愈不會壓到窗框 */
     var SHEET_SAFE_RATIO = {
         begonia: 0.58,
         moon: 0.6,
-        hexagon: 0.72,
         octagon: 0.76,
-        plum: 0.55,
-        fan: 0.66
+        plum: 0.55
     };
     /* 短內容時避免窗形被拉成一條扁帶，海棠／月洞才看得清楚 */
     var SHEET_MIN_ASPECT = {
         begonia: 0.92,
         moon: 1,
-        hexagon: 0.7,
         octagon: 0.7,
-        plum: 0.95,
-        fan: 0.55
+        plum: 0.95
     };
 
     function pageShapeOutline(shape) {
-        if (shape === 'fan') {
-            return [
-                { x: -0.42, y: 0.42 },
-                { x: 0.42, y: 0.42, r: 2.2 },
-                { x: 0.47, y: -0.38 },
-                { x: -0.47, y: -0.38, r: 1.25 }
-            ];
-        }
         /* 海棠／梅花用明顯一點的外瓣，安全區仍是中間方正塊 */
         if (shape === 'begonia') return lobedOutline(4, 0.18, 0.3, 0, 0);
         if (shape === 'plum') return lobedOutline(5, 0.2, 0.27, -90, 0.016);
@@ -1975,6 +1961,7 @@
         setSelectIfValid(copyStyle, settings.style);
         setSelectIfValid(gridType, settings.grid);
         setSelectIfValid(cellShape, settings.shape);
+        if (settings.pageShape === 'fan' || settings.pageShape === 'hexagon') settings.pageShape = 'rect';
         setSelectIfValid(pageShape, settings.pageShape);
         setSelectIfValid(layoutDirection, settings.layout);
         setSelectIfValid(pageSize, settings.paper);
