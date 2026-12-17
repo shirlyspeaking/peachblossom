@@ -802,15 +802,17 @@
         return out.slice(0, cpl);
     }
 
-    /** 園林窗外型：依窗心比例選最佳每行字數，讓正方格盡量大、貼齊窗邊 */
+    /** 園林窗外型：依窗心可用區選最佳每行字數，格線居中且不貼邊 */
     function bestSheetCharsPerLine(charCount, safeW, safeH) {
         var n = Math.max(1, charCount | 0);
         var bestCpl = Math.min(DEFAULT_CHARS_PER_LINE, n);
         var bestCell = 0;
         var maxC = Math.min(16, n);
+        var contentW = safeW * SHEET_CONTENT_FILL;
+        var contentH = safeH * SHEET_CONTENT_FILL;
         for (var c = 1; c <= maxC; c++) {
             var rows = Math.ceil(n / c);
-            var cell = Math.min(safeW / c, safeH / rows);
+            var cell = Math.min(contentW / c, contentH / rows);
             if (cell > bestCell + 0.01) {
                 bestCell = cell;
                 bestCpl = c;
@@ -866,14 +868,14 @@
 
     /**
      * 窗形格子（園林漏窗）。
-     * maxU：格內字最多佔格寬的百分比，超過會頂到窗框；strokeScale：筆順字形的縮放。
+     * maxU：格內字最多佔格寬的百分比，刻意留白避免貼窗框；strokeScale：筆順字形的縮放。
      */
     var CELL_SHAPES = {
-        hexagon: { maxU: 60, strokeScale: 0.84 },
-        octagon: { maxU: 66, strokeScale: 0.92 },
-        begonia: { maxU: 58, strokeScale: 0.8 },
-        moon: { maxU: 62, strokeScale: 0.84 },
-        plum: { maxU: 54, strokeScale: 0.74 }
+        hexagon: { maxU: 54, strokeScale: 0.78 },
+        octagon: { maxU: 58, strokeScale: 0.84 },
+        begonia: { maxU: 52, strokeScale: 0.74 },
+        moon: { maxU: 56, strokeScale: 0.78 },
+        plum: { maxU: 48, strokeScale: 0.68 }
     };
     var WINDOW_INNER_SCALE = 0.89;
 
@@ -938,14 +940,16 @@
         octagon: 1,
         plum: 1
     };
-    /* 寫字區邊長／窗框邊長：貼近窗心內接方，讓格子角頂到窗邊 */
+    /* 寫字安全區／窗框：內縮一圈，字帖居中且不碰窗邊 */
     var SHEET_SAFE_RATIO = {
-        begonia: 0.7,
-        moon: 0.74,
-        /* 正八角內接正方形約 0.707，略放大讓角更貼斜邊 */
-        octagon: 0.72,
-        plum: 0.66
+        begonia: 0.62,
+        moon: 0.66,
+        /* 正八角內接正方形約 0.707，再略收以免貼斜邊 */
+        octagon: 0.66,
+        plum: 0.58
     };
+    /* 安全區內再留白：格線塊佔安全區比例，四周均分空隙 */
+    var SHEET_CONTENT_FILL = 0.9;
     /* 短內容時避免窗形被拉成一條扁帶 */
     var SHEET_MIN_ASPECT = {
         begonia: 1,
@@ -955,10 +959,10 @@
     };
     /* 相對紙面短邊的目標佔比：各窗形都做大正方形並置中 */
     var SHEET_PAGE_FILL = {
-        begonia: 0.92,
-        moon: 0.92,
-        octagon: 0.94,
-        plum: 0.92
+        begonia: 0.9,
+        moon: 0.9,
+        octagon: 0.92,
+        plum: 0.9
     };
 
     function pageShapeOutline(shape) {
@@ -1036,7 +1040,7 @@
         return { win: win, frame: frame, body: body };
     }
 
-    /** 窗框絕對置中於紙面；寫字格撐滿窗心安全區，角頂到窗邊 */
+    /** 窗框絕對置中於紙面；寫字格居中於窗心，四周留白不碰邊 */
     function fitSheetWindow(pageEl) {
         if (!pageEl) return;
         var win = pageEl.querySelector('.sheet-window');
@@ -1045,24 +1049,26 @@
         if (!win || !body || !frame) return;
         var shape = win.dataset.pageShape || currentPageShape();
         if (!PAGE_SHAPES[shape]) return;
-        var ratio = SHEET_SAFE_RATIO[shape] || 0.7;
+        var ratio = SHEET_SAFE_RATIO[shape] || 0.6;
+        var contentFill = SHEET_CONTENT_FILL;
         var maxW = Math.max(120, (pageEl.clientWidth || pageEl.offsetWidth) - 12);
         var maxH = Math.max(120, (pageEl.clientHeight || pageEl.offsetHeight) - 12);
         var pageFill = SHEET_PAGE_FILL[shape] || 0.9;
         var minAspect = SHEET_MIN_ASPECT[shape] || 0;
-        var ww;
-        var wh;
 
         /* 一律以紙面短邊做大正方形窗，避免瘦高窗讓內容顯得偏一側 */
         var side = Math.floor(Math.min(maxW, maxH) * pageFill);
-        ww = Math.min(side, maxW);
-        wh = Math.min(side, maxH);
+        var ww = Math.min(side, maxW);
+        var wh = Math.min(side, maxH);
         if (minAspect > 0 && wh / ww < minAspect) {
             wh = Math.min(maxH, Math.ceil(ww * minAspect));
         }
 
         var safeW = Math.max(48, Math.floor(ww * ratio));
         var safeH = Math.max(48, Math.floor(wh * ratio));
+        /* 格線塊再略小於安全區，確保不貼窗邊，並由 flex 置中 */
+        var contentW = Math.max(40, Math.floor(safeW * contentFill));
+        var contentH = Math.max(40, Math.floor(safeH * contentFill));
 
         win.style.width = ww + 'px';
         win.style.height = wh + 'px';
@@ -1086,7 +1092,7 @@
             var vpc = parseInt(vGrid.style.getPropertyValue('--vpc'), 10) ||
                 (vGrid.children.length || 1);
             var colsV = Math.max(1, Math.ceil(vGrid.children.length / Math.max(vpc, 1)));
-            var cellV = Math.floor(Math.min(safeW / colsV, (safeH - gap * Math.max(0, colsV - 1)) / vpc));
+            var cellV = Math.floor(Math.min(contentW / colsV, contentH / vpc));
             cellV = Math.max(18, cellV);
             vGrid.style.width = (cellV * colsV) + 'px';
             vGrid.style.height = (cellV * vpc) + 'px';
@@ -1101,14 +1107,13 @@
                 vCells[vi].style.minHeight = cellV + 'px';
             }
         } else {
-            var availH = safeH - gap * Math.max(0, rowCount - 1);
             var colCount0 = (grids[0] && grids[0].children && grids[0].children.length) || 12;
-            /* 正方格盡量大：以較緊的邊決定邊長，讓字帖貼齊窗心 */
             var cell = Math.max(
                 18,
-                Math.floor(Math.min(safeW / colCount0, availH / rowCount))
+                Math.floor(Math.min(contentW / colCount0, contentH / rowCount))
             );
-            var glyphPx = Math.max(14, Math.round(cell * 0.78));
+            /* 字略小於格，避免貼到單格窗框 */
+            var glyphPx = Math.max(14, Math.round(cell * 0.7));
             var gridW = cell * colCount0;
             for (var g = 0; g < grids.length; g++) {
                 var grid = grids[g];
