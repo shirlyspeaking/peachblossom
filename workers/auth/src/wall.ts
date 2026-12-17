@@ -48,6 +48,29 @@ const VOTES_PER_PASSAGE = 3;
 const MAX_LEN = 80;
 const NOTE_MAX_LEN = 60;
 const BLOCKED = /幹你|操你|靠北|去死|白痴|智障|三小|fuck|shit/i;
+const SAVE_MAX = 80_000;
+
+let gameSaveTable: Promise<void> | null = null;
+function ensureGameSaves(env: Env): Promise<void> {
+  if (!gameSaveTable) {
+    gameSaveTable = env.DB.prepare(
+      `CREATE TABLE IF NOT EXISTS game_saves (
+        app_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        body TEXT NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (app_id, user_id)
+      )`
+    )
+      .run()
+      .then(() => undefined)
+      .catch((err) => {
+        gameSaveTable = null;
+        throw err;
+      });
+  }
+  return gameSaveTable;
+}
 
 type Viewer = {
   user: UserRow;
@@ -137,6 +160,40 @@ export async function tryWall(
   const url = new URL(request.url);
   const now = Math.floor(Date.now() / 1000);
   const body = method === "POST" ? ((await request.json().catch(() => ({}))) as Record<string, unknown>) : {};
+
+  if (appId === "jingqing" && sub === "/save" && (method === "GET" || method === "POST")) {
+    await ensureGameSaves(env);
+    if (method === "GET") {
+      const row = await env.DB.prepare(`SELECT body, updated_at FROM game_saves WHERE app_id = ? AND user_id = ?`)
+        .bind(appId, v.user.id)
+        .first<{ body: string; updated_at: number }>();
+      if (!row) return json({ ok: true, state: null, savedAt: 0 }, 200, corsOrigin);
+      let state: unknown = null;
+      try {
+        state = JSON.parse(row.body);
+      } catch {
+        state = null;
+      }
+      const savedAt =
+        state && typeof state === "object" && typeof (state as { savedAt?: unknown }).savedAt === "number"
+          ? (state as { savedAt: number }).savedAt
+          : row.updated_at * 1000;
+      return json({ ok: true, state, savedAt }, 200, corsOrigin);
+    }
+    const state = body.state;
+    if (!state || typeof state !== "object" || Array.isArray(state)) {
+      return json({ ok: false, error: "bad_save" }, 400, corsOrigin);
+    }
+    const raw = JSON.stringify(state);
+    if (raw.length > SAVE_MAX) return json({ ok: false, error: "save_too_large" }, 413, corsOrigin);
+    await env.DB.prepare(
+      `INSERT INTO game_saves (app_id, user_id, body, updated_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT(app_id, user_id) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at`
+    )
+      .bind(appId, v.user.id, raw, now)
+      .run();
+    return json({ ok: true }, 200, corsOrigin);
+  }
 
   if (sub === "/state" && method === "GET") {
     const group = targetGroup(v, url);

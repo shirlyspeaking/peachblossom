@@ -118,9 +118,70 @@
   }
 
   var S = load();
+  var applyingCloud = false;
   function save() {
+    if (!applyingCloud) S.savedAt = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 隱私模式 */ }
+    if (applyingCloud) return;
     scheduleSync();
+    scheduleCloud();
+  }
+
+  /* 登入帳號上的整份存檔。同一帳號換裝置打開，以較新的那一份為準。 */
+  var cloudTimer = 0;
+  var cloudFor = "";
+  var cloudReady = false;
+  function meaningfulSave(s) {
+    if (!s) return false;
+    if (s.started || s.savedAt) return true;
+    if (s.progress && Object.keys(s.progress).length) return true;
+    if (s.notes && Object.keys(s.notes).length) return true;
+    return false;
+  }
+  function scheduleCloud() {
+    if (applyingCloud || !W.session.user) return;
+    clearTimeout(cloudTimer);
+    cloudTimer = setTimeout(function () {
+      if (!W.session.user) return;
+      W.pushSave(S);
+    }, 800);
+  }
+  function applyCloudState(remote) {
+    applyingCloud = true;
+    stopWalking();
+    S = Object.assign(fresh(), remote);
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 隱私模式 */ }
+    applyingCloud = false;
+    sc = null;
+    if (view === "cover") renderCover();
+    else renderMap();
+  }
+  function finishCloudGate() {
+    cloudReady = true;
+    if (view === "cover") renderCover();
+  }
+  function reconcileCloud() {
+    var u = W.session.user;
+    if (!u) {
+      cloudFor = "";
+      finishCloudGate();
+      return;
+    }
+    var id = u.username || u.name || "user";
+    if (cloudFor === id) return;
+    cloudFor = id;
+    cloudReady = false;
+    var seenAt = S.savedAt || 0;
+    W.pullSave().then(function (d) {
+      if (!W.session.user || (W.session.user.username || W.session.user.name || "user") !== id) return;
+      if (!d.ok) { cloudFor = ""; finishCloudGate(); return; }
+      var remoteAt = (d.state && d.state.savedAt) || d.savedAt || 0;
+      var localAt = S.savedAt || 0;
+      var touched = localAt !== seenAt;
+      if (!touched && d.state && (remoteAt > seenAt || !meaningfulSave(S))) applyCloudState(d.state);
+      else if (meaningfulSave(S) && localAt >= remoteAt) scheduleCloud();
+      finishCloudGate();
+    });
   }
 
   /* 登入時把進度摘要交給老師後台；內容沒變就不送 */
@@ -374,13 +435,16 @@
     stopWalking();
     var ages = D.stations.map(function (s) { return '<img src="' + s.portrait + '" alt="' + esc(s.ageLabel) + '的荊軻">'; }).join("");
     var cont = S.started && !allPassed();
+    var waitingCloud = !W.session.checked || (W.session.user && !cloudReady);
     app.innerHTML =
       '<section class="cover" style="background-image:url(images/keyart.webp)"><div class="cover-inner">' +
       '<div class="cover-kicker">史記・刺客列傳　譯文行路</div>' +
       "<h1>荊卿十年</h1>" +
-      "<p>跟著年輕的司馬遷，從衛國濮陽走到燕國都城薊。七個地方，七句原文，荊軻從快三十歲走到快四十歲。每個人物會說一句《史記》原文，你親手把它譯成白話，荊軻才往下一站走；答對得「金餅」，七站走完還有限時字詞搶答。你有三顆愛心：每錯一次空一顆，全空就得從頭走；金餅可以在商店換愛心。登入之後，譯文可以推上全班的譯牆，每站也能在牆上刻一句「到此一言」。</p>" +
+      "<p>跟著年輕的司馬遷，從衛國濮陽走到燕國都城薊。七個地方，七句原文，荊軻從快三十歲走到快四十歲。每個人物會說一句《史記》原文，你親手把它譯成白話，荊軻才往下一站走；答對得「金餅」，七站走完還有限時字詞搶答。你有三顆愛心：每錯一次空一顆，全空就得從頭走；金餅可以在商店換愛心。登入之後，進度存在這個帳號上，換一台電腦打開也接著走；譯文可以推上全班的譯牆，每站也能在牆上刻一句「到此一言」。</p>" +
       '<div class="cover-actions">' +
-      '<button class="btn btn-seal" data-act="start">' + (cont ? "繼續上路" : allPassed() ? "再看一次地圖" : "跟司馬遷上路") + "</button>" +
+      (waitingCloud
+        ? '<button class="btn btn-seal" type="button" disabled>正在讀取存檔……</button>'
+        : '<button class="btn btn-seal" data-act="start">' + (cont ? "繼續上路" : allPassed() ? "再看一次地圖" : "跟司馬遷上路") + "</button>") +
       (S.started ? '<button class="btn" data-act="reset">從頭再來</button>' : "") +
       '<button class="btn btn-teal" data-act="wall">譯牆</button>' +
       (S.started ? '<button class="btn" data-act="shop">商店</button>' : "") +
@@ -2010,6 +2074,7 @@
     }
     switch (act) {
       case "start":
+        if (!W.session.checked || (W.session.user && !cloudReady)) return;
         S.started = true;
         save();
         return renderMap();
@@ -2096,6 +2161,7 @@
     if (sc) sc.notes = null;
     lastSync = "";
     scheduleSync();
+    reconcileCloud();
     if (!modalRoot.firstChild || view === "cover") rerender();
   });
   W.refreshSession();
