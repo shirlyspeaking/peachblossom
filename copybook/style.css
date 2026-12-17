@@ -1003,63 +1003,75 @@ input[type="range"] {
     background: transparent;
 }
 
-/* 整張字帖外型：蘇州園林窗，裁成窗形並疊雙線窗框 */
-.page.page--shaped {
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
-    /* 窗形包住內容即可，勿硬撐成整張 A4，否則上緣窄處會裁字 */
-    padding: max(20mm, 12%) max(18mm, 11%) max(22mm, 12%);
-}
-
-/* 有花箋時，窗形頁改回依內容長高，背景圖跟著窗形裁切 */
-.preview--a4.preview--bg-sheet.preview--page-shaped .page.page--shaped,
-.preview--a4.preview--bg-upload.preview--page-shaped .page.page--shaped,
-.preview--a4l.preview--bg-sheet.preview--page-shaped .page.page--shaped,
-.preview--a4l.preview--bg-upload.preview--page-shaped .page.page--shaped {
-    height: auto;
-    min-height: 0;
-    max-height: none;
-    padding: max(22mm, 13%) max(20mm, 12%) max(24mm, 13%);
-}
-
-.page.page--shaped .grid:not(.grid--vertical) {
-    width: 100%;
+/*
+ * 字帖外型：A4 紙面／花箋維持方形滿版；
+ * 只有中間寫字區套上園林窗框，字落在窗心方正安全區。
+ */
+.sheet-window {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 8mm auto;
+    flex: 0 0 auto;
     max-width: 100%;
-    box-sizing: border-box;
 }
 
-.page.page--shaped .grid:not(.grid--vertical):not(.grid--stroke) {
-    grid-template-columns: repeat(var(--shaped-cols, 12), minmax(0, 1fr)) !important;
-}
-
-.page.page--shaped .grid:not(.grid--vertical):not(.grid--stroke) .cell {
-    width: auto !important;
-    min-width: 0 !important;
-    height: auto !important;
-    min-height: 0 !important;
-    aspect-ratio: 1;
-}
-
-.page-frame {
+.sheet-window-frame {
     position: absolute;
     inset: 0;
-    z-index: 8;
+    z-index: 0;
     width: 100%;
     height: 100%;
     pointer-events: none;
     user-select: none;
 }
 
-.preview--bg-sheet .page > .page-frame,
-.preview--bg-upload .page > .page-frame {
-    position: absolute;
-    z-index: 8;
+.sheet-window-body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    width: max-content;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 
-.preview.preview--page-shaped .page.page--shaped {
-    /* 讓落英可以從窗形缺口透出來 */
-    background-clip: border-box;
+/* 窗心內的格子用窗框填色，避免白塊壓過窗緣線 */
+.preview--page-shaped .sheet-window-body .grid {
+    background-color: transparent;
+}
+
+.preview--page-shaped.preview--bg-sheet .sheet-window-body .grid,
+.preview--page-shaped.preview--bg-upload .sheet-window-body .grid,
+.preview--page-shaped.preview--bg-sheet .sheet-window-body .cell,
+.preview--page-shaped.preview--bg-upload .sheet-window-body .cell {
+    background: transparent;
+}
+
+.preview--bg-sheet .page > .sheet-window,
+.preview--bg-upload .page > .sheet-window {
+    position: relative;
+    z-index: 2;
+}
+
+.preview--page-shaped .page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.preview--page-shaped .sheet-window-body .page-title {
+    margin-bottom: 4px;
+}
+
+.preview--page-shaped .sheet-window-body .grid + .grid {
+    margin-top: 0;
 }
 
 

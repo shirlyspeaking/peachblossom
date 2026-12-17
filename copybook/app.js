@@ -893,8 +893,9 @@
     }
 
     /**
-     * 整張字帖外型（蘇州園林窗）。方框以外會裁成窗形，並畫雙線窗框。
-     * 座標以頁面中心為原點、半邊為 1；畫到頁面時再依寬高拉伸。
+     * 字帖外型（蘇州園林窗）：
+     * A4 紙面與花箋維持方形滿版；只有中間寫字區套上窗框。
+     * 寫字落在窗心「方正安全區」，花瓣／月洞的外凸留給窗外花箋，不裁字。
      */
     var PAGE_SHAPES = {
         begonia: 1,
@@ -904,22 +905,37 @@
         plum: 1,
         fan: 1
     };
-    var PAGE_FRAME_SCALE = 0.96;
-    var PAGE_FRAME_INNER = 0.935;
+    /* 寫字區邊長／窗框邊長：愈小，窗外凸的瓣／弧愈明顯，字愈不會壓到窗框 */
+    var SHEET_SAFE_RATIO = {
+        begonia: 0.58,
+        moon: 0.6,
+        hexagon: 0.72,
+        octagon: 0.76,
+        plum: 0.55,
+        fan: 0.66
+    };
+    /* 短內容時避免窗形被拉成一條扁帶，海棠／月洞才看得清楚 */
+    var SHEET_MIN_ASPECT = {
+        begonia: 0.92,
+        moon: 1,
+        hexagon: 0.7,
+        octagon: 0.7,
+        plum: 0.95,
+        fan: 0.55
+    };
 
     function pageShapeOutline(shape) {
         if (shape === 'fan') {
-            /* 扇面窗：上下緩弧、左右微收，直式滿頁也不會把字裁掉 */
             return [
-                { x: -0.43, y: 0.44 },
-                { x: 0.43, y: 0.44, r: 2.4 },
-                { x: 0.48, y: -0.4 },
-                { x: -0.48, y: -0.4, r: 1.35 }
+                { x: -0.42, y: 0.42 },
+                { x: 0.42, y: 0.42, r: 2.2 },
+                { x: 0.47, y: -0.38 },
+                { x: -0.47, y: -0.38, r: 1.25 }
             ];
         }
-        /* 整頁海棠／梅花凹勢比單格更淺，滿頁時邊字比較站得住 */
-        if (shape === 'begonia') return lobedOutline(4, 0.26, 0.24, 0, 0);
-        if (shape === 'plum') return lobedOutline(5, 0.26, 0.23, -90, 0.012);
+        /* 海棠／梅花用明顯一點的外瓣，安全區仍是中間方正塊 */
+        if (shape === 'begonia') return lobedOutline(4, 0.18, 0.3, 0, 0);
+        if (shape === 'plum') return lobedOutline(5, 0.2, 0.27, -90, 0.016);
         return cellShapeOutline(shape);
     }
 
@@ -931,7 +947,6 @@
             if (i === 0) {
                 d += 'M' + x + ' ' + y;
             } else if (pts[i].r) {
-                /* 橢圓弧：直式／橫式紙面一起跟著拉伸，海棠／月洞才不會扁掉 */
                 var rx = svgNum(pts[i].r * scale * w);
                 var ry = svgNum(pts[i].r * scale * h);
                 d += 'A' + rx + ' ' + ry + ' 0 0 1 ' + x + ' ' + y;
@@ -943,18 +958,18 @@
     }
 
     function pageShapePathD(shape, w, h, scale) {
-        return mapShapePath(pageShapeOutline(shape), w, h, scale);
+        return mapShapePath(pageShapeOutline(shape), w, h, scale == null ? 1 : scale);
     }
 
-    function buildPageFrameUrl(shape, w, h, color) {
-        var outer = pageShapePathD(shape, w, h, PAGE_FRAME_SCALE);
-        var inner = pageShapePathD(shape, w, h, PAGE_FRAME_INNER);
+    function buildSheetWindowUrl(shape, w, h, color, fill) {
+        var outer = pageShapePathD(shape, w, h, 0.98);
+        var inner = pageShapePathD(shape, w, h, 0.92);
         var body =
-            '<path d="' + outer + '" fill="none" stroke="' + color +
-            '" stroke-opacity="0.62" stroke-width="' + svgNum(Math.max(1.4, Math.min(w, h) * 0.004)) +
+            '<path d="' + outer + '" fill="' + (fill || '#FFFEF9') + '" stroke="' + color +
+            '" stroke-opacity="0.66" stroke-width="' + svgNum(Math.max(1.6, Math.min(w, h) * 0.006)) +
             '" stroke-linejoin="round"/>' +
             '<path d="' + inner + '" fill="none" stroke="' + color +
-            '" stroke-opacity="0.28" stroke-width="' + svgNum(Math.max(0.7, Math.min(w, h) * 0.0022)) +
+            '" stroke-opacity="0.3" stroke-width="' + svgNum(Math.max(0.8, Math.min(w, h) * 0.0028)) +
             '" stroke-linejoin="round"/>';
         return 'data:image/svg+xml,' + encodeURIComponent(
             '<svg xmlns="http://www.w3.org/2000/svg" width="' + svgNum(w) + '" height="' + svgNum(h) +
@@ -967,39 +982,79 @@
         return PAGE_SHAPES[v] ? v : 'rect';
     }
 
-    function clearPageFrame(pageEl) {
-        if (!pageEl) return;
-        pageEl.classList.remove('page--shaped');
-        pageEl.style.clipPath = '';
-        pageEl.removeAttribute('data-page-shape');
-        var old = pageEl.querySelector('.page-frame');
-        if (old) old.remove();
+    function createSheetWindow(shape) {
+        var win = document.createElement('div');
+        win.className = 'sheet-window sheet-window--' + shape;
+        win.dataset.pageShape = shape;
+        var frame = document.createElement('img');
+        frame.className = 'sheet-window-frame';
+        frame.alt = '';
+        frame.setAttribute('aria-hidden', 'true');
+        frame.draggable = false;
+        var body = document.createElement('div');
+        body.className = 'sheet-window-body';
+        win.appendChild(frame);
+        win.appendChild(body);
+        return { win: win, frame: frame, body: body };
     }
 
-    function applyPageFrame(pageEl, shape) {
+    /** 依紙面空間決定窗框，再把寫字區收進窗心方正安全區 */
+    function fitSheetWindow(pageEl) {
         if (!pageEl) return;
-        var old = pageEl.querySelector('.page-frame');
-        if (old) old.remove();
-        pageEl.style.clipPath = '';
-        if (!PAGE_SHAPES[shape]) {
-            pageEl.classList.remove('page--shaped');
-            pageEl.removeAttribute('data-page-shape');
-            return;
+        var win = pageEl.querySelector('.sheet-window');
+        var body = pageEl.querySelector('.sheet-window-body');
+        var frame = pageEl.querySelector('.sheet-window-frame');
+        if (!win || !body || !frame) return;
+        var shape = win.dataset.pageShape || currentPageShape();
+        if (!PAGE_SHAPES[shape]) return;
+        var ratio = SHEET_SAFE_RATIO[shape] || 0.7;
+        var maxW = Math.max(120, (pageEl.clientWidth || pageEl.offsetWidth) - 24);
+        var maxH = Math.max(120, (pageEl.clientHeight || pageEl.offsetHeight) - 24);
+        var safeMaxW = Math.floor(maxW * ratio);
+        var safeMaxH = Math.floor(maxH * ratio);
+
+        /* 先限制寫字區不超出安全區，格線過寬就改為彈性欄寬 */
+        body.style.maxWidth = safeMaxW + 'px';
+        var grids = body.querySelectorAll('.grid:not(.grid--vertical)');
+        for (var g = 0; g < grids.length; g++) {
+            var grid = grids[g];
+            var cols = grid.style.gridTemplateColumns || '';
+            var colCount = (grid.children && grid.children.length) || 12;
+            if (grid.classList.contains('grid--stroke')) {
+                grid.style.width = '100%';
+            } else if (grid.scrollWidth > safeMaxW + 1) {
+                grid.style.width = '100%';
+                grid.style.gridTemplateColumns = 'repeat(' + colCount + ', minmax(0, 1fr))';
+                var cells = grid.querySelectorAll('.cell');
+                for (var ci = 0; ci < cells.length; ci++) {
+                    cells[ci].style.width = 'auto';
+                    cells[ci].style.minWidth = '0';
+                    cells[ci].style.height = 'auto';
+                    cells[ci].style.minHeight = '0';
+                    cells[ci].style.aspectRatio = '1';
+                }
+            }
         }
-        var w = Math.max(1, pageEl.offsetWidth || pageEl.clientWidth);
-        var h = Math.max(1, pageEl.offsetHeight || pageEl.clientHeight);
-        if (w < 8 || h < 8) return;
-        var clip = pageShapePathD(shape, w, h, PAGE_FRAME_SCALE);
-        pageEl.dataset.pageShape = shape;
-        pageEl.classList.add('page--shaped');
-        pageEl.style.clipPath = 'path("' + clip + '")';
-        var img = document.createElement('img');
-        img.className = 'page-frame';
-        img.alt = '';
-        img.setAttribute('aria-hidden', 'true');
-        img.draggable = false;
-        img.src = buildPageFrameUrl(shape, w, h, themePrimaryColor());
-        pageEl.appendChild(img);
+
+        var cw = Math.min(Math.max(body.scrollWidth, body.offsetWidth, 1), safeMaxW);
+        var ch = Math.min(Math.max(body.scrollHeight, body.offsetHeight, 1), safeMaxH);
+        var ww = Math.min(maxW, Math.ceil(cw / ratio));
+        var wh = Math.min(maxH, Math.ceil(ch / ratio));
+        var minAspect = SHEET_MIN_ASPECT[shape] || 0;
+        if (minAspect > 0 && wh / ww < minAspect) {
+            wh = Math.min(maxH, Math.ceil(ww * minAspect));
+        }
+        if (minAspect > 0 && ww / wh < minAspect && shape === 'moon') {
+            ww = Math.min(maxW, Math.ceil(wh * minAspect));
+        }
+        win.style.width = ww + 'px';
+        win.style.height = wh + 'px';
+        var fill = '#FFFEF9';
+        try {
+            var ps = window.getComputedStyle(document.body).getPropertyValue('--page-surface').trim();
+            if (ps) fill = ps;
+        } catch (_) {}
+        frame.src = buildSheetWindowUrl(shape, ww, wh, themePrimaryColor(), fill);
     }
 
     function applyAllPageFrames() {
@@ -1007,29 +1062,10 @@
         var shape = currentPageShape();
         var pages = preview.querySelectorAll('.page');
         for (var i = 0; i < pages.length; i++) {
-            applyPageFrame(pages[i], shape);
+            if (PAGE_SHAPES[shape]) fitSheetWindow(pages[i]);
         }
         if (shape !== 'rect') preview.classList.add('preview--page-shaped');
         else preview.classList.remove('preview--page-shaped');
-    }
-
-    /** PDF 匯出時把畫布裁成同一窗形，避免 html2canvas 吃不到 CSS clip-path */
-    function maskCanvasToPageShape(canvas, shape) {
-        if (!canvas || !PAGE_SHAPES[shape]) return canvas;
-        var w = canvas.width;
-        var h = canvas.height;
-        var out = document.createElement('canvas');
-        out.width = w;
-        out.height = h;
-        var ctx = out.getContext('2d');
-        if (!ctx || typeof Path2D === 'undefined') return canvas;
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(canvas, 0, 0);
-        ctx.globalCompositeOperation = 'destination-in';
-        ctx.fillStyle = '#000';
-        ctx.fill(new Path2D(pageShapePathD(shape, w, h, PAGE_FRAME_SCALE)));
-        return out;
     }
 
     /**
@@ -1121,6 +1157,7 @@
         var sheetShaped = sheetShape !== 'rect';
         glyphCapU = windowed ? CELL_SHAPES[shape].maxU : 0;
         strokeShapeScale = windowed ? CELL_SHAPES[shape].strokeScale : 1;
+        var sheetHost = null;
         var frameUrl = buildCellFrameUrl(
             shape,
             gtype,
@@ -1175,6 +1212,11 @@
             cellBgVal;
         preview.style.removeProperty('--upload-bg');
 
+        function appendToSheet(pageEl, el) {
+            if (sheetHost) sheetHost.appendChild(el);
+            else pageEl.appendChild(el);
+        }
+
         function fillCharInner(innerEl, ch) {
             innerEl.className = 'cell-inner';
             innerEl.style.fontSize = fs + 'px';
@@ -1203,12 +1245,9 @@
         for (var p = 0; p < pages.length; p++) {
             var pageRows = pages[p];
             var pageEl = document.createElement('div');
-            pageEl.className =
-                'page' +
-                (verticalMode ? ' page--vertical' : '') +
-                (sheetShaped ? ' page--shaped' : '');
+            pageEl.className = 'page' + (verticalMode ? ' page--vertical' : '');
             pageEl.setAttribute('data-page-index', String(p + 1));
-            if (sheetShaped) pageEl.dataset.pageShape = sheetShape;
+            sheetHost = null;
 
             if (useSheetBg) {
                 var bgImg = document.createElement('img');
@@ -1221,10 +1260,17 @@
                 pageEl.appendChild(bgImg);
             }
 
+            if (sheetShaped) {
+                var sw = createSheetWindow(sheetShape);
+                pageEl.appendChild(sw.win);
+                pageEl.dataset.pageShape = sheetShape;
+                sheetHost = sw.body;
+            }
+
             var title = document.createElement('div');
             title.className = 'page-title';
             title.textContent = '第 ' + (p + 1) + ' 頁 / 共 ' + pages.length + ' 頁';
-            pageEl.appendChild(title);
+            appendToSheet(pageEl, title);
 
             if (verticalMode) {
                 var cellSizeV = Math.max(Math.round(fs * lh), fs + 8);
@@ -1253,7 +1299,7 @@
                         gridV.appendChild(cellV);
                     }
                 }
-                pageEl.appendChild(gridV);
+                appendToSheet(pageEl, gridV);
             } else {
             for (var r = 0; r < pageRows.length; r++) {
                 if (useStrokePaths && !(pageRows[r] && pageRows[r].length)) continue;
@@ -1303,25 +1349,17 @@
                 } else {
                     var rowStr = pageRows[r];
                     var chars = padRowToLength(rowStr, cpl);
-                    grid.style.setProperty('--shaped-cols', String(cpl));
-                    if (sheetShaped) {
-                        grid.style.gridTemplateColumns = 'repeat(' + cpl + ', minmax(0, 1fr))';
-                        grid.style.width = '100%';
-                    } else {
-                        grid.style.gridTemplateColumns = 'repeat(' + cpl + ', ' + cellSize + 'px)';
-                        grid.style.gridTemplateRows = cellSize + 'px';
-                    }
+                    grid.style.gridTemplateColumns = 'repeat(' + cpl + ', ' + cellSize + 'px)';
+                    grid.style.gridTemplateRows = cellSize + 'px';
 
                     for (var c = 0; c < chars.length; c++) {
                         var ch = chars[c];
                         var cell2 = document.createElement('div');
                         cell2.className = cellClassForGrid(gtype);
-                        if (!sheetShaped) {
-                            cell2.style.width = cellSize + 'px';
-                            cell2.style.minWidth = cellSize + 'px';
-                            cell2.style.height = cellSize + 'px';
-                            cell2.style.minHeight = cellSize + 'px';
-                        }
+                        cell2.style.width = cellSize + 'px';
+                        cell2.style.minWidth = cellSize + 'px';
+                        cell2.style.height = cellSize + 'px';
+                        cell2.style.minHeight = cellSize + 'px';
 
                         var isLastCol = c === cpl - 1;
                         var isLastRow = r === pageRows.length - 1;
@@ -1335,7 +1373,7 @@
                         grid.appendChild(cell2);
                     }
                 }
-                pageEl.appendChild(grid);
+                appendToSheet(pageEl, grid);
             }
             }
             preview.appendChild(pageEl);
@@ -1684,14 +1722,7 @@
                 var restore = flattenCharSvgs(pageEl);
                 try {
                     var canvas = await rasterizePage(pageEl, paper);
-                    var opaque = paintOpaqueCanvas(canvas, paper);
-                    var shaped = pageEl.dataset.pageShape || currentPageShape();
-                    if (PAGE_SHAPES[shaped]) {
-                        opaque = maskCanvasToPageShape(opaque, shaped);
-                        blobs.push(await canvasToBlob(opaque, 'image/png'));
-                    } else {
-                        blobs.push(await canvasToBlob(opaque, type || 'image/png'));
-                    }
+                    blobs.push(await canvasToBlob(paintOpaqueCanvas(canvas, paper), type || 'image/png'));
                 } finally {
                     restore();
                 }
