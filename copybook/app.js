@@ -907,21 +907,36 @@
     var SHEET_SAFE_RATIO = {
         begonia: 0.58,
         moon: 0.6,
-        octagon: 0.76,
+        /* 正八角內接正方形約 0.707，略收一點以免邊角頂到斜邊 */
+        octagon: 0.7,
         plum: 0.55
     };
     /* 短內容時避免窗形被拉成一條扁帶，海棠／月洞才看得清楚 */
     var SHEET_MIN_ASPECT = {
         begonia: 0.92,
         moon: 1,
-        octagon: 0.7,
+        octagon: 1,
         plum: 0.95
+    };
+    /* 相對紙面短邊的目標佔比：八角／月洞盡量做大、置中 */
+    var SHEET_PAGE_FILL = {
+        octagon: 0.9,
+        moon: 0.88
     };
 
     function pageShapeOutline(shape) {
         /* 海棠／梅花用明顯一點的外瓣，安全區仍是中間方正塊 */
         if (shape === 'begonia') return lobedOutline(4, 0.18, 0.3, 0, 0);
         if (shape === 'plum') return lobedOutline(5, 0.2, 0.27, -90, 0.016);
+        if (shape === 'octagon') {
+            /* 等邊正八角（平頂）：切角 s = a(√2-1) */
+            var a = 0.48;
+            var s = a * (Math.SQRT2 - 1);
+            return [
+                { x: -s, y: -a }, { x: s, y: -a }, { x: a, y: -s }, { x: a, y: s },
+                { x: s, y: a }, { x: -s, y: a }, { x: -a, y: s }, { x: -a, y: -s }
+            ];
+        }
         return cellShapeOutline(shape);
     }
 
@@ -1030,11 +1045,26 @@
         if (minAspect > 0 && wh / ww < minAspect) {
             wh = Math.min(maxH, Math.ceil(ww * minAspect));
         }
-        if (minAspect > 0 && ww / wh < minAspect && shape === 'moon') {
+        if (minAspect > 0 && ww / wh < minAspect && (shape === 'moon' || shape === 'octagon')) {
             ww = Math.min(maxW, Math.ceil(wh * minAspect));
+        }
+        /* 八角／月洞：強制等寬高，並盡量放大佔滿紙面短邊 */
+        var pageFill = SHEET_PAGE_FILL[shape] || 0;
+        if (pageFill > 0) {
+            var side = Math.floor(Math.min(maxW, maxH) * pageFill);
+            var need = Math.ceil(Math.max(cw, ch) / ratio);
+            side = Math.max(side, Math.min(need, Math.min(maxW, maxH)));
+            side = Math.min(side, maxW, maxH);
+            ww = side;
+            wh = side;
+            body.style.maxWidth = Math.floor(side * ratio) + 'px';
         }
         win.style.width = ww + 'px';
         win.style.height = wh + 'px';
+        win.style.minWidth = ww + 'px';
+        win.style.minHeight = wh + 'px';
+        win.style.maxWidth = ww + 'px';
+        win.style.maxHeight = wh + 'px';
         var fill = '#FFFEF9';
         try {
             var ps = window.getComputedStyle(document.body).getPropertyValue('--page-surface').trim();
@@ -1246,17 +1276,18 @@
                 pageEl.appendChild(bgImg);
             }
 
+            var title = document.createElement('div');
+            title.className = 'page-title';
+            title.textContent = '第 ' + (p + 1) + ' 頁 / 共 ' + pages.length + ' 頁';
+            /* 頁碼固定在 A4 背景左上角，不進寫字窗 */
+            pageEl.appendChild(title);
+
             if (sheetShaped) {
                 var sw = createSheetWindow(sheetShape);
                 pageEl.appendChild(sw.win);
                 pageEl.dataset.pageShape = sheetShape;
                 sheetHost = sw.body;
             }
-
-            var title = document.createElement('div');
-            title.className = 'page-title';
-            title.textContent = '第 ' + (p + 1) + ' 頁 / 共 ' + pages.length + ' 頁';
-            appendToSheet(pageEl, title);
 
             if (verticalMode) {
                 var cellSizeV = Math.max(Math.round(fs * lh), fs + 8);

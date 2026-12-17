@@ -847,11 +847,18 @@ input[type="range"] {
     background: #fff;
 }
 
-.page-title {
+.page-title,
+.preview--bg-sheet .page > .page-title,
+.preview--bg-upload .page > .page-title {
+    position: absolute;
+    top: 10mm;
+    left: 12mm;
+    z-index: 3;
+    margin: 0;
     font-size: 0.85rem;
     color: var(--page-title-color);
-    margin-bottom: 10px;
     transition: color 0.3s;
+    pointer-events: none;
 }
 
 /* ===== Grid & Cells ===== */
@@ -888,10 +895,6 @@ input[type="range"] {
     border-left: 1px solid var(--line-soft);
 }
 
-.page--vertical .page-title {
-    text-align: center;
-    letter-spacing: 0.12em;
-}
 
 .preview--stroke .grid {
     width: 100%;
@@ -1016,6 +1019,8 @@ input[type="range"] {
     margin: 8mm auto;
     flex: 0 0 auto;
     max-width: 100%;
+    box-sizing: border-box;
+    overflow: visible;
 }
 
 .sheet-window-frame {
@@ -1064,10 +1069,6 @@ input[type="range"] {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-}
-
-.preview--page-shaped .sheet-window-body .page-title {
-    margin-bottom: 4px;
 }
 
 .preview--page-shaped .sheet-window-body .grid + .grid {
