@@ -9,9 +9,9 @@
         settings = {};
     }
 
-    /* ---- Theme Picker ---- */
+    /* ---- Theme Picker（左側下拉） ---- */
     var appReady = false;
-    var themeChips = document.querySelectorAll('.theme-chip');
+    var themeSelect = document.getElementById('themeSelect');
     var THEMES = ['jun', 'ru', 'ding'];
     var LEGACY_THEMES = { silk: 'jun', longquan: 'ru', qinglv: 'ru', pink: 'jun', green: 'ru', blue: 'ru', silver: 'ding' };
 
@@ -19,9 +19,7 @@
         if (LEGACY_THEMES[name]) name = LEGACY_THEMES[name];
         if (THEMES.indexOf(name) < 0) name = 'jun';
         document.body.setAttribute('data-theme', name);
-        themeChips.forEach(function (chip) {
-            chip.setAttribute('aria-checked', chip.getAttribute('data-theme') === name ? 'true' : 'false');
-        });
+        if (themeSelect && themeSelect.value !== name) themeSelect.value = name;
         settings.theme = name;
         if (appReady) renderNow();
     }
@@ -34,15 +32,16 @@
         applyTheme(saved || 'jun');
     })();
 
-    themeChips.forEach(function (chip) {
-        chip.addEventListener('click', function () {
-            applyTheme(chip.getAttribute('data-theme'));
+    if (themeSelect) {
+        themeSelect.addEventListener('change', function () {
+            applyTheme(themeSelect.value);
             saveSettings();
         });
-    });
+    }
 
-    /* ---- 落英 ---- */
+    /* ---- 落英（左側下拉） ---- */
     var petalsLayer = document.getElementById('petals');
+    var petalsSelect = document.getElementById('petalsSelect');
     var btnPetals = document.getElementById('btnPetals');
     var PETAL_IMG_COUNT = 9;
     var fallingPetals = [];
@@ -200,10 +199,18 @@
         document.body.classList.toggle('petals-off', !on);
         if (on) startPetals();
         if (btnPetals) btnPetals.setAttribute('aria-pressed', on ? 'true' : 'false');
+        if (petalsSelect) petalsSelect.value = on ? 'on' : 'off';
         settings.petals = on;
     }
 
     applyPetals(settings.petals !== false);
+    if (petalsSelect) {
+        petalsSelect.value = settings.petals === false ? 'off' : 'on';
+        petalsSelect.addEventListener('change', function () {
+            applyPetals(petalsSelect.value !== 'off');
+            saveSettings();
+        });
+    }
     if (btnPetals) {
         btnPetals.addEventListener('click', function () {
             applyPetals(btnPetals.getAttribute('aria-pressed') !== 'true');

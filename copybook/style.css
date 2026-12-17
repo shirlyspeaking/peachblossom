@@ -113,9 +113,9 @@ body[data-theme="ding"] {
 
 
 body {
-    /* 設定欄行距依螢幕高度伸縮：矮螢幕維持緊湊、整欄免捲動，高螢幕則拉開 */
-    --row-gap: clamp(10px, calc(10px + (100vh - 720px) / 10), 20px);
-    --label-gap: clamp(4px, calc(4px + (100vh - 720px) / 60), 7px);
+    /* 設定欄維持緊湊，整欄免捲動；中間預覽占滿剩餘高度 */
+    --row-gap: clamp(6px, calc(5px + (100vh - 700px) / 40), 10px);
+    --label-gap: clamp(2px, calc(2px + (100vh - 700px) / 80), 4px);
     --seal: #B5473A;
     --line-soft: color-mix(in srgb, var(--primary) 32%, transparent);
     --line-soft-hong: color-mix(in srgb, var(--primary) 22%, transparent);
@@ -172,7 +172,7 @@ summary:focus-visible {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 10px 18px;
+    padding: 8px 14px;
     background: var(--primary);
     color: #fff;
     border: 1px solid var(--primary);
@@ -238,9 +238,9 @@ summary:focus-visible {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px 20px;
-    padding: 12px 24px;
+    flex-wrap: nowrap;
+    gap: 10px 16px;
+    padding: 8px 20px;
     background: color-mix(in srgb, var(--card) 88%, transparent);
     border-bottom: 1px solid var(--line);
 }
@@ -273,7 +273,7 @@ summary:focus-visible {
 .brand h1 {
     margin: 0;
     font-family: "LXGW WenKai TC", "Kaiti TC", "STKaiti", "KaiTi", serif;
-    font-size: 1.7rem;
+    font-size: 1.35rem;
     font-weight: 400;
     letter-spacing: 0.14em;
     color: var(--ink);
@@ -425,10 +425,10 @@ body.petals-off .petals {
     flex: 1 1 auto;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(270px, 310px) minmax(0, 1fr);
-    gap: 16px;
+    grid-template-columns: minmax(240px, 268px) minmax(0, 1fr);
+    gap: 12px;
     align-items: stretch;
-    padding: 12px 24px 12px;
+    padding: 8px 16px 8px;
     overflow: hidden;
 }
 
@@ -438,8 +438,10 @@ body.petals-off .petals {
     max-height: none;
     height: 100%;
     min-height: 0;
-    overflow-y: auto;
+    overflow: hidden;
     overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
 }
 
 .panel-sheet-head {
@@ -447,10 +449,15 @@ body.petals-off .petals {
 }
 
 .panel-section {
-    padding: 14px;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: 10px;
+    overflow: hidden;
 }
 
 /* ===== Mode tabs（分段控制） ===== */
@@ -466,12 +473,13 @@ body.petals-off .petals {
 }
 
 .mode-tab {
-    padding: 7px 6px;
+    padding: 5px 4px;
     border: 1px solid transparent;
     border-radius: 6px;
     color: var(--muted);
     font-weight: 500;
     letter-spacing: 0.06em;
+    font-size: 0.9rem;
     transition: background-color 0.2s, color 0.2s;
 }
 
@@ -497,7 +505,7 @@ label,
     display: block;
     margin-bottom: var(--label-gap);
     font-family: "Noto Serif TC", "Songti TC", serif;
-    font-size: 0.92rem;
+    font-size: 0.8rem;
     font-weight: 500;
     color: var(--muted);
     letter-spacing: 0.04em;
@@ -506,9 +514,9 @@ label,
 select,
 textarea {
     width: 100%;
-    padding: 7px 10px;
+    padding: 5px 8px;
     font: inherit;
-    font-size: 0.95rem;
+    font-size: 0.86rem;
     color: var(--ink);
     background: #fff;
     border: 1px solid var(--line);
@@ -529,8 +537,9 @@ textarea {
 }
 
 .content-input {
-    height: 82px;
+    height: 54px;
     resize: none;
+    line-height: 1.4;
 }
 
 .field-hint {
@@ -550,9 +559,12 @@ input[type="range"] {
 }
 
 .settings {
+    flex: 1 1 auto;
+    min-height: 0;
     margin-top: var(--row-gap);
     padding-top: var(--row-gap);
     border-top: 1px solid var(--line);
+    overflow: hidden;
 }
 
 .settings > * + * {
@@ -562,13 +574,12 @@ input[type="range"] {
 .field-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 10px;
+    gap: 8px;
 }
 
 .panel-pdf {
-    position: sticky;
-    bottom: 0;
-    margin-top: calc(var(--row-gap) + 4px);
+    flex: 0 0 auto;
+    margin-top: var(--row-gap);
     padding-top: 2px;
     background: var(--card);
 }
@@ -595,15 +606,15 @@ input[type="range"] {
 .bg-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
+    gap: 4px;
 }
 
 .bg-tile {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
-    padding: 3px 3px 2px;
+    gap: 1px;
+    padding: 2px;
     border: 1px solid var(--line);
     border-radius: 5px;
     background: var(--card);
@@ -653,7 +664,7 @@ input[type="range"] {
 }
 
 .bg-name {
-    font-size: 0.7rem;
+    font-size: 0.62rem;
     white-space: nowrap;
     color: var(--muted);
 }
@@ -1140,6 +1151,7 @@ input[type="range"] {
         z-index: 60;
         height: auto;
         max-height: 80vh;
+        overflow-y: auto;
         padding: 10px 14px 20px;
         background: var(--card);
         border-top: 1px solid var(--line);
