@@ -234,6 +234,8 @@
     var currentBg = 'none';
     var currentMode = 'free';
     var PAPER_WIDTH_PX = { a4: 793.7, a4l: 1122.5 };
+    /* A4 高 = 寬 × 297/210；橫式反之 */
+    var PAPER_HEIGHT_PX = { a4: 1122.5, a4l: 793.7 };
     var DEFAULT_LINE_HEIGHT = 1.15;
     var DEFAULT_CHARS_PER_LINE = 12;
     var DEFAULT_LINES_PER_PAGE = 12;
@@ -1533,14 +1535,26 @@
         }
     }
 
-    // 預覽固定顯示整頁；兩側留白讓落英點綴
+    // 預覽依視窗寬高縮放，整頁落在可見區內，避免上下滾動
     function applyZoom() {
         if (!preview) return;
         var psize = pageSize && PAPER_WIDTH_PX[pageSize.value] ? pageSize.value : 'a4';
-        var avail = previewWrap ? previewWrap.clientWidth - 4 : 800;
-        var gutter = avail < 640 ? 0 : Math.max(48, Math.min(130, avail * 0.1));
-        var z = Math.max(0.3, Math.min(1.6, (avail - gutter * 2) / PAPER_WIDTH_PX[psize]));
+        var availW = previewWrap ? Math.max(120, previewWrap.clientWidth - 4) : 800;
+        var availH = previewWrap ? Math.max(120, previewWrap.clientHeight - 4) : Math.max(120, window.innerHeight - 120);
+        var gutterX = availW < 640 ? 8 : Math.max(24, Math.min(96, availW * 0.06));
+        var gutterY = 8;
+        var paperW = PAPER_WIDTH_PX[psize];
+        var paperH = PAPER_HEIGHT_PX[psize] || paperW * (297 / 210);
+        var pageCount = Math.max(1, preview.querySelectorAll('.page').length);
+        var stackH = paperH * pageCount + 28 * Math.max(0, pageCount - 1);
+        var zW = (availW - gutterX * 2) / paperW;
+        var zH = (availH - gutterY * 2) / stackH;
+        var z = Math.max(0.22, Math.min(1.6, Math.min(zW, zH)));
         preview.style.zoom = String(Math.round(z * 1000) / 1000);
+        /* 多頁時允許預覽區內捲動；單頁鎖住 */
+        if (previewWrap) {
+            previewWrap.style.overflow = pageCount > 1 ? 'auto' : 'hidden';
+        }
         updatePetalZones();
     }
 
