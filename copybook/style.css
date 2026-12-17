@@ -234,9 +234,11 @@ summary:focus-visible {
 .brand-block {
     flex: 0 0 auto;
     display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 10px 12px 8px;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 10px 12px;
+    padding: 10px 12px;
     margin-bottom: 8px;
     background: var(--card);
     border: 1px solid var(--line);
@@ -248,6 +250,8 @@ summary:focus-visible {
     font-size: 0.78rem;
     text-decoration: none;
     width: fit-content;
+    flex: 0 0 auto;
+    white-space: nowrap;
 }
 
 .back-link:hover {
@@ -260,15 +264,17 @@ summary:focus-visible {
     display: flex;
     align-items: center;
     gap: 8px;
+    min-width: 0;
 }
 
 .brand h1 {
     margin: 0;
     font-family: "LXGW WenKai TC", "Kaiti TC", "STKaiti", "KaiTi", serif;
-    font-size: 1.2rem;
+    font-size: 1.15rem;
     font-weight: 400;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.1em;
     color: var(--ink);
+    white-space: nowrap;
 }
 
 .seal {
@@ -412,7 +418,7 @@ body.petals-off .petals {
     flex: 1 1 auto;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(240px, 268px) minmax(0, 1fr);
+    grid-template-columns: minmax(270px, 300px) minmax(0, 1fr);
     gap: 10px;
     align-items: stretch;
     padding: 8px 12px 8px 8px;
