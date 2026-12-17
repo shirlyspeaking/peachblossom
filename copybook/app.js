@@ -9,7 +9,7 @@
         settings = {};
     }
 
-    /* ---- Theme Picker ---- */
+    /* ---- 頁面配色（左側三色按鈕） ---- */
     var appReady = false;
     var themeChips = document.querySelectorAll('.theme-chip');
     var THEMES = ['jun', 'ru', 'ding'];
@@ -41,9 +41,8 @@
         });
     });
 
-    /* ---- 落英 ---- */
+    /* ---- 落英（常開，無開關） ---- */
     var petalsLayer = document.getElementById('petals');
-    var btnPetals = document.getElementById('btnPetals');
     var PETAL_IMG_COUNT = 9;
     var fallingPetals = [];
     var petalFrame = 0;
@@ -199,17 +198,11 @@
         if (on) buildPetals();
         document.body.classList.toggle('petals-off', !on);
         if (on) startPetals();
-        if (btnPetals) btnPetals.setAttribute('aria-pressed', on ? 'true' : 'false');
-        settings.petals = on;
+        settings.petals = true;
     }
 
-    applyPetals(settings.petals !== false);
-    if (btnPetals) {
-        btnPetals.addEventListener('click', function () {
-            applyPetals(btnPetals.getAttribute('aria-pressed') !== 'true');
-            saveSettings();
-        });
-    }
+    /* 落英固定開啟 */
+    applyPetals(true);
 
     /* ---- Controls ---- */
     var textInput = document.getElementById('textInput');
