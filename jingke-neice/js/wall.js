@@ -39,6 +39,26 @@
     return "https://auth.peachspring.cc";
   }
 
+  /* 首頁登入的桃花源帳號。有這張票就不必再在這個 App 裡登入。 */
+  function accountBase() {
+    if (typeof root.PEACHBLOSSOM_ACCOUNT_BASE === "string" && root.PEACHBLOSSOM_ACCOUNT_BASE) {
+      return root.PEACHBLOSSOM_ACCOUNT_BASE.replace(/\/$/, "");
+    }
+    var h = root.location.hostname;
+    if (h === "localhost" || h === "127.0.0.1") return "http://" + h + ":8788";
+    return "https://peachblossom.shirlyspeaking.workers.dev";
+  }
+  function platformToken() {
+    try { return localStorage.getItem("peachblossom.token") || localStorage.getItem("jingqing.token") || ""; }
+    catch (e) { return ""; }
+  }
+  function clearPlatformToken() {
+    try {
+      localStorage.removeItem("peachblossom.token");
+      localStorage.removeItem("jingqing.token");
+    } catch (e) { /* 隱私模式 */ }
+  }
+
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -46,7 +66,10 @@
   }
 
   function request(path, body) {
-    var opt = { credentials: "include", cache: "no-store", headers: {} };
+    var headers = {};
+    var platform = platformToken();
+    if (platform) headers.Authorization = "Bearer " + platform;
+    var opt = { credentials: platform ? "omit" : "include", cache: "no-store", headers: headers };
     if (body !== undefined) {
       opt.method = "POST";
       opt.headers["Content-Type"] = "application/json";
@@ -69,7 +92,12 @@
   var listeners = [];
 
   function refreshSession() {
+    var hadPlatform = !!platformToken();
     return request("/auth/session").then(function (d) {
+      if (hadPlatform && d._status === 200 && !d.authenticated) {
+        clearPlatformToken();
+        return refreshSession();
+      }
       session.checked = true;
       session.offline = d._status === 0;
       session.user = d.authenticated ? d.user : null;
@@ -86,9 +114,21 @@
   }
 
   function logout() {
-    return fetch(authBase() + "/auth/apps/" + APP + "/logout", { method: "POST", credentials: "include" })
-      .catch(function () {})
-      .then(refreshSession);
+    var jobs = [
+      fetch(authBase() + "/auth/apps/" + APP + "/logout", { method: "POST", credentials: "include" }).catch(function () {})
+    ];
+    var platform = platformToken();
+    if (platform) {
+      jobs.push(fetch(accountBase() + "/jq/logout", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + platform, "Content-Type": "application/json" },
+        body: "{}"
+      }).catch(function () {}));
+    }
+    return Promise.all(jobs).then(function () {
+      clearPlatformToken();
+      return refreshSession();
+    });
   }
 
   function push(pid, text) {
@@ -419,7 +459,12 @@
         return;
       }
       if (t.hasAttribute("data-export")) {
-        fetch(authBase() + "/wall/" + APP + "/teacher/export?group=" + encodeURIComponent(state.group), { credentials: "include" })
+        fetch(authBase() + "/wall/" + APP + "/teacher/export?group=" + encodeURIComponent(state.group), (function () {
+          var platform = platformToken();
+          var headers = {};
+          if (platform) headers.Authorization = "Bearer " + platform;
+          return { credentials: platform ? "omit" : "include", headers: headers };
+        })())
           .then(function (r) { return r.blob(); })
           .then(function (b) {
             var a = document.createElement("a");

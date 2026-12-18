@@ -34,7 +34,8 @@
     network: "連不上登入服務。遊戲照樣能玩，譯牆要等連上才能用。"
   };
 
-  var TOKEN_KEY = "jingqing.token";
+  var TOKEN_KEY = "peachblossom.token";
+  var LEGACY_KEY = "jingqing.token";
 
   function authBase() {
     if (typeof root.JINGQING_API_BASE === "string" && root.JINGQING_API_BASE) {
@@ -52,12 +53,17 @@
   }
 
   function getToken() {
-    try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; }
+    try { return localStorage.getItem(TOKEN_KEY) || localStorage.getItem(LEGACY_KEY) || ""; } catch (e) { return ""; }
   }
   function setToken(t) {
     try {
-      if (t) localStorage.setItem(TOKEN_KEY, t);
-      else localStorage.removeItem(TOKEN_KEY);
+      if (t) {
+        localStorage.setItem(TOKEN_KEY, t);
+        localStorage.setItem(LEGACY_KEY, t);
+      } else {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(LEGACY_KEY);
+      }
     } catch (e) { /* 隱私模式 */ }
   }
 
@@ -267,7 +273,7 @@
       '<div class="row"><button class="btn btn-sm btn-seal" id="ac-pw-go">改密碼</button></div>' +
       '<div class="err" id="ac-err" role="alert"></div><p class="empty" id="ac-ok"></p>' +
       '<hr class="dash">' +
-      '<div class="row">' + (u.isTeacher ? '<button class="btn btn-teal" id="ac-admin">帳號管理</button>' : "") +
+      '<div class="row">' + (u.isTeacher ? '<a class="btn btn-teal" href="../account/">簽發學生帳號</a><button class="btn btn-teal" id="ac-admin">本頁重設</button>' : "") +
       '<button class="btn" id="ac-logout">登出</button></div>' +
       '<div id="ac-admin-body"></div>' +
       "</div></article></div>";
@@ -305,7 +311,7 @@
     request("/jq/admin/users").then(function (d) {
       if (!d.ok) { box.innerHTML = '<p class="err">' + esc(errText(d.error)) + "</p>"; return; }
       box.innerHTML =
-        '<p class="empty">按「重設密碼」會產生新的密碼和重設碼，只顯示這一次，請抄給學生。名字和班級改完按「存」。</p>' +
+        '<p class="empty">一次加很多學生，請用首頁的「簽發帳號」。這裡可以改名字、重設密碼。新密碼只顯示這一次。</p>' +
         '<div class="stats-wrap"><table class="kw-table stats admin-users"><thead><tr><th>帳號</th><th>名字</th><th>班級</th><th>最後登入</th><th></th></tr></thead><tbody>' +
         d.users.map(function (x) {
           return '<tr data-u="' + esc(x.username) + '"><td>' + esc(x.username) + (x.role === "teacher" ? "（老師）" : "") + (x.locked ? "・鎖定中" : "") + "</td>" +

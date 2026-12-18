@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>簽發帳號・桃花源</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: oklch(0.975 0.014 8);
+      --surface: oklch(0.995 0.006 8);
+      --ink: oklch(0.3 0.05 8);
+      --soft: oklch(0.48 0.04 10);
+      --line: oklch(0.86 0.025 10);
+      --accent: oklch(0.55 0.16 12);
+      --accent-deep: oklch(0.42 0.12 10);
+      --ok: oklch(0.42 0.09 155);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(900px 420px at 10% -10%, oklch(0.93 0.04 15), transparent 60%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Noto Sans TC", sans-serif;
+      font-size: 17px;
+      line-height: 1.5;
+    }
+    a { color: inherit; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      align-items: center;
+      justify-content: space-between;
+      width: min(1080px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 22px 0 8px;
+    }
+    header h1 {
+      font-family: "Noto Serif TC", serif;
+      font-size: 1.8rem;
+      margin: 0;
+      font-weight: 700;
+    }
+    .back { color: var(--soft); text-decoration: none; font-weight: 600; }
+    .who { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    main { width: min(1080px, calc(100% - 32px)); margin: 0 auto; padding: 8px 0 64px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 18px;
+      margin: 14px 0;
+      box-shadow: 0 12px 32px oklch(0.5 0.05 10 / 0.05);
+    }
+    h2 { font-family: "Noto Serif TC", serif; font-size: 1.25rem; margin: 0 0 8px; }
+    .hint { color: var(--soft); margin: 0 0 12px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+    label { display: grid; gap: 6px; font-weight: 650; font-size: 0.92rem; }
+    label.grow { flex: 1 1 180px; }
+    input, textarea, select, button { font: inherit; }
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #fff;
+      color: inherit;
+    }
+    textarea { min-height: 148px; resize: vertical; line-height: 1.7; }
+    input:focus, textarea:focus, select:focus { outline: 2px solid oklch(0.74 0.1 12); border-color: transparent; }
+    button, .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 12px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      background: oklch(0.95 0.02 10);
+      color: var(--accent-deep);
+    }
+    button.primary, .btn.primary { background: var(--accent); color: white; }
+    button:disabled { opacity: 0.6; cursor: progress; }
+    button.danger { background: oklch(0.95 0.03 25); }
+    .status { min-height: 1.4em; font-weight: 700; color: var(--accent-deep); }
+    .status.bad { color: oklch(0.48 0.16 25); }
+    .tickets { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+    .ticket {
+      border: 1.5px dashed oklch(0.72 0.08 15);
+      border-radius: 18px;
+      padding: 14px 14px 12px;
+      background: oklch(0.985 0.015 15);
+    }
+    .ticket h3 { margin: 0; font-size: 1.25rem; }
+    .ticket .meta { color: var(--soft); margin: 2px 0 8px; }
+    .secret { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; margin: 4px 0; }
+    .secret b {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 1.2rem;
+      letter-spacing: 0.03em;
+    }
+    .ticket .actions { display: flex; gap: 8px; margin-top: 10px; }
+    .roster-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .roster-head input { max-width: 280px; }
+    .klass { margin-top: 16px; }
+    .klass h3 { margin: 0 0 8px; font-size: 1rem; color: var(--soft); }
+    .person {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(88px, 0.6fr) auto;
+      gap: 8px 12px;
+      align-items: center;
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+    }
+    .person .name { font-weight: 700; }
+    .person .sub { color: var(--soft); font-size: 0.92rem; }
+    .person .user {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-weight: 700;
+    }
+    .tag { font-size: 0.78rem; font-weight: 700; color: var(--accent); margin-left: 6px; }
+    .edit { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+    .edit input { width: 160px; }
+    .gate { max-width: 440px; margin: 28px auto; }
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      background: oklch(0.32 0.04 8);
+      color: white;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    @media (max-width: 640px) {
+      .person { grid-template-columns: 1fr auto; }
+      .person .user { grid-column: 1; }
+    }
+    @media print {
+      body { background: white; }
+      header, #composer, #roster, .no-print, #toast { display: none !important; }
+      main { width: auto; }
+      .card { box-shadow: none; border: none; padding: 0; }
+      .tickets { display: block; }
+      .ticket { break-inside: avoid; margin: 0 0 12px; }
+      .ticket .actions { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <a class="back" href="../">← 桃花源</a>
+      <h1>簽發帳號</h1>
+    </div>
+    <div class="who" id="who"></div>
+  </header>
+  <main id="app"><p class="hint">讀取中……</p></main>
+  <p id="toast" hidden></p>
+  <script src="../js/peach-account.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

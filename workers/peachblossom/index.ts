@@ -1,6 +1,7 @@
 /**
  * peachblossom Worker（Workers Builds 從倉庫根目錄部署）
- * 荊卿十年的簡單登入：老師發的使用者名稱＋密碼，可自己改密碼、用重設碼找回、老師重設。
+ * 桃花源全站帳號：老師發的使用者名稱＋密碼（荊卿十年先用上，首頁與其他 App 共用同一張登入）。
+ * 可自己改密碼、用重設碼找回；老師可批次簽發、一鍵重設。
  * 登入後的 token 走 Authorization: Bearer，譯牆沿用 workers/auth 的 wall.ts。
  */
 import { tryWall } from "../auth/src/wall";
@@ -208,6 +209,102 @@ function tempPassword(): string {
   return WORDS[b[0]! % WORDS.length] + digits;
 }
 
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const ISSUE_LIMIT = 20;
+
+function randomFrom(alphabet: string, n: number): string {
+  const b = new Uint8Array(n);
+  crypto.getRandomValues(b);
+  let s = "";
+  for (let i = 0; i < n; i++) s += alphabet[b[i]! % alphabet.length];
+  return s;
+}
+
+function cleanPrefix(raw: unknown): string {
+  const s = String(raw ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "")
+    .slice(0, 12);
+  return s || "s";
+}
+
+function validUsername(name: string): boolean {
+  return /^[a-z0-9][a-z0-9]{1,19}$/.test(name);
+}
+
+function looksLikeUsername(token: string): boolean {
+  return /^[A-Za-z0-9][A-Za-z0-9]{1,19}$/.test(token);
+}
+
+type Draft = { name: string; username: string };
+
+/** 一行一個。`王小明` 自動編號；`王小明 c03` 或 `王小明, c03` 指定帳號。 */
+function parseDrafts(body: Record<string, unknown>): Draft[] {
+  const text = String(body.names ?? "");
+  const lines = text
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter((s) => s && !s.startsWith("#"));
+  const drafts: Draft[] = [];
+  for (const line of lines) {
+    const comma = line
+      .split(/[,，\t]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (comma.length >= 2 && looksLikeUsername(comma[1]!)) {
+      drafts.push({ name: comma[0]!.slice(0, NAME_MAX), username: comma[1]!.toLowerCase() });
+      continue;
+    }
+    const bits = line.split(/\s+/);
+    const last = bits[bits.length - 1] || "";
+    if (bits.length >= 2 && looksLikeUsername(last)) {
+      drafts.push({
+        name: bits.slice(0, -1).join(" ").slice(0, NAME_MAX),
+        username: last.toLowerCase(),
+      });
+      continue;
+    }
+    drafts.push({ name: line.slice(0, NAME_MAX), username: "" });
+  }
+  if (!drafts.length && String(body.name || "").trim()) {
+    drafts.push({
+      name: String(body.name).trim().slice(0, NAME_MAX),
+      username: cleanUsername(body.username),
+    });
+  }
+  return drafts.filter((d) => d.name);
+}
+
+async function uniquePassCode(env: Env): Promise<string> {
+  for (let i = 0; i < 8; i++) {
+    const code = randomFrom(CODE_ALPHABET, 4);
+    const taken = await env.DB.prepare(`SELECT 1 FROM password_accounts WHERE code = ?`).bind(code).first();
+    if (!taken) return code;
+  }
+  throw new Error("code_collision");
+}
+
+async function nextUsername(env: Env, prefix: string): Promise<string> {
+  const rows = await env.DB.prepare(`SELECT username FROM jq_accounts WHERE username LIKE ?`)
+    .bind(`${prefix}%`)
+    .all<{ username: string }>();
+  let max = 0;
+  for (const row of rows.results || []) {
+    if (!row.username.startsWith(prefix)) continue;
+    const rest = row.username.slice(prefix.length);
+    if (!/^[0-9]+$/.test(rest)) continue;
+    const n = Number.parseInt(rest, 10);
+    if (n > max) max = n;
+  }
+  for (let n = max + 1; n < max + 1000; n++) {
+    const username = prefix + String(n).padStart(Math.max(2, String(n).length), "0");
+    if (username.length > 20) break;
+    if (!(await accountByName(env, username))) return username;
+  }
+  throw new Error("username_exhausted");
+}
+
 async function handleAccounts(request: Request, env: Env, path: string): Promise<Response | null> {
   const method = request.method;
   const now = Math.floor(Date.now() / 1000);
@@ -316,6 +413,67 @@ async function handleAccounts(request: Request, env: Env, path: string): Promise
           locked: r.locked_until > now,
         })),
       });
+    }
+
+    if (path === "/jq/admin/issue" && method === "POST") {
+      const body = await readJson(request);
+      const group = String(body.group ?? "").trim().slice(0, NAME_MAX);
+      const prefix = cleanPrefix(body.prefix);
+      const role = body.role === "teacher" ? "teacher" : "student";
+      const drafts = parseDrafts(body);
+      if (!drafts.length) return json({ ok: false, error: "names_required" }, 400);
+      if (drafts.length > ISSUE_LIMIT) return json({ ok: false, error: "too_many" }, 400);
+
+      const created: { name: string; username: string; password: string; resetCode: string; group: string; role: string }[] = [];
+      const failed: { name: string; username: string; error: string }[] = [];
+
+      for (const draft of drafts) {
+        let username = draft.username;
+        try {
+          if (username && !validUsername(username)) {
+            failed.push({ name: draft.name, username, error: "bad_username" });
+            continue;
+          }
+          if (!username) username = await nextUsername(env, prefix);
+          if (await accountByName(env, username)) {
+            failed.push({ name: draft.name, username, error: "username_taken" });
+            continue;
+          }
+          const email = `${username}@jq.peachspring.cc`;
+          const emailTaken = await env.DB.prepare(`SELECT 1 FROM users WHERE email = ?`).bind(email).first();
+          if (emailTaken) {
+            failed.push({ name: draft.name, username, error: "username_taken" });
+            continue;
+          }
+          const password = tempPassword();
+          const resetCode = randomChars(6);
+          const pwSalt = newSalt();
+          const resetSalt = newSalt();
+          const passSalt = newSalt();
+          const pwHash = await hashSecret(password, pwSalt);
+          const resetHash = await hashSecret(resetCode, resetSalt);
+          const passHash = await hashSecret(randomToken(18), passSalt);
+          const userId = crypto.randomUUID();
+          const code = await uniquePassCode(env);
+          await env.DB.batch([
+            env.DB.prepare(`INSERT INTO users (id, email, name, picture, created_at) VALUES (?, ?, ?, NULL, ?)`)
+              .bind(userId, email, draft.name, now),
+            env.DB.prepare(
+              `INSERT INTO password_accounts (code, user_id, secret_hash, salt, display_name, group_name, role, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+            ).bind(code, userId, passHash, passSalt, draft.name, group, role, now),
+            env.DB.prepare(
+              `INSERT INTO jq_accounts (username, user_id, pw_hash, pw_salt, reset_hash, reset_salt, fail_count, locked_until, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?)`
+            ).bind(username, userId, pwHash, pwSalt, resetHash, resetSalt, now, now),
+          ]);
+          created.push({ name: draft.name, username, password, resetCode, group, role });
+        } catch (err) {
+          console.error("issue failed", username, err);
+          failed.push({ name: draft.name, username, error: "server_error" });
+        }
+      }
+      return json({ ok: true, created, failed });
     }
 
     if (path === "/jq/admin/reset" && method === "POST") {
