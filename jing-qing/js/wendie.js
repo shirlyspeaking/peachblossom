@@ -59,6 +59,31 @@
     return "https://auth.peachspring.cc";
   }
 
+  /* 首頁登入的桃花源帳號優先於這個 App 自己的花瓣文牒。 */
+  function accountBase() {
+    if (typeof root.PEACHBLOSSOM_ACCOUNT_BASE === "string" && root.PEACHBLOSSOM_ACCOUNT_BASE) {
+      return root.PEACHBLOSSOM_ACCOUNT_BASE.replace(/\/$/, "");
+    }
+    var h = root.location.hostname;
+    if (h === "localhost" || h === "127.0.0.1") return "http://" + h + ":8788";
+    return "https://peachblossom.shirlyspeaking.workers.dev";
+  }
+  function platformToken() {
+    try { return localStorage.getItem("peachblossom.token") || localStorage.getItem("jingqing.token") || ""; }
+    catch (e) { return ""; }
+  }
+  function clearPlatformToken() {
+    try {
+      localStorage.removeItem("peachblossom.token");
+      localStorage.removeItem("jingqing.token");
+    } catch (e) { /* 隱私模式 */ }
+  }
+  function tokenForRequest() {
+    var platform = platformToken();
+    if (platform) return { value: platform, kind: "platform" };
+    return { value: readToken(), kind: "wendie" };
+  }
+
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -82,10 +107,10 @@
   }
 
   function request(path, body) {
+    var tok = tokenForRequest();
     var headers = {};
-    var token = readToken();
-    if (token) headers["Authorization"] = "Bearer " + token;
-    var opt = { credentials: "include", cache: "no-store", headers: headers };
+    if (tok.value) headers["Authorization"] = "Bearer " + tok.value;
+    var opt = { credentials: tok.kind === "platform" ? "omit" : "include", cache: "no-store", headers: headers };
     if (body !== undefined) {
       opt.method = "POST";
       opt.headers["Content-Type"] = "application/json";
@@ -129,7 +154,12 @@
   }
 
   function refreshSession() {
+    var tok = tokenForRequest();
     return request("/auth/session").then(function (d) {
+      if (tok.kind === "platform" && d._status === 200 && !(d && d.authenticated)) {
+        clearPlatformToken();
+        if (readToken()) return refreshSession();
+      }
       session.checked = true;
       session.offline = d._status === 0;
       if (d && d.authenticated && d.user) {
@@ -137,7 +167,7 @@
         if (d.user.handle) saveLastHandle(d.user.handle);
       } else {
         session.user = null;
-        if (d._status === 200) saveToken("");
+        if (d._status === 200 && tok.kind === "wendie") saveToken("");
       }
       notify();
       return session;
@@ -183,19 +213,28 @@
   }
 
   function logout() {
+    var jobs = [];
+    var platform = platformToken();
+    if (platform) {
+      jobs.push(fetch(accountBase() + "/jq/logout", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + platform, "Content-Type": "application/json" },
+        body: "{}"
+      }).catch(function () {}));
+    }
     var headers = {};
     var token = readToken();
     if (token) headers["Authorization"] = "Bearer " + token;
-    return fetch(authBase() + "/auth/apps/" + APP + "/logout", {
+    jobs.push(fetch(authBase() + "/auth/apps/" + APP + "/logout", {
       method: "POST",
       credentials: "include",
       headers: headers
-    })
-      .catch(function () {})
-      .then(function () {
-        saveToken("");
-        return refreshSession();
-      });
+    }).catch(function () {}));
+    return Promise.all(jobs).then(function () {
+      clearPlatformToken();
+      saveToken("");
+      return refreshSession();
+    });
   }
 
   function push(pid, text) {
@@ -903,11 +942,11 @@
         return;
       }
       if (t.hasAttribute("data-export")) {
+        var tok = tokenForRequest();
         var headers = {};
-        var token = readToken();
-        if (token) headers["Authorization"] = "Bearer " + token;
+        if (tok.value) headers["Authorization"] = "Bearer " + tok.value;
         fetch(authBase() + "/wall/" + APP + "/teacher/export?group=" + encodeURIComponent(state.group), {
-          credentials: "include",
+          credentials: tok.kind === "platform" ? "omit" : "include",
           headers: headers
         })
           .then(function (r) { return r.blob(); })
